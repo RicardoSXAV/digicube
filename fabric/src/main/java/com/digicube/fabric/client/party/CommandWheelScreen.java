@@ -16,9 +16,9 @@ import com.digicube.fabric.client.party.CommandWheelReadout.Target;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyMemberView;
 import com.digicube.party.PartyRoster;
+import com.digicube.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -142,7 +142,7 @@ public final class CommandWheelScreen extends Screen {
 
     /** Whether the wheel key is physically down right now, whatever it is bound to. */
     private boolean held() {
-        InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(client.wheelKey());
+        InputConstants.Key key = ClientServices.PLATFORM.boundKey(client.wheelKey());
         if (key.getType() == InputConstants.Type.MOUSE) return GLFW.glfwGetMouseButton(minecraft.getWindow().handle(), key.getValue()) == GLFW.GLFW_PRESS;
         return key.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(minecraft.getWindow(), key.getValue());
     }
