@@ -149,7 +149,7 @@ spin-up).
 
 ## Checks
 
-- `shellmon_checks` ([testing.md](../testing.md#index-of-checks)): the ridden crawl and heave paces, a turn on the spot
+- `shellmon_checks` ([checks.md](../checks.md)): the ridden crawl and heave paces, a turn on the spot
   after the view (no faster than the pivot), the swim; Hydro Pressure on a burning dummy (struck, put out, shoved back at
   once, still driven on a second in, pushed 3 to 11 blocks in all, never lifted) and on a Golemon pressed against its
   face (back, not up, under 8 blocks); Drill Shell tapped (withdrawn before it sets off weakly, out again, walking on)
