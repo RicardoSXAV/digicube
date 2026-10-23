@@ -47,15 +47,15 @@ digicube/
         ├── java/com/digicube/fabric/
         │   ├── DigiCubeFabric.java              <- main entry point
         │   ├── client/DigiCubeFabricClient.java <- client-only entry point
-        │   ├── client/                          <- client code that needs the Fabric API, itself or through a
-        │   │                                       class here; the rest of each package is in common/src/client
+        │   ├── client/                          <- client code that calls the Fabric API; the rest of
+        │   │                                       each package is in common/src/client
         │   ├── dev/FabricDevNetworking.java     <- developer panel transport
         │   ├── platform/FabricPlatformHelper.java
         │   └── mixin/                           <- Fabric-only mixins
         └── resources/
             ├── fabric.mod.json
             ├── digicube.fabric.mixins.json
-            └── META-INF/services/...            <- wires up the platform helper
+            └── META-INF/services/...            <- wires up the platform helpers
 ```
 
 **How the modules combine:** `fabric/` does not depend on a compiled `common` jar.
@@ -110,8 +110,14 @@ A seam makes a class shareable when only part of what it reaches is Fabric's. An
 mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.mixins.json` (`MixinEvolutionRenderType`,
 `MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
 `fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
-`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked). A
-loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`.
+`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked).
+State a screen reads from a Fabric client sits in a shared abstract class that client extends, the subclass keeping the
+Fabric registrations and `send`: `PartySession` (`PartyClient`), `DevSession` (`DevClient`), `StarterSession`
+(`StarterClient`). `ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
+`RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
+`Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`; a client-only one through `ClientServices.PLATFORM`
+(`IClientPlatformHelper` in `common/src/client`, implemented by `FabricClientPlatformHelper` and listed in its own
+`META-INF/services/` file), as `CommandWheelScreen` asks the wheel key's `boundKey`.
 
 ## Assets vs data
 
