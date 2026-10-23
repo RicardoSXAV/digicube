@@ -67,15 +67,18 @@ Miss a step and it shows up in game as a black-and-purple cube named `item.digic
 - [ ] `common/src/main/resources/assets/digicube/models/item/foo.json` — the model
 - [ ] `common/src/main/resources/assets/digicube/textures/item/foo.png` — 16x16 PNG
 - [ ] `item.digicube.foo` in `assets/digicube/lang/en_us.json`
-- [ ] Add player-facing items to the DigiCube Creative tab's ordered `displayItems`
-      list and an appropriate vanilla category in `fabric/.../registry/DCCreativeTabs.java`
+- [ ] Add player-facing items to the DigiCube Creative tab's ordered `mainStacks` and a
+      vanilla category's `placements` in `common/.../registry/DCCreativeTabEntries.java`
 
 Verify in game with `/give @s digicube:foo`.
 
 The dedicated **DigiCube** tab is the home for all player-facing mod items, with the
 Digivice as its icon and first item. The Digivice also appears in **Tools & Utilities**,
 after the compass, and in Creative search. Retain appropriate vanilla-category
-entries as the collection grows. The Fabric builder and events live in
+entries as the collection grows. What each tab holds, in which order and after which
+vanilla item, lives in `common/.../registry/DCCreativeTabEntries.java`, which names a
+vanilla tab by its id: `CreativeModeTabs` keeps its keys private outside a loader. A
+loader only registers the tab and runs the placements, on Fabric in
 `fabric/.../registry/DCCreativeTabs.java`; initialize it after `DCItems` on both sides.
 Fabric tab APIs belong in `fabric/`, not `common/`.
 
