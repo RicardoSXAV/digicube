@@ -18,7 +18,7 @@ final class DevCatalog {
 
     private DevCatalog() {}
 
-    static void declare(DevClient client) {
+    static void declare(DevSession client) {
         DevTabs tabs = client.tabs;
 
         client.battleSection = tabs.tab("COMBAT").section("BATTLE TESTING")
@@ -28,8 +28,8 @@ final class DevCatalog {
                 .action("CLEAR", () -> true, () -> { client.send(DevActions.BATTLE_CLEAR, new CompoundTag()); return ""; })
                 .primary("START BATTLE", client::ready, () -> {
                     CompoundTag args = new CompoundTag();
-                    args.put(DevActions.SIDE_A_ARG, DevClient.write(client.sideA));
-                    args.put(DevActions.SIDE_B_ARG, DevClient.write(client.sideB));
+                    args.put(DevActions.SIDE_A_ARG, DevSession.write(client.sideA));
+                    args.put(DevActions.SIDE_B_ARG, DevSession.write(client.sideB));
                     client.send(DevActions.BATTLE_START, args);
                     // Out of the way: the fight is the thing to watch, and the readout takes over.
                     Minecraft.getInstance().gui.setScreen(null);
