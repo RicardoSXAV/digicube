@@ -31,9 +31,21 @@ dependencies {
     annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.5.3'
 }
 
+// The client code every loader shares (src/client/java): renderers, models and screens that need no loader API.
+// It compiles here against main and plain Minecraft, so a loader import fails the build; main cannot see it. Each
+// loader compiles it into its own jar beside main (multiloader-loader), and only client code reaches it there.
+sourceSets.create('client') {
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+}
+tasks.named('check') { dependsOn tasks.named('clientClasses') }
+
 // --- Plumbing: exposes this module's raw sources to the loader modules -------
 configurations {
     commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonClientJava {
         canBeResolved = false
         canBeConsumed = true
     }
@@ -45,6 +57,7 @@ configurations {
 
 artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonClientJava sourceSets.client.java.sourceDirectories.singleFile
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
 
