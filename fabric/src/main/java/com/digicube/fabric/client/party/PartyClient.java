@@ -5,6 +5,8 @@ import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.digimon.CombatMark;
 import com.digicube.fabric.client.digivice.AnalyzerNews;
 import com.digicube.fabric.client.digivice.DiscoveryToast;
+import com.digicube.mode.DigiCubeMode;
+import com.digicube.mode.DigiCubeModePayload;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.DigimonPart;
 import com.digicube.fabric.client.digivice.DigiviceScreen;
@@ -24,8 +26,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -41,6 +41,8 @@ import java.util.List;
  */
 public final class PartyClient {
     private PartySnapshotPayload snapshot = empty();
+    /** The world's DigiCube Mode ({@link DigiCubeModePayload}); UNSET until the server has sent it. */
+    private DigiCubeMode mode = DigiCubeMode.UNSET;
     /** Client ticks since {@link #snapshot} arrived, so a countdown can continue between server updates. */
     private int snapshotAge;
     /** The party slot the arrow keys have selected; always a filled slot while the party is not empty. */
@@ -120,8 +122,11 @@ public final class PartyClient {
                 context.client().execute(() -> discovered(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(com.digicube.scan.ScanToastPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> com.digicube.fabric.client.digivice.ScanToast.show(context.client(), payload)));
+        ClientPlayNetworking.registerGlobalReceiver(DigiCubeModePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> mode = payload.mode()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             snapshot = empty();
+            mode = DigiCubeMode.UNSET;
             selected = 0;
             aimed = null;
             sighted = null;
@@ -136,10 +141,10 @@ public final class PartyClient {
             pendingAge++;
             hud.tick(snapshot);
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.MOUNT_HEALTH, vanilla ->
+        com.digicube.fabric.client.FabricHud.replace(com.digicube.client.HudPlacements.Anchor.MOUNT_HEALTH, vanilla ->
                 (graphics, delta) -> RiderAttacks.hud(graphics, delta, () -> vanilla.extractRenderState(graphics, delta)));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Constants.id("party"),
-                (graphics, delta) -> hud.draw(graphics, delta, snapshot, snapshotAge, selected, evolveKey));
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("party"),
+                (graphics, delta) -> hud.draw(graphics, delta, snapshot, snapshotAge, selected, evolveKey, mode.digisoul()));
     }
 
     /**
@@ -195,8 +200,13 @@ public final class PartyClient {
     private void digivolve(PartyMemberView m) {
         boolean route = com.digicube.digimon.EvolutionRules.target(m.species(), m.level()).isPresent();
         boolean ready = CommandWheelReadout.modules(m, snapshotAge, route)[CommandWheelReadout.BOTTOM_RIGHT].enabled();
-        if (ready && m.lineId() == null) openTree(m);
+        if (ready && picksForm(m)) openTree(m);
         else send(new PartyActionPayload(PartyActionPayload.EVOLVE, m.id(), 0, m.generation(), m.sequence()));
+    }
+
+    /** Whether the tamer picks {@code m}'s form in its tree before it digivolves: not bound yet, and not CLASSIC, where the raising picks. */
+    public boolean picksForm(PartyMemberView m) {
+        return m.lineId() == null && !mode.raises();
     }
 
     /** Opens the Digivice on {@code member}'s tree, where the tamer picks the form it digivolves into. */
@@ -334,6 +344,9 @@ public final class PartyClient {
     KeyMapping wheelKey() { return wheelKey; }
 
     public PartySnapshotPayload snapshot() { return snapshot; }
+
+    /** The world's DigiCube Mode, as the server sent it on joining; UNSET until then. */
+    public DigiCubeMode mode() { return mode; }
     public int snapshotAge() { return snapshotAge; }
 
     public void send(PartyActionPayload payload) {

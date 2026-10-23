@@ -17,7 +17,7 @@ Digimon.
 | Java | **25** | Set by `java_version` in `gradle.properties`. Records, sealed types, pattern matching and `switch` expressions are all fair game. |
 | Mappings | **Mojang official (mojmap)** | Class names are `Identifier`, `Item`, `Level`, `Player`, `ItemStack`. Note `Identifier` — Mojang **renamed `ResourceLocation` to `Identifier`** in the 26.x mappings, so pre-26 tutorials and muscle memory are wrong here. `World` and `PlayerEntity` are Yarn names and do not exist. |
 | Loader today | **Fabric** | The `fabric/` module. |
-| Loader later | **NeoForge** | The `neoforge/` module does not exist yet. [agents/porting.md](agents/porting.md) covers adding it. |
+| Loader later | **NeoForge** | No `neoforge/` module yet; [agents/porting.md](agents/porting.md) covers adding it. |
 | Build | Gradle 9.5 + MultiLoader layout | No Architectury — its API has no `26.x` release. |
 
 Authoritative version numbers live in `gradle.properties`. Never hardcode a version in a build script or in Java;
@@ -73,14 +73,12 @@ read it from there.
 
 ## 3. Map: read only what the task needs
 
-Markdown links are relative to the file they sit in; paths in backticks are relative to the repository root.
-
 | Guide | Read it when the task touches |
 |---|---|
 | [agents/architecture.md](agents/architecture.md) | a new class, loader hook, mixin, platform service (`IPlatformHelper`) or resource file; the layout; client vs server; `assets/` vs `data/` |
 | [agents/conventions.md](agents/conventions.md) | a new identifier (`Constants.id`), registry entry (`DC*`), item (checklist), translation key or Creative tab entry; formatting |
 | [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, `runs/` folders, crash logs |
-| [agents/releasing.md](agents/releasing.md) | a release: the version number and what each kind bumps, tags, the jar players get |
+| [agents/releasing.md](agents/releasing.md) | a release: version numbers, tags and their changelog, the CurseForge upload, the jar |
 | [agents/branches.md](agents/branches.md) | work for a later release (`update/` branches, worktrees), merging into `main`, agents sharing a checkout |
 | [agents/testing.md](agents/testing.md) | verifying server behaviour: `DIGICUBE_SCENARIO` runs, balance runs, gait checks, the index of every check |
 | [agents/domain.md](agents/domain.md) | species sheets (`DigimonSpecies`), evolution and growth, ownership, the first partner (`StarterFlow`), levels and XP (`Progression`), defeat, healing and food, drops (`DigimonDrops`, Digimeat), creative play, the scan and Digitama (`Scan`, `DigitamaItem`), spawning and its regions, whom wild Digimon fight (`WildGrudge`) |
@@ -97,6 +95,7 @@ Markdown links are relative to the file they sit in; paths in backticks are rela
 | [agents/screens.md](agents/screens.md) | a screen: the GUI language (`DigiTheme`, `DigiPanels`), the Digivice screen (`DigiviceScreen`: Analyzer with its marks guide, record (`AnalyzerWitness`) and SCAN page (`ScanPage`), Digispace, the DIGIVOLUTION tree and its choice (`EvolutionSheet`, `EvolutionTree`)) |
 | [agents/command-wheel.md](agents/command-wheel.md) | the command wheel (`CommandWheelScreen`, `CommandWheelReadout`): its orders, layout, pointing and cursor; universal control: AUTO per attack (`ManualAttacks`) and attack orders (`DigimonEntity.orderAttack`, `AttackOrders`) |
 | [agents/dev-panel.md](agents/dev-panel.md) | the developer panel (`DevCatalog`, `DevActions`), battle testing (`BattleTest`) |
+| [agents/game-modes.md](agents/game-modes.md) | the world's DigiCube Mode, TAMER or CLASSIC (`DigiCubeModes`): its lock, Create World and the world list, what each mode changes, CLASSIC's raising |
 | [agents/porting.md](agents/porting.md) | adding NeoForge or moving to a new Minecraft version |
 
 **Species.** Work on one species starts at its guide under `agents/species/`, named by the species id:
@@ -111,7 +110,6 @@ walking turns, a biped's aimed pounce), [ikkakumon](agents/species/ikkakumon.md)
 [pukamon](agents/species/pukamon.md) (Bukamon),
 [seadramon](agents/species/seadramon.md) (serpents), [shellmon](agents/species/shellmon.md) (and spins in the shell, water jets),
 [tentomon](agents/species/tentomon.md) (and fighting on the wing unridden).
-A species without a guide has nothing beyond its sheet and the topic guides.
 
 ## 4. Definition of done
 

@@ -113,7 +113,8 @@ Minecraft runs as two logical sides. A dedicated server jar does not contain
 Rules:
 
 - **Never** reference `net.minecraft.client.*` from `common/`, except inside a mixin that
-  is listed under `"client"` in the mixin config.
+  is listed under `"client"` in the mixin config, and in `com.digicube.client`, whose classes
+  only such a mixin reaches (`MixinMinecraft` runs the client dump, `ClientDumpScenario`).
 - Client-only registration — renderers, screens, key binds, model layers — goes in
   `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`.
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**
