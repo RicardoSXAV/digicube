@@ -1,6 +1,6 @@
 package com.digicube.fabric.client.render;
 
-import com.digicube.fabric.mixin.MixinEvolutionRenderType;
+import com.digicube.mixin.MixinEvolutionRenderType;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
