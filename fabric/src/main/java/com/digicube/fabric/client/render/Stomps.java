@@ -2,7 +2,6 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.model.NativeGroundModel;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -35,11 +34,8 @@ public final class Stomps {
 
     private Stomps() {}
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(Stomps::tick);
-    }
-
-    private static void tick(Minecraft minecraft) {
+    /** At the end of every client tick. */
+    public static void tick(Minecraft minecraft) {
         if (minecraft.level == null || minecraft.player == null || minecraft.isPaused()) { seen.clear(); return; }
         long now = minecraft.level.getGameTime();
         Map<Integer, Seen> next = new HashMap<>();
