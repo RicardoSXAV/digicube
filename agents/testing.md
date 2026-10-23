@@ -11,9 +11,9 @@ server. The principle is general: a scenario is a name, a setup step that builds
 situation, and a verdict rule that reads the outcome from the world or the log. Today
 the runner stages fights; add setup steps and verdict rules for spawns, levelling,
 timers or anything else server-side as bugs arrive, the same way regression tests
-accumulate. Player-driven features (taming, the Digivice, riding, GUIs) need a
-server-side stand-in for the player before they can be staged; build that when the
-first such bug needs it rather than testing them by hand forever.
+accumulate. Player-driven features (taming, the Digivice, riding) are staged with
+stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
+fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
 
 `common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two

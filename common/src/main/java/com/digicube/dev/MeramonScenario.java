@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.BreathAttacks;
@@ -26,7 +26,8 @@ import java.util.function.Supplier;
  * comes round with the aim and the fire still lands), at prey strafing across its front or jumping about on the spot and
  * at a Golemon fighting back (the body turns smoothly through the stream, never twitching), and over a floor of snow and
  * ice (the snow melts and the ice turns to water, never right at its palms); and its body of fire, which stands in a
- * fire unhurt. The verdict line starts with {@code [meramon] RESULT}.
+ * fire unhurt. The verdict line starts with {@code [meramon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL meramon_checks}.
  */
 public final class MeramonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -283,6 +284,7 @@ public final class MeramonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[meramon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} meramon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
