@@ -89,7 +89,7 @@ where the drawn neck carries the crown ([effects.md](../effects.md#breaths-and-p
   own movement, as their client last told it), so a fighter walking into the jet is held back rather than flung, and
   the build drains twice as fast out of the jet, forgotten after 40 ticks.
 - `douse`: a burning body it strikes is put out (with the extinguish hiss), and fire blocks (with `mobGriefing`).
-- `wet`: every client wets the block faces the jet strikes (`fabric/.../render/WetSurfaces`): 4 x 4 cells a face, the
+- `wet`: every client wets the block faces the jet strikes (`common/src/client/.../render/WetSurfaces`): 4 x 4 cells a face, the
   struck cell's neighbours within the water's spread, drying over about twelve seconds edges first, a puddle's sheen on
   floors, drips under soaked walls and ceilings, at most 1200 faces (the oldest go first).
 - Drawn by `common/src/client/.../render/WaterJetRenderer` from `hydro_pressure_fx`: one translucent tube through the puffs, sorted
