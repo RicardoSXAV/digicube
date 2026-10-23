@@ -24,7 +24,8 @@ import java.util.List;
  * here, so this proves the server side only: a rider's cast starts without a target, aims by the soft target or the
  * view, and lands damage (a pounce, which the rider's client flies, is flown by the server here as that client would). Last, a mount walks down a hillside of one-block steps: it must keep its feet on every step
  * (no tick in the air), as it does going up. A stacked attack (Gold Rush) is also pressed again each time its cast ends:
- * every stack must go at once, and the press after the last must be refused. The verdict line starts with {@code [rider] RESULT}.
+ * every stack must go at once, and the press after the last must be refused. The verdict line starts with {@code [rider] RESULT}
+ * and the run ends with {@code [scenario] PASS|FAIL rider_checks}.
  */
 public final class RiderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -576,6 +577,7 @@ public final class RiderScenario {
         done = true;
         Constants.LOG.info("[rider] RESULT {} of {} casts landed{}", cases.size() + 1 - failures.size(), cases.size() + 1,
                 failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} rider_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", cases.size() + 1 - failures.size(), failures.size(), cases.size() + 1);
         level.getServer().halt(false);
     }
 }

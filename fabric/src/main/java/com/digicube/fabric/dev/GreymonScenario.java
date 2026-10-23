@@ -31,8 +31,9 @@ import java.util.function.Supplier;
  * the run's pace (the air keeping {@code leap_carry} of it a tick). Great Antler: a charge at a small foe ahead, one
  * aimed up at a foe on a pillar, one from the run (no crouch, its pace kept into the charge) and one from a leap. Mega Flame: standing (struck, alight), on the run (the legs
  * keep running), from the top of a leap, and its burst catching a second foe beside the one it strikes. Then Greymon wild:
- * a charge at prey close by, and the fireball at prey further out. The verdict line starts with {@code [greymon] RESULT};
- * {@code DIGICUBE_GREYMON_ONLY=<prefix>} runs the checks named so.
+ * a charge at prey close by, and the fireball at prey further out. The verdict line starts with {@code [greymon] RESULT}
+ * and the run ends with {@code [scenario] PASS|FAIL greymon_checks}; {@code DIGICUBE_GREYMON_ONLY=<prefix>} runs the
+ * checks named so.
  */
 public final class GreymonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -453,6 +454,7 @@ public final class GreymonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[greymon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} greymon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

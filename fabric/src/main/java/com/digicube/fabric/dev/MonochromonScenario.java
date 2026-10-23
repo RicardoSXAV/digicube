@@ -29,7 +29,8 @@ import java.util.function.Supplier;
  * release carrying it on, the reins back after it), held into a dummy ahead (the rush strikes it by itself: hurt, thrown
  * back and tossed up), and let go in the brace (a standing blow); Volcano Strike at a dummy (struck, burning). Then
  * Monochromon wild: a rush at prey from afar that strikes it, and the ball at prey on a pillar it cannot rush. The
- * verdict line starts with {@code [monochromon] RESULT}.
+ * verdict line starts with {@code [monochromon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL monochromon_checks}.
  */
 public final class MonochromonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -296,6 +297,7 @@ public final class MonochromonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[monochromon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} monochromon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
