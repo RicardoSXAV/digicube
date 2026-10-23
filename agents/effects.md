@@ -39,22 +39,23 @@ cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
 [species/monochromon.md](species/monochromon.md#volcano-strike), the `fire` style (Greymon's Mega Flame, which bursts in a
 blast) in [species/greymon.md](species/greymon.md#mega-flame), the `electric` style (Kabuterimon's Mega Blaster: its
 shocks are `ArcRenderer` bolts in its own colours, a bolt's `State` carrying its `core`, `edge` and `fork`; the ball's own
-lightning is `ShockBall`, a shocked body's crackle `ShockedBodies`, its hum `ShotAudio`, all on the client) in
+lightning is `ShockBall`, a shocked body's crackle `ShockCrackle` (which bodies: `ShockedBodies`), its hum `ShotAudio`,
+all on the client) in
 [species/kabuterimon.md](species/kabuterimon.md#mega-blaster). The `static` style (Tentomon's Petit Thunder) is a lighter
 crack and crackle drawn with the same `ShockBall` in its own white and gold (`ShockBall.State`'s `core`, `edge`, `spark`
 and `fork`, set by `KineticProjectileRenderer`): [species/tentomon.md](species/tentomon.md#petit-thunder).
 
 ## Breaths and pounces
 
-A breath drawn as `shards` (Ice Blast) is `fabric/.../render/IceShardBreathRenderer`: its effect model's ice shard,
-breath sheet and snow cube (`FX_ice_00`, `FX_breath_00`, `FX_snow_00`) at the art's own pixel (1/16 block), in the same
+A breath drawn as `shards` (Ice Blast) is `common/src/client/.../render/IceShardBreathRenderer`: its effect model's
+ice shard, breath sheet and snow cube (`FX_ice_00`, `FX_breath_00`, `FX_snow_00`) at the art's own pixel (1/16 block), in the same
 `SolidGlow` blocks with a shade by face: shards along each puff's flight back to the next puff, each turned a little its
 own way about the jet, a sheet round the jet now and then, snow drifting off and sinking, and a puff that struck a
 surface lying on it as a flattened shard with snow heaped round it, so a drift builds where the jet plays. The rest of
 this section is the `flame` art.
 
-A breath of puffs ([combat.md](combat.md#attacks-as-data)) is drawn by `fabric/.../render/FrostBreathRenderer` as a
-stream of solid glowing blocks: each puff carries boxes of its effect model (`howling_blaster_fx`, `heat_wave_fx`:
+A breath of puffs ([combat.md](combat.md#attacks-as-data)) is drawn by `common/src/client/.../render/FrostBreathRenderer`
+as a stream of solid glowing blocks: each puff carries boxes of its effect model (`howling_blaster_fx`, `heat_wave_fx`:
 cross-sections with their cores and tongues, tips, edge sheets, embers, under one prefix such as `hb_` or `hw_`), whole
 and rigid at the sheet's `pixel` (0.025 blocks a model pixel by default), each dying puff tinted toward its `cooling`. A puff's
 section is the one for how far out along the flame it is (narrow throat, broad middle, thin end, now and then a
@@ -79,8 +80,8 @@ fire instead (`fireParticles`: flames on its skin, smoke off its end, flames, sm
 start as the mouth begins shedding, the loop from the mouth while it sheds (fading in under the start between ticks 2
 and 9), and the end as it stops, the loop fading out under it over three ticks.
 
-A breath drawn as `water` (Hydro Pressure) is `fabric/.../render/WaterJetRenderer`: one translucent tube through its
-puffs, sorted back to front; the faces it strikes stay wet for a while on every client (`WetSurfaces`, the sheet's
+A breath drawn as `water` (Hydro Pressure) is `common/src/client/.../render/WaterJetRenderer`: one translucent tube
+through its puffs, sorted back to front; the faces it strikes stay wet for a while on every client (`WetSurfaces`, the sheet's
 `wet`). Both are described in [species/shellmon.md](species/shellmon.md#hydro-pressure).
 
 A breath played over the gait (`upper_body`: the AI's breath from a body that breathes on its legs, a rider's on the
@@ -121,8 +122,8 @@ top), the band and the glow.
 ## Discharges
 
 A discharge's bolts ([authored-attacks.md](authored-attacks.md#discharges)) are drawn by each client from the strike
-synced on the caster (`fabric/.../render/ArcRenderer`), as `GlowRods` (the glowing rods every electric effect is made of,
-`SolidGlow` like a breath's flame): a zigzag of square rods
+synced on the caster (`common/src/client/.../render/ArcRenderer`), as `GlowRods` (the glowing rods every electric effect
+is made of, `SolidGlow` like a breath's flame): a zigzag of square rods
 from the fin's tip (or a struck body, or the caster's body) to each body struck, following it as it moves, a pale core
 with a thinner amber strand winding about it and short forks off the main bolt, a cube at every bend, dealt again about
 every two thirds of a tick so it flickers, thinning over its last two ticks; a star of rods bursts where each bolt
