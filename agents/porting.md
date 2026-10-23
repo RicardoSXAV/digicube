@@ -11,7 +11,9 @@ The layout already anticipates this, so no rewrite is required:
    `neoForge { version = neoforge_version }`.
 3. Uncomment `include('neoforge')` in `settings.gradle`.
 4. Add `neoforge/src/main/resources/META-INF/neoforge.mods.toml`.
-5. Implement `NeoForgePlatformHelper` and add the matching `META-INF/services/` file.
+5. Implement `NeoForgePlatformHelper` and add the matching `META-INF/services/` file. Its `combatMarks()`
+   keeps the combat marks in NeoForge's data attachments, synced to tracking clients
+   ([architecture.md](architecture.md#data-on-vanilla-entities)).
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the

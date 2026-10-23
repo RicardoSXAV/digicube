@@ -1,7 +1,8 @@
 # Architecture: layout, modules and sides
 
 Read this before adding a class, a loader hook, a mixin, a service or a resource file: where each kind of code
-and file goes, the `common`/`fabric` boundary and its platform services, and what may run on which side.
+and file goes, the `common`/`fabric` boundary and its platform services, data on vanilla entities, and what may run
+on which side.
 
 ## Repository layout
 
@@ -105,6 +106,15 @@ cannot see it. Every loader compiles it into its own jar beside the main sources
 trees: the shared half never names the `fabric/` half, the other way round is fine. A client class belongs here
 once it and every class it references (javadoc links included) need no loader API; move it with `git mv` and keep
 its package.
+
+### Data on vanilla entities
+
+State DigiCube keeps on an entity class it does not own (a mixin on `LivingEntity`, say) lives in the loader's data
+attachments behind a platform seam, never in `SynchedEntityData` defined from a mixin: NeoForge refuses synced data
+added to a foreign class. The combat marks are the example (`CombatMarkStore`, `IPlatformHelper.combatMarks()`,
+[combat.md](combat.md#combat-marks)). Fabric's `FabricCombatMarkStore` syncs each attachment to the body itself and
+to every client tracking it as soon as it changes, sends it whole when tracking starts, and, with no persistence
+codec, never saves it.
 
 ## Assets vs data
 

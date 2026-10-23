@@ -36,11 +36,11 @@ the row (`mark_freeze_resist`) and never counts toward it. The first readout is 
 the second (`digicube$marks2`: Exposed bits 0-7, Burn 8-14, the Freeze gauge 15-21, the ice 22-28, its flash 29, frost
 resistance 30, bit 31 free).
 
-Combat marks are tracked for every living entity in one packed int (`MixinLivingEntity`) and drawn as emblems
-above the head by `fabric/.../client/render/CombatMarkBadges`; add a mark there, not as a new synced field, and as
-a constant of `CombatMark` (common), the list the Analyzer's guide and a tamer's record use: `CombatMark.of(attack)`
-tells which mark a move leaves from the move's own data and kind, `showing(marks, marks2)` which emblems a body
-shows, the same rule as the badges. `:common:analyzerTest` pins both.
+The two ints are each loader's data attachments (`CombatMarkStore`): sent to every client tracking the body, never
+saved, never `SynchedEntityData`. Add a mark in them, drawn above the head by `CombatMarkBadges`, and as a constant
+of `CombatMark` (common), the list the Analyzer's guide and a tamer's record use: `CombatMark.of(attack)` tells which
+mark a move leaves from the move's own data and kind, `showing(marks, marks2)` which emblems a body shows, the same
+rule as the badges. `:common:analyzerTest` pins both.
 
 Frost that chills (a breath of puffs marked `cold`, Seadramon's Ice Blast, or a straight frost stream: `chills`) never
 freezes a creature: a second of landed contact charges **Cold** on the victim (`CombatMarkState`, slowed movement for
