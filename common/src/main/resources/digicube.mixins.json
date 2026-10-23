@@ -10,7 +10,10 @@
     "MixinServerLevel"
   ],
   "client": [
-    "MixinMinecraft"
+    "EntityModelSetAccessor",
+    "EntityRenderDispatcherAccessor",
+    "MixinMinecraft",
+    "ParticleEngineAccessor"
   ],
   "server": [],
   "injectors": {

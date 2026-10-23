@@ -1,6 +1,7 @@
 package com.digicube.mixin;
 
 import com.digicube.Constants;
+import com.digicube.dev.ClientDumpScenario;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -8,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Proof that the mixin pipeline works. Delete once you have a real mixin.
+ * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
+ * ({@link ClientDumpScenario}), run at the end of each client tick with no loader event.
  *
  * <p>A mixin edits a vanilla class at load time. Reach for one only when there is
  * no event or API that does the job -- they break on every Minecraft update and
@@ -20,5 +22,10 @@ public class MixinMinecraft {
     @Inject(at = @At("TAIL"), method = "<init>")
     private void digicube$onClientInit(CallbackInfo info) {
         Constants.LOG.info("DigiCube mixins are applying.");
+    }
+
+    @Inject(at = @At("TAIL"), method = "tick")
+    private void digicube$onClientTick(CallbackInfo info) {
+        ClientDumpScenario.tick((Minecraft) (Object) this);
     }
 }
