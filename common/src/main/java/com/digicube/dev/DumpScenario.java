@@ -211,7 +211,8 @@ public final class DumpScenario {
     private static <T> void gameRule(JsonObject described, GameRule<T> rule) {
         described.addProperty("category", rule.category().id().toString());
         described.addProperty("type", rule.gameRuleType().name());
-        described.addProperty("argument", rule.argument().getClass().getName());
+        // Null for a rule whose loader parses its value itself (Fabric's enum rules).
+        described.addProperty("argument", rule.argument() == null ? "<none>" : rule.argument().getClass().getName());
         described.addProperty("value_class", rule.valueClass().getName());
         described.addProperty("default", rule.serialize(rule.defaultValue()));
         JsonArray features = new JsonArray();
