@@ -5,6 +5,7 @@ import com.digicube.DigiCube;
 import com.digicube.neoforge.bind.CommandBinding;
 import com.digicube.neoforge.bind.CreativeTabBinding;
 import com.digicube.neoforge.bind.EntityBinding;
+import com.digicube.neoforge.bind.EntityEventBinding;
 import com.digicube.neoforge.bind.EventLifecycleBinding;
 import com.digicube.neoforge.bind.EventPlayerBinding;
 import com.digicube.neoforge.bind.GameRuleBinding;
@@ -38,6 +39,7 @@ public final class DigiCubeNeoForge {
         NetworkingBinding.init(modBus);
         GameRuleBinding.init(modBus);
         EventLifecycleBinding.init(modBus);
+        EntityEventBinding.init(modBus);
         CreativeTabBinding.init(modBus);
         EventPlayerBinding.init(modBus);
         CommandBinding.init(modBus);
