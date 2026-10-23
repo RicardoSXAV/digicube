@@ -60,9 +60,9 @@ public final class SceneFrame {
 
     /**
      * Pins every option that changes a frame, in memory only (the options file is not written): the FANCY preset at
-     * view distance 8, clouds, view bobbing and chat off, the section fade-in off, a frozen enchantment glint, no
-     * tutorial, autosave indicator, music toast or subtitles, en_us, first person, and no pause when the window loses
-     * focus.
+     * view distance 8, clouds, view bobbing, chat and the vignette off, the section fade-in off, a frozen enchantment
+     * glint, no tutorial, autosave indicator, music toast or subtitles, en_us, first person, and no pause when the window
+     * loses focus.
      *
      * @return whether the language changed, which reloads the resources
      */
@@ -84,7 +84,8 @@ public final class SceneFrame {
         pin(options.glintStrength(), 0.75);
         pin(options.attackIndicator(), AttackIndicatorStatus.CROSSHAIR);
         pin(options.mainHand(), HumanoidArm.RIGHT);
-        pin(options.vignette(), true);
+        // the vignette darkens by 1 % of the way each tick from the join on, so its shade would count the ticks
+        pin(options.vignette(), false);
         pin(options.textBackgroundOpacity(), 0.5);
         pin(options.backgroundForChatOnly(), true);
         pin(options.menuBackgroundBlurriness(), 5);

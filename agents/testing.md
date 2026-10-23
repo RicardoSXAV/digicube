@@ -108,13 +108,13 @@ build gives the same files every run. Diff two dumps; a hash that changed unmean
 writes fixed images to `fabric/runs/client/digicube_scenes/<group>/<scene>.png`, logs `[client-scenario] scene
 <group>/<scene> <sha256 of the pixels>` for each, and quits with `[client-scenario] PASS scenes <count> <sha256 of those
 lines>` or `FAIL scenes <scene> <reason>`. Held fixed (`SceneFrame`, `SceneWorld`): an 854x480 framebuffer at GUI scale
-2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, section fade-in and glint motion off;
-en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot and facing,
-the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with `DeltaTracker.ONE` and
-the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to
-`SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level (`step`) or move the
-pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets (real-time clocks,
-block-light flicker).
+2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, vignette, section fade-in and glint
+motion off; en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot
+and facing, the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with
+`DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
+ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
+(`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
+(real-time clocks, block-light flicker).
 
 ## Index of checks
 
