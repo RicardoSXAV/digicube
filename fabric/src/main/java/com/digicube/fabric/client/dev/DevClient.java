@@ -12,8 +12,6 @@ import com.digicube.platform.Services;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -93,7 +91,7 @@ public final class DevClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (battle != null && ++battleAge > STALE_TICKS) battle = null;
         });
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Constants.id("dev_battle"), (graphics, delta) -> {
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("dev_battle"), (graphics, delta) -> {
             Minecraft client = Minecraft.getInstance();
             if (battle == null || client.player == null || client.gui.hud.isHidden() || client.gui.screen() instanceof DevPanelScreen) return;
             BattleReadout.draw(graphics, client.font, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScale(), battle, battleAge);

@@ -54,6 +54,10 @@ A custom payload's `TYPE` and `STREAM_CODEC` go in `DCPayloads.CLIENTBOUND` or `
 Each loader registers every type listed there (`FabricPayloadTypes` on Fabric) before it binds
 a handler, and the registry dump lists them; the handlers stay with the loader.
 
+A HUD element goes in through the loader's HUD helper (`FabricHud.after` or `replace` on
+Fabric) against a `HudPlacements.Anchor`, which each helper maps to its loader's own layer id;
+the helper records the placement for the client dump. Never call the loader's HUD registry.
+
 ### Checklist: adding an item
 
 Miss a step and it shows up in game as a black-and-purple cube named `item.digicube.foo`.

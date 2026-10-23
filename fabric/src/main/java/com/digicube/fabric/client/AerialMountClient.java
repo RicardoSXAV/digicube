@@ -6,8 +6,6 @@ import com.digicube.entity.ai.AerialInput;
 import com.digicube.entity.ai.AerialInputPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 
@@ -51,7 +49,7 @@ public final class AerialMountClient {
             spentAge++;
             shown = now;
         });
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Constants.id("aerial_mount"), (g, delta) -> {
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("aerial_mount"), (g, delta) -> {
             var client = Minecraft.getInstance();
             if (client.player == null || client.gui.hud.isHidden()
                     || !(client.player.getVehicle() instanceof DigimonEntity mount) || mount.aerialMount() == null) return;
