@@ -29,7 +29,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Real item-use, recipe and custody paths on a dedicated server, including unloaded remote custody. */
+/**
+ * Real item-use, recipe and custody paths on a dedicated server, including unloaded remote custody. The run ends with
+ * {@code [scenario] PASS|FAIL recall_checks} (or {@code recall_checks_reload}) and the checks passed.
+ */
 public final class RecallScenario {
     private static final UUID DISK_OWNER=UUID.fromString("72a520da-9f31-47d1-9420-653da169b3db");
     private ServerPlayer diskPlayer;
@@ -51,9 +54,11 @@ public final class RecallScenario {
             if(tick<20)return;
             run(level);prepareDisk(level);done=true;
             Constants.LOG.info("[recall] RESULT {} checks passed",checks);
+            Constants.LOG.info("[scenario] PASS {} cases={}",scenario,checks);
             level.setChunkForced(3,0,false);level.getServer().getLevel(Level.NETHER).setChunkForced(3,0,false);level.getServer().halt(false);
         } catch(Exception error) {
-            done=true;Constants.LOG.error("[recall] FAIL after {} checks",checks,error);level.getServer().halt(false);
+            done=true;Constants.LOG.error("[recall] FAIL after {} checks",checks,error);
+            Constants.LOG.error("[scenario] FAIL {} cases={}",scenario,checks);level.getServer().halt(false);
         }
     }
     private void run(ServerLevel level) {
@@ -316,7 +321,8 @@ public final class RecallScenario {
         check(level.getChunkSource().hasChunk(628,0) && level.getEntity(diskEntity)==null,"loading the revoked source later does not duplicate the device");
         check(Digivices.hasDevice(diskPlayer),"recalled device remains valid after source loads");
         level.setChunkForced(628,0,false);done=true;
-        Constants.LOG.info("[recall-reload] RESULT {} checks passed",checks);level.getServer().halt(false);
+        Constants.LOG.info("[recall-reload] RESULT {} checks passed",checks);
+        Constants.LOG.info("[scenario] PASS recall_checks_reload cases={}",checks);level.getServer().halt(false);
     }
     private DroppedDigivice drop(ServerLevel level,ServerPlayer player) {
         var drop=new DroppedDigivice(level,Digivices.issue(level.getServer(),player.getUUID()),new Vec3(55,300,3),Vec3.ZERO);
