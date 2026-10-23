@@ -2,8 +2,6 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.ShellSpin;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -27,18 +25,15 @@ public final class SpinAudio {
 
     private SpinAudio() {}
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(SpinAudio::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
-    }
-
-    private static void clear(Minecraft client) {
+    /** On disconnecting: its sounds stop and the level is forgotten. */
+    public static void clear(Minecraft client) {
         for (var loop : LOOPS.values()) client.getSoundManager().stop(loop);
         LOOPS.clear();
         level = null;
     }
 
-    private static void tick(Minecraft client) {
+    /** At the end of every client tick. */
+    public static void tick(Minecraft client) {
         if (client.level != level) { clear(client); level = client.level; }
         if (level == null || client.player == null || client.isPaused()) return;
         LOOPS.values().removeIf(loop -> {

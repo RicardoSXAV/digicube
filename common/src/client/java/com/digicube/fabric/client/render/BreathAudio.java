@@ -2,8 +2,6 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.digimon.BreathAttacks;
 import com.digicube.entity.DigimonEntity;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -32,18 +30,15 @@ public final class BreathAudio {
     private final Map<Integer, Loop> loops = new HashMap<>();
     private ClientLevel level;
 
-    public void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
-    }
-
-    private void clear(Minecraft client) {
+    /** On disconnecting: its sounds stop and the level is forgotten. */
+    public void clear(Minecraft client) {
         for (var loop : loops.values()) client.getSoundManager().stop(loop);
         loops.clear();
         level = null;
     }
 
-    private void tick(Minecraft client) {
+    /** At the end of every client tick. */
+    public void tick(Minecraft client) {
         if (client.level != level) { clear(client); level = client.level; }
         if (level == null || client.player == null || client.isPaused()) return;
         // breaths that stopped play their end under the fading loop; ones that went out of hearing just fade
