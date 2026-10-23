@@ -28,7 +28,8 @@ import java.util.function.Supplier;
  * landed hit filling the gauge by its amount), the stab from a run (no gather, its pace kept, filling more) and from the
  * air. Beast King Fist refused while its gauge charges and taken once full; the punch up close (the gauge spent, the
  * victim launched) and the shot at range. An order on Lion Sword draws and then strikes the ordered target. The verdict
- * line starts with {@code [leomon] RESULT}; {@code DIGICUBE_LEOMON_ONLY=<prefix>} runs the checks named so.
+ * line starts with {@code [leomon] RESULT} and the run ends with {@code [scenario] PASS|FAIL leomon_checks};
+ * {@code DIGICUBE_LEOMON_ONLY=<prefix>} runs the checks named so.
  */
 public final class LeomonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO"), ONLY = System.getenv("DIGICUBE_LEOMON_ONLY");
@@ -446,6 +447,7 @@ public final class LeomonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[leomon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} leomon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
