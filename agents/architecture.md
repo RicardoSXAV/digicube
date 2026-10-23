@@ -140,7 +140,9 @@ Rules:
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
   another client class. Nothing on the server's path names one of its classes.
 - Client-only registration — renderers, screens, key binds, model layers — goes in
-  `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`.
+  `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`. Which model layers, entity
+  renderers and particle providers exist is shared code: the ordered lists of `ClientRegistrations` and each
+  particle class's `providers()`, which `FabricClientRegistrations` hands to Fabric's registries in order.
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**
   side and is synced to clients. Never decide gameplay outcomes on the client.
 - Check `level.isClientSide()` before spawning particles or sounds locally, and before
