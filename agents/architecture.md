@@ -106,6 +106,13 @@ trees: the shared half never names the `fabric/` half, the other way round is fi
 once it and every class it references (javadoc links included) need no loader API; move it with `git mv` and keep
 its package.
 
+A seam makes a class shareable when only part of what it reaches is Fabric's. An accessor or invoker it calls is a
+mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.mixins.json` (`MixinEvolutionRenderType`,
+`MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
+`fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
+`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked). A
+loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`.
+
 ## Assets vs data
 
 | `assets/digicube/` — client | `data/digicube/` — server |

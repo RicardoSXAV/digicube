@@ -42,14 +42,8 @@ import java.util.Map;
 public final class BurnedVisuals {
     private BurnedVisuals() {}
 
-    /**
-     * A Burned body as drawn this frame: how strongly it glows (0 to 1, flicker included), the remaining share of its
-     * Burn, and a seed of its own for its flames.
-     */
-    public record Burning(float heat, float burn, int seed) {}
-
-    /** The body drawn's Burning; absent when it is not Burned. */
-    public static final RenderStateDataKey<Burning> BURNING = RenderStateDataKey.create();
+    /** The body drawn's {@link BurningFlames.Burning}; absent when it is not Burned. */
+    public static final RenderStateDataKey<BurningFlames.Burning> BURNING = RenderStateDataKey.create();
     static final Identifier BAND = Constants.id("textures/gui/burn_band.png");
     /** The band's frames (64 x 24 texels each, stacked) and the ticks each shows. */
     static final int BAND_W = 64, BAND_H = 24, BAND_FRAMES = 4, BAND_TICKS = 2;

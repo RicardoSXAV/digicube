@@ -4,7 +4,7 @@ Read this before changing how a Digimon flies under its rider: the flight phases
 boost, the slide, the barrel roll), the flight reserve and what flying hard and fighting on the wing cost it, attacks
 cast on the wing, how a flyer is posed in the air (the model catalog's `flight`) and how flying feels (camera, sound,
 the world stirred under it). Riding in general is in [mounts.md](mounts.md); Kabuterimon's numbers are in
-[species/kabuterimon.md](species/kabuterimon.md). Check with `kabuterimon_checks` ([testing.md](testing.md#index-of-checks)).
+[species/kabuterimon.md](species/kabuterimon.md). Check with `kabuterimon_checks` ([checks.md](checks.md)).
 
 ## The flight lifecycle
 

@@ -12,6 +12,8 @@
   "client": [
     "EntityModelSetAccessor",
     "EntityRenderDispatcherAccessor",
+    "MixinEvolutionPipelines",
+    "MixinEvolutionRenderType",
     "MixinMinecraft",
     "MouseHandlerAccessor",
     "ParticleEngineAccessor"

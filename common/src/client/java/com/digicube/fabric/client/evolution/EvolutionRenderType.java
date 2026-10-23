@@ -1,7 +1,7 @@
 package com.digicube.fabric.client.evolution;
 import com.digicube.Constants;
 import com.digicube.fabric.client.render.ShaderPacks;
-import com.digicube.fabric.mixin.*;
+import com.digicube.mixin.*;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;

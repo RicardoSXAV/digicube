@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The flames a Burned body burns in ({@link BurnedVisuals}), drawn with the body in place of vanilla's sheet of fire:
+ * The flames a Burned body ({@link Burning}) burns in, drawn with the body in place of vanilla's sheet of fire:
  * separate tongues of fire standing on it, so the body shows between them. Each is a pixel flame of eight frames
  * ({@code textures/entity/burn_flame.png}: a spark, growing, rising, a tall lick, a lick to the other side with its tip
  * torn off, settling, shrinking, a dying wisp) standing upright and facing the camera, full-bright. A body has a number
@@ -28,6 +28,12 @@ import java.util.List;
  */
 public final class BurningFlames {
     private BurningFlames() {}
+
+    /**
+     * A Burned body as drawn this frame: how strongly it glows (0 to 1, flicker included), the remaining share of its
+     * Burn, and a seed of its own for its flames.
+     */
+    public record Burning(float heat, float burn, int seed) {}
 
     static final Identifier TEXTURE = Constants.id("textures/entity/burn_flame.png");
     /** The strip's frames, and each frame's size in texels. */
@@ -79,7 +85,7 @@ public final class BurningFlames {
     }
 
     /** Draws a Burned body's flames about its feet ({@code pose} as the dispatcher placed the body), facing the camera. */
-    public static void submit(EntityRenderState state, BurnedVisuals.Burning burning, PoseStack pose, SubmitNodeCollector collector, Quaternionf camera) {
+    public static void submit(EntityRenderState state, Burning burning, PoseStack pose, SubmitNodeCollector collector, Quaternionf camera) {
         List<Flame> flames = layout(state.boundingBoxWidth, state.boundingBoxHeight, burning.burn(), burning.seed(), state.ageInTicks);
         Vector3f right = Mth.rotationAroundAxis(Mth.Y_AXIS, camera, new Quaternionf()).transform(new Vector3f(1, 0, 0));
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE, false), (at, vertices) -> {

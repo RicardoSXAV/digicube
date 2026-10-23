@@ -40,7 +40,7 @@ public final class NativeFlyingMountModel extends EntityModel<DigimonRenderState
             var chain=j.getAsJsonArray("rider_path");riderPath=new ModelPart[chain.size()];p=root;
             for (int i=0;i<chain.size();i++) { p=p.getChild(chain.get(i).getAsString());riderPath[i]=p; }
             var v=j.getAsJsonArray("rider_point");riderPoint=new Vector3f(v.get(0).getAsFloat(),v.get(1).getAsFloat(),v.get(2).getAsFloat());
-            // Radians, as MixinHumanoidModel sets them: leg pitch (forward is negative), splay, roll outward, hips in px.
+            // Radians, as the rider's legs take them: leg pitch (forward is negative), splay, roll outward, hips in px.
             riderPose=new RiderPose(j.get("rider_leg_pitch").getAsFloat(),j.get("rider_leg_splay").getAsFloat(),
                     GsonHelper.getAsFloat(j,"rider_leg_roll",0),GsonHelper.getAsFloat(j,"rider_leg_hips",0));
             margin=j.get("culling_margin").getAsDouble();

@@ -7,8 +7,6 @@
   "client": [
     "MixinCamera",
     "MixinMinecraft",
-    "MixinEvolutionRenderType",
-    "MixinEvolutionPipelines",
     "MixinSubmitNodeCollection",
     "MixinEntityRenderer",
     "MixinEntityRenderDispatcher",

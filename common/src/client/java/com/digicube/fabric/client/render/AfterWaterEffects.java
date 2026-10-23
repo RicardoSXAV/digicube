@@ -1,6 +1,6 @@
 package com.digicube.fabric.client.render;
 
-import com.digicube.fabric.mixin.MixinEvolutionRenderType;
+import com.digicube.mixin.MixinEvolutionRenderType;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -15,11 +15,12 @@ import net.minecraft.util.Util;
  *
  * <p>26.2 draws translucent entity models and custom geometry before translucent terrain. A glow that writes no depth
  * leaves the depth buffer at whatever is behind it, so water or ice behind it later passes the depth test and blends
- * over it: the glow looks sunk below the surface. Render types whose output target is {@link #TARGET} are moved by
- * {@code MixinSubmitNodeCollection} into vanilla's after-terrain phase, where translucent particles already go, so they
- * blend over the water instead; like those particles, a glow under a water surface is then hidden from above it.
- * With improved transparency the water has its own layer, and the glow is drawn into that layer, depth-tested against
- * it, so the composite keeps it in front of the water. Outside the level frame (hand, GUI) the target is the main one.
+ * over it: the glow looks sunk below the surface. Render types whose output target is {@link #TARGET} are moved by a
+ * client mixin on vanilla's {@code SubmitNodeCollection} into its after-terrain phase, where translucent particles
+ * already go, so they blend over the water instead; like those particles, a glow under a water surface is then hidden
+ * from above it. With improved transparency the water has its own layer, and the glow is drawn into that layer,
+ * depth-tested against it, so the composite keeps it in front of the water. Outside the level frame (hand, GUI) the
+ * target is the main one.
  */
 public final class AfterWaterEffects {
     public static final OutputTarget TARGET = new OutputTarget("digicube_after_water",
