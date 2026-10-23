@@ -19,7 +19,10 @@ The layout already anticipates this, so no rewrite is required:
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family
    the Fabric entry points use has one binding class, `com.digicube.neoforge.bind` (client ones in
    `com.digicube.neoforge.client.bind`), called from `DigiCubeNeoForge` or `DigiCubeNeoForgeClient` in the
-   order the Fabric entry points first use each family.
+   order the Fabric entry points first use each family. Every binding's `init(modBus)` runs in a `@Mod`
+   constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
+   `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
+   and reads them there, never in `init`.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.**
