@@ -5,8 +5,6 @@ import com.digicube.entity.CombatMarkState;
 import com.digicube.registry.DCParticles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -41,7 +39,7 @@ public final class InkedVisuals {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(InkedVisuals::tick);
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Constants.id("inked_view"), (graphics, delta) -> screen(graphics, delta));
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.MISC_OVERLAYS, Constants.id("inked_view"), (graphics, delta) -> screen(graphics, delta));
     }
 
     /** Inked share of {@code living}: the mark's remaining share, never below a third while it lasts; 0 without the mark. */

@@ -94,6 +94,17 @@ more than 6 in a tick, a wild stroll at a run, and the partner's distance from i
 <stretch> ...` with the first few faults and what the body was doing, then `[scenario] PASS|FAIL locomotion_checks`, and
 writes every tick to `locomotion_trace.csv` in the server's directory.
 
+## Registry dump
+
+**The registry dumps** hold what two loaders must agree on. `DIGICUBE_SCENARIO=dump` (`DumpScenario`) writes
+`digicube_dump.json` in the server's directory and halts with `[scenario] PASS dump <sha256>`: each DigiCube registry
+entry with its properties, the tags naming or holding one, Creative tabs, command trees, payload types (`DCPayloads`),
+recipes, advancements and every `data/digicube` table (species, attacks, spawn tables). `DIGICUBE_CLIENT_SCENARIO=dump`
+on `:fabric:runClient` (`ClientDumpScenario`) writes `digicube_client_dump.json` at the title screen and quits with
+`[client-scenario] PASS dump <sha256>`: key mappings, entity renderers, model layers (geometry hashed), particle
+providers, render pipelines, HUD placements (`HudPlacements`). `DumpJson` sorts keys and hashes long lists, so a
+build gives the same files every run. Diff two dumps; a hash that changed unmeant is a finding.
+
 ## Index of checks
 
 Every named scenario runs the same way: set `DIGICUBE_SCENARIO`, start `:fabric:runServer` and read the
@@ -129,9 +140,12 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `elecmon_checks` | Elecmon's discharge and whirl, case by case | [species/elecmon.md](species/elecmon.md#checks) |
 | `tentomon_checks` | Tentomon's two claws on the ground, on the wing and swooping low, Petit Thunder refused on the ground, the fight he flies from takeoff to landing | [species/tentomon.md](species/tentomon.md#checks) |
 | `kabuterimon_checks` | Kabuterimon flown by a stand-in rider (takeoff, cruise, boost, dive and carry, skim, hover, roll, slide, landing) and his moves (Beet Horn's gore on the ground and ram from the wing, Mega Blaster's shock and hit, stacked shots, the reserve they cost) | [species/kabuterimon.md](species/kabuterimon.md#checks) |
-| `evolution_checks` | digivolution: the choice and its binding, news, DigiSoul, recall and reload, every Rookie route long, short and back; a Baby II's growth | [domain.md](domain.md#species-and-individuals) |
-| `scan_checks` | the scan with two stand-in tamers: the first sighting, a defeat, one shared by damage, the full bar, CONVERT into the inventory (and refused with no free slot), the Digitama used from the hand (and refused with no Digivice), the hatch | [domain.md](domain.md#the-scan-and-the-digitama) |
+| `mode_checks` | the world's DigiCube Mode: adoption, saved data and payload, the saved file as the world list reads it, the lock, the join line | [game-modes.md](game-modes.md#checks) |
+| `classic_checks` | CLASSIC's raising: growth by itself after a fight, the raising's Champion bound, the record of a defeat | [game-modes.md](game-modes.md#checks) |
+| `evolution_checks` | digivolution in CLASSIC: the choice and its binding, news, DigiSoul, recall and reload, every Rookie route long, short and back; a Baby II's growth; then TAMER's free picks | [domain.md](domain.md#species-and-individuals) |
+| `scan_checks` | the scan with two stand-in tamers: the first sighting, a defeat, one shared by damage, the full bar, CONVERT into the inventory (and refused with no free slot), the Digitama used from the hand (and refused with no Digivice), the hatch; CLASSIC's pace | [domain.md](domain.md#the-scan-and-the-digitama) |
 | `spawn_checks` | wild spawning in real biomes near the world spawn: species per region, levels in band, room for big bodies | [domain.md](domain.md#wild-spawning) |
+| `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](#registry-dump) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
