@@ -1,0 +1,57 @@
+package com.digicube.neoforge.platform;
+
+import com.digicube.mode.DigiCubeMode;
+import com.digicube.neoforge.bind.GameRuleBinding;
+import com.digicube.neoforge.bind.ObjectBuilderBinding;
+import com.digicube.platform.services.IPlatformHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.nio.file.Path;
+
+/** NeoForge implementation of {@link IPlatformHelper}. Wired up via META-INF/services. */
+public class NeoForgePlatformHelper implements IPlatformHelper {
+
+    @Override
+    public String getPlatformName() {
+        return "NeoForge";
+    }
+
+    @Override
+    public boolean isModLoaded(String modId) {
+        return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public boolean isDevelopmentEnvironment() {
+        return !FMLEnvironment.isProduction();
+    }
+
+    @Override
+    public void registerEntityAttributes(EntityType<? extends LivingEntity> type, AttributeSupplier.Builder attributes) {
+        ObjectBuilderBinding.registerDefaultAttributes(type, attributes);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
+        if (player.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    @Override
+    public Path gameDirectory() {
+        return FMLPaths.GAMEDIR.get();
+    }
+
+    @Override
+    public GameRule<DigiCubeMode> modeRule() {
+        return GameRuleBinding.rule();
+    }
+}
