@@ -24,7 +24,7 @@ public class MixinEntityRenderDispatcher {
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
     private void digicube$burningFlames(EntityRenderState state, CameraRenderState camera, double x, double y, double z, PoseStack pose,
                                         SubmitNodeCollector collector, CallbackInfo ci) {
-        BurnedVisuals.Burning burning = ((FabricRenderState) state).getData(BurnedVisuals.BURNING);
+        BurningFlames.Burning burning = ((FabricRenderState) state).getData(BurnedVisuals.BURNING);
         if (burning != null && !state.isInvisible) BurningFlames.submit(state, burning, pose, collector, camera.orientation);
         var shocked = ((FabricRenderState) state).getData(com.digicube.fabric.client.render.ShockedBodies.SHOCKED);
         if (shocked != null && !state.isInvisible) com.digicube.fabric.client.render.ShockedBodies.submit(state, shocked, pose, collector);
