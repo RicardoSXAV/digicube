@@ -60,6 +60,8 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.world.item.crafting.Recipe;
 
@@ -199,9 +201,22 @@ public final class DumpScenario {
                 described.addProperty("title", tab.getDisplayName().getString());
                 described.addProperty("type", tab.getType().name());
             }
+            case GameRule<?> rule -> gameRule(described, rule);
             default -> { }
         }
         return described;
+    }
+
+    /** A game rule as the loader built it: where it is listed, its type and argument, its value and default. */
+    private static <T> void gameRule(JsonObject described, GameRule<T> rule) {
+        described.addProperty("category", rule.category().id().toString());
+        described.addProperty("type", rule.gameRuleType().name());
+        described.addProperty("argument", rule.argument().getClass().getName());
+        described.addProperty("value_class", rule.valueClass().getName());
+        described.addProperty("default", rule.serialize(rule.defaultValue()));
+        JsonArray features = new JsonArray();
+        FeatureFlags.REGISTRY.toNames(rule.requiredFeatures()).stream().map(Identifier::toString).sorted().forEach(features::add);
+        described.add("required_features", features);
     }
 
     @SuppressWarnings("unchecked")
