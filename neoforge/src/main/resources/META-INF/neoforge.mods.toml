@@ -9,6 +9,7 @@ displayName = "${mod_name}"
 description = '''${description}'''
 authors = "${mod_author}"
 credits = "${credits}"
+iconFile = "${mod_id}.png"
 logoFile = "${mod_id}.png"
 
 [[mixins]]
