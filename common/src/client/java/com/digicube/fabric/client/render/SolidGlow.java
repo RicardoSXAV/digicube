@@ -1,8 +1,8 @@
 package com.digicube.fabric.client.render;
 
 import com.digicube.Constants;
-import com.digicube.fabric.mixin.MixinEvolutionPipelines;
-import com.digicube.fabric.mixin.MixinEvolutionRenderType;
+import com.digicube.mixin.MixinEvolutionPipelines;
+import com.digicube.mixin.MixinEvolutionRenderType;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.function.Function;

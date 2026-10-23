@@ -28,7 +28,7 @@ import static com.digicube.fabric.client.render.GlowRods.unit;
  *   star of long bolts (those that reach the ground earth there), and crackling about the spot after.</li>
  * </ul>
  * The shock's bolt to each body struck and the struck bodies' own crackle are drawn elsewhere
- * ({@code KineticProjectileRenderer}, {@link ShockedBodies}).
+ * ({@code KineticProjectileRenderer}, {@link ShockCrackle}).
  */
 public final class ShockBall {
     private ShockBall() {}

@@ -92,7 +92,7 @@ where the drawn neck carries the crown ([effects.md](../effects.md#breaths-and-p
 - `wet`: every client wets the block faces the jet strikes (`fabric/.../render/WetSurfaces`): 4 x 4 cells a face, the
   struck cell's neighbours within the water's spread, drying over about twelve seconds edges first, a puddle's sheen on
   floors, drips under soaked walls and ceilings, at most 1200 faces (the oldest go first).
-- Drawn by `fabric/.../render/WaterJetRenderer` from `hydro_pressure_fx`: one translucent tube through the puffs, sorted
+- Drawn by `common/src/client/.../render/WaterJetRenderer` from `hydro_pressure_fx`: one translucent tube through the puffs, sorted
   back to front, its streaks flowing with the water, a flat sheet where it runs along a surface, a splash where it
   strikes; under water only a faint swirl and bubbles. Sounds: a high splash, the whirlpool's loop, a splash at the end.
 - Rider: the quick button, held, on the move (`move`: only the upper body bows; the hands keep crawling); the rider aims

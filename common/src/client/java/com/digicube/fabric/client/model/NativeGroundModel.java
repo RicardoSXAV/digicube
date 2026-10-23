@@ -29,7 +29,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
     }
     /**
      * A heavy walker's footfalls ({@code stomps} in the catalog): where each foot lands in the gait's phase, 0 to 1, and
-     * where it stands then, x and forward in blocks at yaw zero (dust is raised there). Played by the client's Stomps.
+     * where it stands then, x and forward in blocks at yaw zero (dust is raised there). The client plays the thuds.
      * A gait whose run lands its feet on other beats (a bound) gives them as {@code run_down} and {@code run_feet},
      * played past half of the run. {@code roar} (at {@code roar_pitch}) is the call a ridden body gives as it breaks
      * into its run: a ravager's roar, pitched down, unless the catalog names the species' own.
@@ -41,23 +41,23 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         }
     }
     /**
-     * A swimmer's water, seen and heard ({@code swim_wake} in the catalog, SwimWake). {@code stroke}: swim-clock ticks of
-     * one stroke under water (the swim clip's cycle); {@code paddle} and {@code surge_paddle}: the cycles of the surface
-     * clips (swim_surface, swim_surface_dash), a paddle each side in each; {@code blow} (optional, null without): its
-     * breath out on surfacing after a dive.
+     * A swimmer's water, seen and heard on the client ({@code swim_wake} in the catalog). {@code stroke}: swim-clock
+     * ticks of one stroke under water (the swim clip's cycle); {@code paddle} and {@code surge_paddle}: the cycles of
+     * the surface clips (swim_surface, swim_surface_dash), a paddle each side in each; {@code blow} (optional, null
+     * without): its breath out on surfacing after a dive.
      */
     public record SwimWakeSpec(float stroke, float paddle, float surgePaddle, net.minecraft.sounds.SoundEvent blow) {}
     /**
-     * A body's paws, heard where the clips set them down ({@code paws} in the catalog, played by the client's PawFalls):
+     * A body's paws, heard where the clips set them down ({@code paws} in the catalog, played on the client):
      * each paw's {@code path} from the root and its {@code toe} (model px in the paw's frame, the line that stands still on
      * the ground while the paw rolls onto its toes), {@code hind} for the back legs. Every paw sounds the ground it lands
      * on; {@code sound} (optional, at {@code volume} and {@code pitch}) is the species' own pad under it.
      */
     /**
-     * Paws heard where they land (PawFalls). {@code sound} is the species' own step: under the ground's step on every
-     * block, or, when {@code replaces} names grounds by their step sound, in place of the ground's step on those and
-     * nowhere else (a wolf's paws swishing through grass, the stone's own step on stone). {@code floor}: the paws' faces
-     * never sink under the ground (the body is raised by as much, {@code footFloor}).
+     * Paws heard where they land, on the client. {@code sound} is the species' own step: under the ground's step on
+     * every block, or, when {@code replaces} names grounds by their step sound, in place of the ground's step on those
+     * and nowhere else (a wolf's paws swishing through grass, the stone's own step on stone). {@code floor}: the paws'
+     * faces never sink under the ground (the body is raised by as much, {@code footFloor}).
      */
     public record Paws(java.util.List<Foot> feet, net.minecraft.sounds.SoundEvent sound, float volume, float pitch,
                        java.util.Set<Identifier> replaces, boolean floor) {
@@ -241,7 +241,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             rushParts=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());rushParts.addAll(r.getAllParts());}
         if(definition.paws()==null){toeTracks=null;toeRest=null;}
         else{
-            // Each looping clip alone, sampled through its cycle: where the toes are, so PawFalls can follow any blend of them.
+            // Each looping clip alone, sampled through its cycle: where the toes are, so the paw sounds follow any blend of them.
             toeTracks=new java.util.HashMap<>();
             var all=root.getAllParts();
             all.forEach(ModelPart::resetPose);
@@ -1666,11 +1666,11 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                         GsonHelper.getAsBoolean(config,"bank",false),SleeveBends.read(config),
                         // Degrees a swimmer banks at most into a hard turn, ridden or not; 0 keeps the gentle bank.
                         GsonHelper.getAsFloat(config,"swim_bank",0),
-                        // Its water seen and heard: bow wave, wake, bubbles, paddles, splashes, its blow (SwimWake).
+                        // Its water seen and heard on the client: bow wave, wake, bubbles, paddles, splashes, its blow.
                         swimWake(config),
                         // A tail that holds its line and swings with the body (TailChains).
                         TailChains.read(config),
-                        // Paws heard where the clips set them down (PawFalls).
+                        // Paws heard where the clips set them down, on the client.
                         paws(config),
                         // A serpent's body laid along the path its head took (SerpentSpine).
                         SerpentSpine.read(config),
