@@ -2,17 +2,19 @@
 
 Read this only when adding the NeoForge loader or moving to a new Minecraft drop.
 
-## Adding NeoForge later
+## Adding NeoForge
 
 The layout already anticipates this, so no rewrite is required:
 
-1. Create `neoforge/` mirroring `fabric/`.
+1. `neoforge/` mirrors `fabric/`, and `settings.gradle` includes it.
 2. `neoforge/build.gradle` applies `multiloader-loader` plus `net.neoforged.moddev`, with
-   `neoForge { version = neoforge_version }`.
-3. Uncomment `include('neoforge')` in `settings.gradle`.
-4. Add `neoforge/src/main/resources/META-INF/neoforge.mods.toml`.
-5. Implement `NeoForgePlatformHelper` and add the matching `META-INF/services/` file.
-6. Port only the entry point and the event subscriptions. **If you find yourself copying
+   `neoForge { version = neoforge_version }`; its client and server runs play in
+   `neoforge/runs/client` and `neoforge/runs/server`.
+3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
+   `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
+   NeoForge-only mixins.
+4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`.
+5. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.**
 

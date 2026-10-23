@@ -17,7 +17,7 @@ Digimon.
 | Java | **25** | Set by `java_version` in `gradle.properties`. Records, sealed types, pattern matching and `switch` expressions are all fair game. |
 | Mappings | **Mojang official (mojmap)** | Class names are `Identifier`, `Item`, `Level`, `Player`, `ItemStack`. Note `Identifier` — Mojang **renamed `ResourceLocation` to `Identifier`** in the 26.x mappings, so pre-26 tutorials and muscle memory are wrong here. `World` and `PlayerEntity` are Yarn names and do not exist. |
 | Loader today | **Fabric** | The `fabric/` module. |
-| Loader later | **NeoForge** | The `neoforge/` module does not exist yet. [agents/porting.md](agents/porting.md) covers adding it. |
+| Loader later | **NeoForge** | The `neoforge/` module, not yet playable. [agents/porting.md](agents/porting.md) covers adding it. |
 | Build | Gradle 9.5 + MultiLoader layout | No Architectury — its API has no `26.x` release. |
 
 Authoritative version numbers live in `gradle.properties`. Never hardcode a version in a build script or in Java;

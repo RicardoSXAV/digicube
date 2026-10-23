@@ -15,6 +15,7 @@ cutting a hotfix while `main` holds unreleased work; the rules for several agent
 | A major update (`0.N+1.0`, [releasing.md](releasing.md)), built until it is solid | `update/<name>` off `main`, in a worktree of its own |
 | A smaller feature for a later release | `feature/<name>` off `main`, in a worktree of its own, as an update |
 | A port to a new Minecraft version ([porting.md](porting.md)) | `port/<version>` (`port/26.3`) off `main`, in a worktree of its own, as an update |
+| A port to a new loader ([porting.md](porting.md)) | `port/<version>-<loader>` (`port/26.2-neoforge`) off `main`, as an update; each piece of it on `port/<version>-<loader>-<piece>` off that branch, in a worktree of its own, merged back with `--no-ff` |
 | A hotfix while `main` holds work not ready to ship | `release/<major.minor>` off the release's tag, in a worktree of its own |
 
 Branch names are lower case with hyphens. An update's branch takes the name the update is announced by: "The
