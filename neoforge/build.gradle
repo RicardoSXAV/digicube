@@ -1,0 +1,48 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    version = neoforge_version
+
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+
+    runs {
+        client {
+            client()
+            ideName = 'DigiCube Client (NeoForge)'
+            gameDirectory = project.file('runs/client')
+            // A fixed name keeps the offline UUID, and with it the owned Digivice and party, across launches.
+            programArguments.addAll('--username', 'Dev')
+        }
+        server {
+            server()
+            ideName = 'DigiCube Server (NeoForge)'
+            gameDirectory = project.file('runs/server')
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// --- Plumbing: marks this module's classpath as the 'neoforge' variant ------
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+// Matched lazily: the sources and javadoc variants only exist when extra_jars is on.
+configurations.matching { it.name in ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'] }.configureEach {
+    attributes { attribute(loaderAttribute, 'neoforge') }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named("$variant") {
+            attributes { attribute(loaderAttribute, 'neoforge') }
+        }
+    }
+}
