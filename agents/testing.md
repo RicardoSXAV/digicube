@@ -96,13 +96,14 @@ writes every tick to `locomotion_trace.csv` in the server's directory.
 
 ## Registry dump
 
-**The registry dump** (`common/.../dev/DumpScenario`): `DIGICUBE_SCENARIO=dump` writes `digicube_dump.json` in the
-server's directory and halts with `[scenario] PASS dump <sha256 of the file>`. It holds what two loaders must agree on:
-DigiCube's entry in every registry with its properties (item components, entity sizes and attributes), the tags naming
-or holding one, the Creative tabs, the command trees, the payload types (`DCPayloads`), recipes, advancements and
-every table read from `data/digicube` (species, attacks with each attack table's entry, spawn tables, starters).
-`DumpJson` sorts every object's keys and writes a long list as its length and hash, so a build gives the same file
-on every run, through no loader API. Diff two dumps; a hash that changed unmeant is a finding.
+**The registry dumps** hold what two loaders must agree on. `DIGICUBE_SCENARIO=dump` (`DumpScenario`) writes
+`digicube_dump.json` in the server's directory and halts with `[scenario] PASS dump <sha256>`: each DigiCube registry
+entry with its properties, the tags naming or holding one, Creative tabs, command trees, payload types (`DCPayloads`),
+recipes, advancements and every `data/digicube` table (species, attacks, spawn tables). `DIGICUBE_CLIENT_SCENARIO=dump`
+on `:fabric:runClient` (`ClientDumpScenario`) writes `digicube_client_dump.json` at the title screen and quits with
+`[client-scenario] PASS dump <sha256>`: key mappings, entity renderers, model layers (geometry hashed), particle
+providers, render pipelines, HUD placements (`HudPlacements`). `DumpJson` sorts keys and hashes long lists, so a
+build gives the same files every run. Diff two dumps; a hash that changed unmeant is a finding.
 
 ## Index of checks
 
@@ -144,7 +145,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `evolution_checks` | digivolution in CLASSIC: the choice and its binding, news, DigiSoul, recall and reload, every Rookie route long, short and back; a Baby II's growth; then TAMER's free picks | [domain.md](domain.md#species-and-individuals) |
 | `scan_checks` | the scan with two stand-in tamers: the first sighting, a defeat, one shared by damage, the full bar, CONVERT into the inventory (and refused with no free slot), the Digitama used from the hand (and refused with no Digivice), the hatch; CLASSIC's pace | [domain.md](domain.md#the-scan-and-the-digitama) |
 | `spawn_checks` | wild spawning in real biomes near the world spawn: species per region, levels in band, room for big bodies | [domain.md](domain.md#wild-spawning) |
-| `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash | [Registry dump](#registry-dump) |
+| `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](#registry-dump) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
