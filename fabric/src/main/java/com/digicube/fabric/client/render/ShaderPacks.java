@@ -1,9 +1,9 @@
 package com.digicube.fabric.client.render;
 
 import com.digicube.Constants;
+import com.digicube.platform.Services;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.lang.reflect.Method;
-import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Shader packs, through Iris's public API ({@code net.irisshaders.iris.api.v0.IrisApi}) when Iris is installed. A pack
@@ -23,7 +23,7 @@ public final class ShaderPacks {
     static {
         Object api = null, emissive = null, shadow = null;
         Method inUse = null, assign = null, assignShadow = null;
-        if (FabricLoader.getInstance().isModLoaded("iris")) {
+        if (Services.PLATFORM.isModLoaded("iris")) {
             try {
                 Class<?> type = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                 Class<?> program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
