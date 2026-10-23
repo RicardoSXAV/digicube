@@ -1,6 +1,5 @@
 package com.digicube.fabric.party;
 
-import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.analyzer.AnalyzerWitness;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.mode.DigiCubeModes;
@@ -13,13 +12,11 @@ import com.digicube.party.PartySavedData;
 import com.digicube.party.PartySnapshotPayload;
 import com.digicube.registry.DCItems;
 import com.digicube.scan.Scan;
-import com.digicube.scan.ScanToastPayload;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,12 +31,6 @@ public final class FabricPartyNetworking {
     private FabricPartyNetworking() {}
 
     public static void init() {
-        PayloadTypeRegistry.clientboundPlay().register(PartySnapshotPayload.TYPE, PartySnapshotPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(PartyHealthPayload.TYPE, PartyHealthPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(AnalyzerDiscoveryPayload.TYPE, AnalyzerDiscoveryPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(ScanToastPayload.TYPE, ScanToastPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(com.digicube.scan.DigitamaUsePayload.TYPE, com.digicube.scan.DigitamaUsePayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(PartyActionPayload.TYPE, PartyActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PartyActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> handle(context.player(), payload)));
         UseItemCallback.EVENT.register((player, level, hand) -> use(player, hand));

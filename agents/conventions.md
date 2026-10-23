@@ -50,6 +50,10 @@ Copy this shape for blocks (`Registries.BLOCK` / `BuiltInRegistries.BLOCK`), ent
 sounds and so on. Do **not** reach for Fabric's registry helpers — they would drag a loader
 import into `common/`.
 
+A custom payload's `TYPE` and `STREAM_CODEC` go in `DCPayloads.CLIENTBOUND` or `SERVERBOUND`.
+Each loader registers every type listed there (`FabricPayloadTypes` on Fabric) before it binds
+a handler, and the registry dump lists them; the handlers stay with the loader.
+
 ### Checklist: adding an item
 
 Miss a step and it shows up in game as a black-and-purple cube named `item.digicube.foo`.

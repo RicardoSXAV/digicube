@@ -3,10 +3,8 @@ package com.digicube.fabric.digivice;
 import com.digicube.digivice.DigiviceLocatorPayload;
 import com.digicube.digivice.DigiviceSavedData;
 import com.digicube.digivice.Digivices;
-import com.digicube.digivice.DigiviceRemovedPayload;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 public final class FabricDigivices {
@@ -19,12 +17,6 @@ public final class FabricDigivices {
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity,source) -> {
             if (entity instanceof net.minecraft.server.level.ServerPlayer player) Digivices.afterDeath(player);
         });
-        PayloadTypeRegistry.clientboundPlay().register(DigiviceLocatorPayload.TYPE, DigiviceLocatorPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(DigiviceRemovedPayload.TYPE, DigiviceRemovedPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(com.digicube.digivice.DigiviceRecallPayload.TYPE,
-                com.digicube.digivice.DigiviceRecallPayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(com.digicube.digivice.DigiviceCursorPayload.TYPE,
-                com.digicube.digivice.DigiviceCursorPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(com.digicube.digivice.DigiviceCursorPayload.TYPE,
                 (payload, context) -> context.server().execute(() -> com.digicube.digivice.DigiviceCursorPayload.handle(context.player(), payload)));
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
