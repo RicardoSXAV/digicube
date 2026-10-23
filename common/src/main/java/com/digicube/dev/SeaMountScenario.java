@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonAttack;
@@ -9,7 +9,6 @@ import com.digicube.digimon.RiderAttack;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -129,7 +128,7 @@ public final class SeaMountScenario {
         if (++speciesIndex >= species.size()) { finish(level); return; }
         DigimonSpecies kind = species.get(speciesIndex);
         mount = DigimonEntity.spawnWild(level, kind, 20, new Vec3(.5, FLOOR + 6, -10));
-        rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "SeaRider"));
+        rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "SeaRider"));
         mount.seatScenarioRider(rider);
         seat(rider, mount);
         mount.driveScenarioRider(true, false);
