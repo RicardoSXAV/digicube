@@ -1,7 +1,8 @@
 package com.digicube.fabric.party;
 
-import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.analyzer.AnalyzerWitness;
+import com.digicube.mode.DigiCubeMode;
+import com.digicube.mode.DigiCubeModes;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyHealthPayload;
 import com.digicube.party.PartyManager;
@@ -11,13 +12,11 @@ import com.digicube.party.PartySavedData;
 import com.digicube.party.PartySnapshotPayload;
 import com.digicube.registry.DCItems;
 import com.digicube.scan.Scan;
-import com.digicube.scan.ScanToastPayload;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,12 +31,6 @@ public final class FabricPartyNetworking {
     private FabricPartyNetworking() {}
 
     public static void init() {
-        PayloadTypeRegistry.clientboundPlay().register(PartySnapshotPayload.TYPE, PartySnapshotPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(PartyHealthPayload.TYPE, PartyHealthPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(AnalyzerDiscoveryPayload.TYPE, AnalyzerDiscoveryPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(ScanToastPayload.TYPE, ScanToastPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(com.digicube.scan.DigitamaUsePayload.TYPE, com.digicube.scan.DigitamaUsePayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(PartyActionPayload.TYPE, PartyActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PartyActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> handle(context.player(), payload)));
         UseItemCallback.EVENT.register((player, level, hand) -> use(player, hand));
@@ -169,15 +162,16 @@ public final class FabricPartyNetworking {
     private static void send(ServerPlayer player, boolean open, String message) {
         if (!ServerPlayNetworking.canSend(player, PartySnapshotPayload.TYPE)) return;
         PartySavedData data = PartySavedData.get(player.level().getServer());
+        DigiCubeMode mode = DigiCubeModes.of(player.level().getServer());
         PartySavedData.Session session = data.session(player.getUUID());
         List<PartyMember> owned = data.roster().owned(player.getUUID());
         session.page = Math.min(session.page, Math.max(0, (owned.size() - 1) / PartySnapshotPayload.PAGE_SIZE));
         int first = session.page * PartySnapshotPayload.PAGE_SIZE;
         List<PartyMemberView> page = session.open ? owned.subList(first,
                 Math.min(owned.size(), first + PartySnapshotPayload.PAGE_SIZE)).stream()
-                .map(member -> PartyMemberView.of(data, member)).toList() : List.of();
+                .map(member -> PartyMemberView.of(data, member, mode)).toList() : List.of();
         PartySnapshotPayload snapshot = new PartySnapshotPayload(open, session.page, owned.size(),
-                data.roster().party(player.getUUID()).stream().map(member -> PartyMemberView.of(data, member)).toList(),
+                data.roster().party(player.getUUID()).stream().map(member -> PartyMemberView.of(data, member, mode)).toList(),
                 page, message, session.open ? AnalyzerWitness.species(player) : List.of(), session.open ? AnalyzerWitness.marks(player) : 0,
                 Scan.bars(player.level().getServer(), player.getUUID()));
         if (session.sync.updateSnapshot(snapshot)) ServerPlayNetworking.send(player, snapshot);

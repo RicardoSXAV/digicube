@@ -13,8 +13,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
@@ -73,7 +71,7 @@ public final class RiderControls {
         ClientTickEvents.END_CLIENT_TICK.register(RiderControls::tick);
         // The attack button belongs to the mount while the rider's hand is free; the use button is taken in MixinMinecraft.
         ClientPreAttackCallback.EVENT.register((minecraft, player, clicks) -> takesMouse());
-        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> reticle(graphics));
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> reticle(graphics));
     }
 
     /** The rider's hand is free for the mount's attacks: empty, or holding the Digivice. */

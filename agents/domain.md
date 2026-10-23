@@ -24,21 +24,24 @@ classpath loaders do not process `/reload`.
 - A family is a Baby II and every form its routes reach (`DigimonFamilies`: four in the catalog, Koromon's, Tsunomon's,
   Bukamon's and Motimon's, in catalog order of their earliest member). A Baby II's `evolutions` are its growth into
   one of its family's Rookies, a Rookie's its Champion routes (`EvolutionRules.routes`; an Armor target counts as a
-  Champion), in sheet order, and the tamer **chooses** one in the Digimon's tree.
+  Champion), in sheet order, and the tamer **chooses** one in the Digimon's tree; in CLASSIC its raising does, and a
+  Baby II grows by itself ([game-modes.md](game-modes.md#classics-raising)).
 - **Growth** opens at `Progression.GROWTH_LEVEL` (10; the sheets say so too), spends no DigiSoul, waits for no
   cooldown and is for good: at its commit `EvolutionController` leaves the Rookie at rest with no line, no return form
   and no history, its Champion choice still open (the server's refusal below 10 is `grow_level`). It plays the long
   sequence; a recall in the middle leaves the Baby II.
-- **Digivolution** opens at `CHAMPION_LEVEL` (20) on DigiSoul, and the first one to commit binds the individual to that
-  Champion for good: `EvolutionState.line`, saved with the evolution state. `EvolutionController.evolve(entity, choice)`
-  refuses a missing choice while several routes are open (`choose`) and any other Champion once bound (`locked`); the
-  one-argument `evolve` (tooling) takes the line, else the first ready route. A Champion with no Rookie form is bound
-  to the form it is, and SET (`origin`) keeps that; `EvolutionRules.validOrigin` names Rookies only. Saves from before
-  the choice bind to the Champion they reached.
+- **Digivolution** opens at `CHAMPION_LEVEL` (20). In CLASSIC it runs on DigiSoul and the first one to commit binds the
+  individual to that Champion for good: `EvolutionState.line`, saved with the evolution state. In TAMER nothing binds
+  and there is no DigiSoul ([game-modes.md](game-modes.md#what-each-mode-changes)). `EvolutionController.evolve(entity,
+  choice)` refuses a missing choice while several routes are open (`choose`) and any other Champion once bound
+  (`locked`); the one-argument `evolve` (tooling) takes the line, else the first ready route. A Champion with no Rookie
+  form is bound to the form it is, and SET (`origin`) keeps that; `EvolutionRules.validOrigin` names Rookies only.
+  Saves from before the choice bind to the Champion they reached.
 - `EvolutionState.noticed` holds the routes the tamer has seen ready in the Digimon's tree (`PartyActionPayload.NOTICE`);
   a ready route not in it is news. `PartyActionPayload.EVOLVE` carries the route as 1 + its index (0: the line), for a
   growth as for a digivolution. Check with `DIGICUBE_SCENARIO=evolution_checks` (`[scenario] PASS evolution_checks
-  cases=29`: every Champion route staged, and `evolution_growth`) and `:common:evolutionTest`.
+  cases=30`: CLASSIC with every Champion route staged and `evolution_growth`, then `evolution_tamer`) and
+  `:common:evolutionTest`.
 
 ## Ownership and the first partner
 
@@ -64,7 +67,8 @@ tables. Never put a balance constant anywhere else. `DigimonEntity` holds
 `ExperienceAward` splits the yield at the end of `hurtServer` on the killing blow (vanilla calls `die` from
 inside `hurtServer`, before the last hit could be recorded). Only partners enter the ledger: a tamer's own blows add
 nothing to a share. A partner that falls forfeits its entries on every wild ledger (`DigimonEntity.forfeitShares`), so
-it earns nothing from a fight it lost. The yield is the base `stageYield × (level + 4) / 2` at `XP_RATE_PERCENT` (150).
+it earns nothing from a fight it lost. The yield is the base `stageYield × (level + 4) / 2` at `XP_RATE_PERCENT` (150),
+or `CLASSIC_XP_RATE_PERCENT` (100) in a CLASSIC world (`Progression.split(.., mode)`).
 
 Healing in survival: a partner heals on its own, full in `Progression.FULL_HEAL_TICKS` (two minutes). In the Digivice
 that is `PartyManager.regenerateReserve`, one pulse per `RESERVE_REGEN_INTERVAL_TICKS` while the tamer is online; out
@@ -110,8 +114,10 @@ world in `ScanSavedData`):
 - Each defeat of a wild Digimon fills its family's bar by `Progression.scanSplit`, the XP split on the stage's yield
   (Baby II 6, Rookie 10, Champion and Armor 18) with each partner's level-gap multiplier, summed per tamer
   (`ExperienceAward` → `Scan.credit`). The last `SCAN_PACE_DEFEATS` defeats give the pace (`ScanRecord.defeatsLeft`).
-- A bar holds `SCAN_CAPACITY` (200); past it data is lost. CONVERT (`PartyActionPayload.CONVERT`, the family's index)
-  spends `DIGITAMA_DATA` (100) at any level and puts a Digitama item in the tamer's inventory (`digicube:digitama`,
+- A Digitama costs `DIGITAMA_DATA` (100), or `CLASSIC_DIGITAMA_DATA` (1000) in a CLASSIC world: `ScanSavedData.get`
+  gives every record its world's `cost`, and `ScanBar` and `ScanToastPayload` carry it to the client. A bar holds
+  `SCAN_BAR_DIGITAMA` (2) of them; past it data is lost. CONVERT (`PartyActionPayload.CONVERT`, the family's index)
+  spends one at any level and puts a Digitama item in the tamer's inventory (`digicube:digitama`,
   `DigitamaItem`, one a slot, its family in the `digicube:digitama` component, `DCDataComponents`); with no free slot it
   is refused (`gui.digicube.scan.no_room`) and spends nothing. The item model picks the family's egg by the component
   (`items/digitama.json`; a stack without one is the blank egg and cannot be used).
@@ -124,8 +130,8 @@ world in `ScanSavedData`):
   tamer's time online (`PartyManager.incubate`, at the reserve pulse).
 - The party snapshot always carries the bars (`ScanBar`); `ScanToastPayload` tells of data, sightings, losses, ready
   bars and hatchings. `/digicube scan set <species> <data> [player]` and `/digicube scan hatch [player]` are the
-  operator's shortcuts. Check with `DIGICUBE_SCENARIO=scan_checks` (`[scenario] PASS scan_checks cases=7`) and
-  `:common:scanTest`.
+  operator's shortcuts. Check with `DIGICUBE_SCENARIO=scan_checks` (`[scenario] PASS scan_checks cases=8`: TAMER's
+  pace, then `scan_classic`) and `:common:scanTest`.
 
 ## Wild spawning
 
