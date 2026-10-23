@@ -23,6 +23,7 @@ public class DigiCubeFabric implements ModInitializer {
     public void onInitialize() {
         DigiCube.init();
         FabricPayloadTypes.register();
+        com.digicube.fabric.platform.FabricCombatMarkStore.init();
         com.digicube.fabric.mode.FabricModes.init();
         com.digicube.fabric.digivice.FabricDigivices.init();
         DCCreativeTabs.init();

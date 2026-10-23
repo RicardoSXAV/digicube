@@ -1,5 +1,6 @@
 package com.digicube.fabric.platform;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.fabric.mode.FabricModes;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.platform.services.IPlatformHelper;
@@ -51,5 +52,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public GameRule<DigiCubeMode> modeRule() {
         return FabricModes.rule();
+    }
+
+    @Override
+    public CombatMarkStore combatMarks() {
+        return FabricCombatMarkStore.INSTANCE;
     }
 }

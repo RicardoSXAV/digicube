@@ -1,5 +1,6 @@
 package com.digicube.platform.services;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,4 +58,11 @@ public interface IPlatformHelper {
      * ({@link com.digicube.mode.DigiCubeModes}). Vanilla has no enum rules, so each loader builds it.
      */
     GameRule<DigiCubeMode> modeRule();
+
+    /**
+     * Where every living entity keeps its combat marks' two readouts ({@link CombatMarkStore}): the loader's data
+     * attachments, synced to the clients tracking the body. Vanilla's synced entity data is no place for them, since a
+     * mod may not add it to a class it does not own.
+     */
+    CombatMarkStore combatMarks();
 }
