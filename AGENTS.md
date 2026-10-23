@@ -58,9 +58,8 @@ read it from there.
    one. When the docs and reality disagree, **the decompiled Minecraft source in the IDE is the truth.**
 5. **`common/` must never import a loader.** No `net.fabricmc.*`, no `net.neoforged.*`. See
    [agents/architecture.md](agents/architecture.md).
-6. **Client code must never run on a dedicated server.** See
-   [agents/architecture.md](agents/architecture.md#client--server-side-safety). This is the single most common way
-   to crash a modded server.
+6. **Client code must never run on a dedicated server.** Client code with no loader API is shared in
+   `common/src/client`; see [agents/architecture.md](agents/architecture.md#client--server-side-safety).
 7. **The build must pass before you say you are done.** `./gradlew build`. Not "it should compile". On Windows use
    `gradlew.bat`; the rest of the commands are in [agents/build-and-run.md](agents/build-and-run.md).
 8. **Content is data, code is mechanics.** Adding a new Digimon should not require new Java. If it does, the system

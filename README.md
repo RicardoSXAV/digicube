@@ -729,9 +729,9 @@ world; the choice is validated server-side and stored in the `digicube:starters`
 data. The candidates and their level come from `data/digicube/starters.json`.
 
 The screen is also the pilot of the DigiCube GUI language, drawn entirely with
-primitives from `fabric/.../client/gui/DigiTheme` (colours and knobs) and `DigiPanels`
-(chamfered frames, corner brackets, the green data grid, breathing blue data squares,
-platforms, buttons).
+primitives from `common/src/client/.../client/gui/DigiTheme` (colours and knobs) and
+`DigiPanels` (chamfered frames, corner brackets, the green data grid, breathing blue
+data squares, platforms, buttons).
 
 ```
 /digicube starter                  reopen the choice while still eligible (everyone)

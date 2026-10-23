@@ -5,21 +5,21 @@ Analyzer (and its SCAN page) and Digispace tabs. The developer panel is in [dev-
 
 ## The GUI language
 
-Screens follow the DigiCube GUI language in `fabric/.../client/gui/`: `DigiTheme` holds every colour and knob,
-`DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
-only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the
-screen bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow) through
-`GuiGraphicsExtractor.entity`. Widgets extend `AbstractButton` for focus and narration; screens do not pause;
-layouts are integer GUI units validated at 320 × 240.
+Screens follow the DigiCube GUI language in `common/src/client/.../client/gui/`: `DigiTheme` holds every colour and
+knob, `DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
+only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the screen
+bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow) through `GuiGraphicsExtractor.entity`. Widgets
+extend `AbstractButton` for focus and narration; screens do not pause; layouts are integer GUI units validated at
+320 × 240.
 
 ## The Digivice screen
 
-The Digivice (`fabric/.../client/digivice/`) is the device itself: `DigiviceScreen` draws the pale blue shell,
-its three blue keys (Q previous tab, E next tab, Esc power) and the display, on a fixed 480 × 270 plate that
-is centred, doubled on a large screen and shrunk to fit a small one. Controls are immediate: while drawing, a
-tab declares what can be clicked (`hit`) and scrolled (`wheel`) and the topmost declaration under the pointer
-wins. `DigiviceKit` holds the components (the primary action wears the device's blue key, the rest stay navy),
-`DigiviceArt` the palette and the pixel art, painted in code into `DynamicTexture`s on first use.
+The Digivice (`client/digivice/`, in `common/src/client` and `fabric/`) is the device itself: `DigiviceScreen` draws
+the pale blue shell, its three blue keys (Q previous tab, E next tab, Esc power) and the display, on a fixed
+480 × 270 plate that is centred, doubled on a large screen and shrunk to fit a small one. Controls are immediate:
+while drawing, a tab declares what can be clicked (`hit`) and scrolled (`wheel`) and the topmost declaration under
+the pointer wins. `DigiviceKit` holds the components (the primary action wears the device's blue key, the rest stay
+navy), `DigiviceArt` the palette and the pixel art, painted in code into `DynamicTexture`s on first use.
 
 **Analyzer** (`AnalyzerTab`) has three pages under a strip (`DigiviceKit.pageTab`, Tab cycles): DIGIMON lists
 every species with search and attribute filter (`AnalyzerIndex`), shows the selected one on an LCD (icon, or the
