@@ -1,0 +1,101 @@
+package com.digicube.client.scenes;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+/**
+ * What a scene's stage may do beyond the client ({@link Scene.Stage}), and what the runner waits for before the scene
+ * settles: work queued on the integrated server's thread, and ticks stepped in the frozen level. The pointer the
+ * capture parks can be moved for one scene.
+ */
+public final class SceneContext {
+
+    /** Client ticks with the client level no longer stepping before a step counts as over. */
+    private static final int STEP_QUIET_TICKS = 3;
+
+    private final Minecraft minecraft;
+    private final List<CompletableFuture<?>> serverWork = new ArrayList<>();
+    private int stepTicks;
+    private int quietTicks;
+    private CompletableFuture<Boolean> serverStepping;
+    private boolean serverStepped;
+    private int pointerX = SceneFrame.POINTER_X;
+    private int pointerY = SceneFrame.POINTER_Y;
+
+    SceneContext(Minecraft minecraft) {
+        this.minecraft = minecraft;
+    }
+
+    public Minecraft minecraft() {
+        return minecraft;
+    }
+
+    /** Runs {@code work} on the integrated server's thread, in the order queued; the scene settles once it has run. */
+    public void onServer(Consumer<MinecraftServer> work) {
+        MinecraftServer server = server();
+        serverWork.add(server.submit(() -> work.accept(server)));
+    }
+
+    /**
+     * Runs the frozen level forward {@code ticks} ticks on both sides ({@code ServerTickRateManager.stepGameIfPaused}),
+     * after the server work queued before it. Once per stage; the scene settles when the stepping is over.
+     */
+    public void step(int ticks) {
+        if (ticks <= 0) throw new IllegalArgumentException("step at least one tick");
+        if (stepTicks > 0) throw new IllegalStateException("a stage steps the level once");
+        stepTicks = ticks;
+        onServer(server -> {
+            if (!server.tickRateManager().stepGameIfPaused(ticks)) throw new IllegalStateException("the level is not frozen");
+        });
+    }
+
+    /** Parks the pointer on the GUI pixel ({@code guiX}, {@code guiY}) for this scene's capture. */
+    public void pointer(int guiX, int guiY) {
+        pointerX = guiX;
+        pointerY = guiY;
+    }
+
+    int pointerX() {
+        return pointerX;
+    }
+
+    int pointerY() {
+        return pointerY;
+    }
+
+    /**
+     * Whether everything the stage asked for is over: its server work has run (a failure there is thrown here), and
+     * a step has ended on the server and then left the client level quiet for a few ticks.
+     */
+    boolean settled() {
+        for (CompletableFuture<?> work : serverWork) {
+            if (!work.isDone()) return false;
+            work.join();
+        }
+        if (stepTicks == 0) return true;
+        if (!serverStepped) {
+            if (serverStepping == null) {
+                MinecraftServer server = server();
+                serverStepping = server.submit(() -> server.tickRateManager().isSteppingForward());
+            }
+            if (!serverStepping.isDone()) return false;
+            serverStepped = !serverStepping.join();
+            serverStepping = null;
+            return false;
+        }
+        boolean clientStepping = minecraft.level != null && minecraft.level.tickRateManager().isSteppingForward();
+        quietTicks = clientStepping ? 0 : quietTicks + 1;
+        return quietTicks >= STEP_QUIET_TICKS;
+    }
+
+    private MinecraftServer server() {
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        if (server == null) throw new IllegalStateException("no integrated server: server work belongs to world scenes");
+        return server;
+    }
+}

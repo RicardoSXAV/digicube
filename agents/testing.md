@@ -102,6 +102,20 @@ on `:fabric:runClient` (`ClientDumpScenario`) writes `digicube_client_dump.json`
 providers, render pipelines, HUD placements (`HudPlacements`). `DumpJson` sorts keys and hashes long lists, so a
 build gives the same files every run. Diff two dumps; a hash that changed unmeant is a finding.
 
+## Client scenes
+
+**Client scenes** (`ClientScenes`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=scenes` on `:fabric:runClient`
+writes fixed images to `fabric/runs/client/digicube_scenes/<group>/<scene>.png`, logs `[client-scenario] scene
+<group>/<scene> <sha256 of the pixels>` for each, and quits with `[client-scenario] PASS scenes <count> <sha256 of those
+lines>` or `FAIL scenes <scene> <reason>`. Held fixed (`SceneFrame`, `SceneWorld`): an 854x480 framebuffer at GUI scale
+2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, section fade-in and glint motion off;
+en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot and facing,
+the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with `DeltaTracker.ONE` and
+the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to
+`SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level (`step`) or move the
+pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets (real-time clocks,
+block-light flicker).
+
 ## Index of checks
 
 Every named scenario runs the same way: set `DIGICUBE_SCENARIO`, start `:fabric:runServer` and read the
@@ -143,6 +157,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `scan_checks` | the scan with two stand-in tamers: the first sighting, a defeat, one shared by damage, the full bar, CONVERT into the inventory (and refused with no free slot), the Digitama used from the hand (and refused with no Digivice), the hatch; CLASSIC's pace | [domain.md](domain.md#the-scan-and-the-digitama) |
 | `spawn_checks` | wild spawning in real biomes near the world spawn: species per region, levels in band, room for big bodies | [domain.md](domain.md#wild-spawning) |
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](#registry-dump) |
+| `scenes` (client) | fixed images of the game | [Client scenes](#client-scenes) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
