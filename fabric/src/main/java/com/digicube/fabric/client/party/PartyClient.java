@@ -26,8 +26,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -143,9 +141,9 @@ public final class PartyClient {
             pendingAge++;
             hud.tick(snapshot);
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.MOUNT_HEALTH, vanilla ->
+        com.digicube.fabric.client.FabricHud.replace(com.digicube.client.HudPlacements.Anchor.MOUNT_HEALTH, vanilla ->
                 (graphics, delta) -> RiderAttacks.hud(graphics, delta, () -> vanilla.extractRenderState(graphics, delta)));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Constants.id("party"),
+        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("party"),
                 (graphics, delta) -> hud.draw(graphics, delta, snapshot, snapshotAge, selected, evolveKey, mode.digisoul()));
     }
 
