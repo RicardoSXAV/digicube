@@ -1,7 +1,8 @@
-package com.digicube.dev;
+package com.digicube.client;
 
 import com.digicube.Constants;
-import com.digicube.client.HudPlacements;
+import com.digicube.dev.DumpJson;
+import com.digicube.dev.DumpScenario;
 import com.digicube.mixin.EntityModelSetAccessor;
 import com.digicube.mixin.EntityRenderDispatcherAccessor;
 import com.digicube.mixin.ParticleEngineAccessor;
