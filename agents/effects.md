@@ -76,7 +76,7 @@ solid blocks, snow and ice where one strikes), and the jaws of a pounce under wa
 (`pounceTrail`); a pounce's bite bursts its `impact` effect model where the jaws met. A fire breath (`mark` `burn`) strews
 fire instead (`fireParticles`: flames on its skin, smoke off its end, flames, smoke and embers where it strikes). The flame is pinned by
 `:fabric:nativeGarurumonTest` ([species/garurumon.md](species/garurumon.md#checks)). A breath's sounds are its sheet's
-`sounds` (start, loop, end), played by each client from the breaths it flies (`fabric/.../render/BreathAudio`): the
+`sounds` (start, loop, end), played by each client from the breaths it flies (`common/src/client/.../render/BreathAudio`): the
 start as the mouth begins shedding, the loop from the mouth while it sheds (fading in under the start between ticks 2
 and 9), and the end as it stops, the loop fading out under it over three ticks.
 

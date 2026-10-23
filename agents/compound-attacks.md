@@ -95,7 +95,7 @@ draws a gauge's share as an amber bar under the health bar, breathing once full 
 
 ## Checks
 
-- `leomon_checks` ([testing.md](testing.md#index-of-checks)): the stance's clock and cooldown, strikes only while it holds,
+- `leomon_checks` ([checks.md](checks.md)): the stance's clock and cooldown, strikes only while it holds,
   the slash combo (its forms in order, chained, each hit filling the gauge), the stab from a run and from the air, a
   leap at prey on a ledge, the fist refused until full, the gauge kept through a save, the punch spending the gauge and
   throwing its victim, the shot at range, an order.

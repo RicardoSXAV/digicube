@@ -158,7 +158,7 @@ constriction move: `ConstrictionSession` runs it, `ConstrictionCoil` holds its s
   has not got there in 80 ticks up for 40, and strikes when `ConstrictionSession.whyNotFrom` its feet allows; the
   development trace names that gate (`[wrap-trace] ... strikeFromHere=`).
 
-Checked by `ConstrictionRegressionTest` (`:common:speciesTest`), `wrap_checks` ([testing.md](testing.md#index-of-checks))
+Checked by `ConstrictionRegressionTest` (`:common:speciesTest`), `wrap_checks` ([checks.md](checks.md))
 and `:fabric:nativeSeadramonWrapTest`.
 
 ## Projectiles

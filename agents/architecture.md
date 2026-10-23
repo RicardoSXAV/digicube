@@ -117,7 +117,10 @@ Fabric registrations and `send`: `PartySession` (`PartyClient`), `DevSession` (`
 `RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
 `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`; a client-only one through `ClientServices.PLATFORM`
 (`IClientPlatformHelper` in `common/src/client`, implemented by `FabricClientPlatformHelper` and listed in its own
-`META-INF/services/` file), as `CommandWheelScreen` asks the wheel key's `boundKey`.
+`META-INF/services/` file), as `CommandWheelScreen` asks the wheel key's `boundKey`. A handler for a loader event is a
+plain public method the loader's client entry point registers, where the class used to register it, so each event runs
+its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
+`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
 
 ## Assets vs data
 

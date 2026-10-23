@@ -89,7 +89,7 @@ where the drawn neck carries the crown ([effects.md](../effects.md#breaths-and-p
   own movement, as their client last told it), so a fighter walking into the jet is held back rather than flung, and
   the build drains twice as fast out of the jet, forgotten after 40 ticks.
 - `douse`: a burning body it strikes is put out (with the extinguish hiss), and fire blocks (with `mobGriefing`).
-- `wet`: every client wets the block faces the jet strikes (`fabric/.../render/WetSurfaces`): 4 x 4 cells a face, the
+- `wet`: every client wets the block faces the jet strikes (`common/src/client/.../render/WetSurfaces`): 4 x 4 cells a face, the
   struck cell's neighbours within the water's spread, drying over about twelve seconds edges first, a puddle's sheen on
   floors, drips under soaked walls and ceilings, at most 1200 faces (the oldest go first).
 - Drawn by `common/src/client/.../render/WaterJetRenderer` from `hydro_pressure_fx`: one translucent tube through the puffs, sorted
@@ -149,7 +149,7 @@ spin-up).
 
 ## Checks
 
-- `shellmon_checks` ([testing.md](../testing.md#index-of-checks)): the ridden crawl and heave paces, a turn on the spot
+- `shellmon_checks` ([checks.md](../checks.md)): the ridden crawl and heave paces, a turn on the spot
   after the view (no faster than the pivot), the swim; Hydro Pressure on a burning dummy (struck, put out, shoved back at
   once, still driven on a second in, pushed 3 to 11 blocks in all, never lifted) and on a Golemon pressed against its
   face (back, not up, under 8 blocks); Drill Shell tapped (withdrawn before it sets off weakly, out again, walking on)
