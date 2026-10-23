@@ -53,7 +53,7 @@ public final class CommandWheelScreen extends Screen {
     private static final int MAX_TILES = 4;
     private static final int ICON = CommandIcons.SIZE;
 
-    private final PartyClient client;
+    private final PartySession client;
     private int ticks;
     /** Opened by a tap rather than a hold: stays open and takes clicks. */
     private boolean latched;
@@ -62,7 +62,7 @@ public final class CommandWheelScreen extends Screen {
     /** The selected partner as this client sees it, looked up once a tick; null while it is out of sight. */
     private DigimonEntity partner;
 
-    CommandWheelScreen(PartyClient client) {
+    CommandWheelScreen(PartySession client) {
         super(Component.translatable("gui.digicube.wheel.title"));
         this.client = client;
     }
