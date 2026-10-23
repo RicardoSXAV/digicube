@@ -31,5 +31,4 @@ rootProject.name = 'digicube'
 
 include('common')
 include('fabric')
-// When we add NeoForge support, create the `neoforge/` module and uncomment:
-// include('neoforge')
+include('neoforge')

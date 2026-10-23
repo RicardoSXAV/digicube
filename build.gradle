@@ -4,7 +4,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.16.3' apply false
 
     // ModDevGradle: gives the `common` module a plain, un-modded Minecraft to compile against
-    // (via NeoForm). It is also what the future `neoforge` module will use.
+    // (via NeoForm), and builds and runs the `neoforge` module.
     // New versions: https://projects.neoforged.net/neoforged/moddevgradle
     id 'net.neoforged.moddev' version '2.0.141' apply false
 
