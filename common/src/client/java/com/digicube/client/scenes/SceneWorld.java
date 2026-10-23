@@ -3,6 +3,7 @@ package com.digicube.client.scenes;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.mode.DigiCubeModes;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderLookup;
@@ -81,10 +82,13 @@ public final class SceneWorld {
         return WorldPresets.createNormalWorldDimensions(registries).replaceOverworldGenerator(registries, new FlatLevelSource(flat));
     }
 
-    /** The client is in the world: its level and tamer exist and the loading screen has closed. */
+    /**
+     * The client is in the world: its level and tamer exist and the loading screen has closed. A screen the join opens
+     * at once (the Partner Link, when loading took long) may already be up; the runner escapes it next.
+     */
     static boolean joined(Minecraft minecraft) {
         return minecraft.level != null && minecraft.player != null && minecraft.getSingleplayerServer() != null
-                && minecraft.gui.screen() == null && minecraft.gui.overlay() == null;
+                && minecraft.gui.overlay() == null && !(minecraft.gui.screen() instanceof LevelLoadingScreen);
     }
 
     /** Server thread: the rules, clock, weather and mode the world keeps, and the tamer on the spot. */

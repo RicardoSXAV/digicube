@@ -107,7 +107,10 @@ public final class ClientScenes {
                     }
                 }
                 if (!step.action().run(minecraft)) {
-                    if (++ticks > step.limit()) fail(minecraft, step.scene(), step.what() + " took over " + step.limit() + " ticks");
+                    if (++ticks > step.limit()) {
+                        fail(minecraft, step.scene(), step.what() + " took over " + step.limit() + " ticks (screen "
+                                + name(minecraft.gui.screen()) + ", overlay " + name(minecraft.gui.overlay()) + ")");
+                    }
                     return;
                 }
                 step = null;
@@ -175,6 +178,10 @@ public final class ClientScenes {
 
     private void add(String scene, String what, int limit, Action action) {
         steps.add(new Step(scene, what, limit, action));
+    }
+
+    private static String name(Object shown) {
+        return shown == null ? "none" : shown.getClass().getSimpleName();
     }
 
     private static boolean titleUp(Minecraft minecraft) {
