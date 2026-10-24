@@ -37,7 +37,8 @@ import java.util.function.Supplier;
  * the hunter follows its target and waits; an order casts its move, walks in for it from across the arena, lapses
  * after {@link DigimonEntity#ORDER_TICKS}, is refused on a move further than {@link DigimonEntity#ORDER_GRACE_TICKS}
  * from ready and kept nearer; the enemy an order goes at without a target is the one on the tamer's crosshair; and
- * the settings survive being saved. The verdict line starts with {@code [order-checks] RESULT}.
+ * the settings survive being saved. The verdict line starts with {@code [order-checks] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL order_checks}.
  */
 public final class OrderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -294,6 +295,7 @@ public final class OrderScenario {
         if (hunter != null) hunter.discard();
         if (prey != null) prey.discard();
         Constants.LOG.info("[order-checks] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} order_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

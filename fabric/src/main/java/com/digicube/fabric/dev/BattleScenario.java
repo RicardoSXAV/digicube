@@ -30,7 +30,8 @@ import java.util.UUID;
  * stone floor at y=300, then checks the sides (sizes, team-mates spared, formation without overlaps, every fighter on
  * an enemy), that a right click puts the player in the Golemon's saddle while a wild Golemon outside the fight refuses
  * it, that the ridden Golemon is left to its rider and the player counts as its side, and that the fight ends with a
- * winner. The verdict line starts with {@code [battle-checks] RESULT}.
+ * winner. The verdict line starts with {@code [battle-checks] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL battle_checks}.
  */
 public final class BattleScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -171,6 +172,7 @@ public final class BattleScenario {
         if (outsider != null) outsider.discard();
         Constants.LOG.info("[battle-checks] RESULT {} of {} checks passed{}", passed.size(), passed.size() + failures.size(),
                 failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} battle_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed.size(), failures.size(), passed.size() + failures.size());
         level.getServer().halt(false);
     }
 }
