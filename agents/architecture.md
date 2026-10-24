@@ -143,6 +143,12 @@ no persistence codec, never saves it. Fabric also copies a body's attachments to
 (and a player's to its respawned body): clients there see the old marks until the tracker's next send, a tick at
 most; the server reads its own copy, which starts empty. NeoForge's `syncData` belongs at the same seam.
 
+A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
+value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
+marked bodies retain intermediate movement and head updates without forcing velocity updates through `needsSync`.
+`sendPairingData` leaves it pending; `sendDirtyEntityData` consumes it after `packDirty`. The real packet cadence,
+unmarked control and transient pairing case are pinned by `mark_tracker_checks` ([testing.md](testing.md#client-marks)).
+
 ## Assets vs data
 
 | `assets/digicube/` — client | `data/digicube/` — server |
