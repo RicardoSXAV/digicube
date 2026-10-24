@@ -5,6 +5,7 @@ import com.digicube.dev.DumpJson;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -62,6 +63,9 @@ public final class ClientScenes {
     private boolean over;
 
     private ClientScenes(List<Scene> scenes) {
+        var device = RenderSystem.getDevice().getDeviceInfo();
+        Constants.LOG.info("[client-scenario] scenes graphics backend={} vendor={} device={} driver={}",
+                device.backendName(), device.vendorName(), device.name(), device.driverInfo());
         add("setup/title", "waiting for the title screen", LOAD_LIMIT, ClientScenes::titleUp);
         add("setup/title", "emptying " + FOLDER, WAIT_LIMIT, minecraft -> {
             clearFolder(minecraft);

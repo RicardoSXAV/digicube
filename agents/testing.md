@@ -118,10 +118,13 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 `DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`), wait on the client (`until`: a screen the server opens, an item in the hand; a wait may act then, with a key
-or a click at fixed GUI coordinates) or move the pointer. Two runs of one build give the same hashes; a group pins or
-records the noise it meets (real-time clocks, block-light flicker). The ticks between two captures vary (each waits for
-its readback), so a screen that animates is opened in the scene that captures it and timed from the tick a wait first
-sees it; a wait queued behind `onServer` work can see a screen the server opens a tick late.
+or a click at fixed GUI coordinates) or move the pointer. Two runs of one build on the same graphics device and driver
+give the same hashes; a group pins or records the noise it meets (real-time clocks, block-light flicker). The runner
+logs `scenes graphics` with the backend, vendor, device and driver before staging: compare these fingerprints before
+attributing changed pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed
+build on the same fingerprint; a hardware change does not establish an image tolerance. The ticks between two captures
+vary (each waits for its readback), so a screen that animates is opened in the scene that captures it and timed from
+the tick a wait first sees it; a wait queued behind `onServer` work can see a screen the server opens a tick late.
 
 Group `tamer` (`TamerScenes`, HUD hidden from here on) reaches screens as a player does, by their titles, server
 payloads and vanilla input: the Partner Link offered as `/digicube starter` offers it, the first starter picked with a
@@ -132,3 +135,9 @@ the first hotbar slot, a party of three on fixed marks facing the camera (Ember 
 and a Digitama in the Digivice, an Analyzer record with marks and a bar in every family, every Digimon with a fixed
 UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
 hatch countdown runs on.
+
+Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
+development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
+`MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
+frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,
+while frames still render off screen and every sound still plays inside the engine.
