@@ -296,6 +296,7 @@ final class WorldScenes {
         /** The bare pool, dug with every swimmer in it spawned hidden. */
         void pool(SceneContext context, List<Body> swimmers) {
             showHud(context.minecraft());
+            traceSerpent(context, swimmers, "pool");
             Map<Integer, Boolean> hidden = new HashMap<>();
             for (Body body : swimmers) hidden.put(body.id(), false);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
@@ -327,6 +328,7 @@ final class WorldScenes {
          */
         void swim(SceneContext context, List<Body> swimmers, Body body, boolean first) {
             showHud(context.minecraft());
+            traceSerpent(context, swimmers, body.scene());
             Map<Integer, Boolean> shown = new HashMap<>();
             for (Body other : swimmers) shown.put(other.id(), other == body);
             if (first) context.step(SWIM_TICKS);
@@ -482,6 +484,37 @@ final class WorldScenes {
     private static void showHud(Minecraft minecraft) {
         Hud hud = minecraft.gui.hud;
         if (hud.isHidden()) hud.toggle();
+    }
+
+    /** Read-only diagnostic of the renderer trail after a water capture. */
+    private static void traceSerpent(SceneContext context, List<Body> bodies, String scene) {
+        if (!Boolean.parseBoolean(System.getenv("DIGICUBE_SCENES_TRACE"))) return;
+        context.afterCapture(() -> {
+            Minecraft minecraft = context.minecraft();
+            for (Body body : bodies) {
+                DigimonEntity entity = (DigimonEntity) minecraft.level.getEntity(body.id());
+                if (entity == null || entity.getBody().serpent() == null) continue;
+                var renderer = minecraft.getEntityRenderDispatcher().getRenderer(entity);
+                try {
+                    var field = com.digicube.fabric.client.render.DigimonRenderer.class.getDeclaredField("serpents");
+                    field.setAccessible(true);
+                    var states = (Map<?, ?>) field.get(renderer);
+                    var state = (com.digicube.fabric.client.model.SerpentSpine.State) states.get(entity);
+                    if (state == null) {
+                        Constants.LOG.info("[client-scenario] world trail scene={} absent tick={}", scene, entity.tickCount);
+                        continue;
+                    }
+                    var age = com.digicube.fabric.client.model.SerpentSpine.State.class.getDeclaredField("age");
+                    age.setAccessible(true);
+                    var trail = state.trail();
+                    Constants.LOG.info("[client-scenario] world trail scene={} tick={} feet={} yaw={} swim={} motion={} age={} clock={} mark={} head={} lays={}",
+                            scene, entity.tickCount, entity.position(), entity.getYRot(), entity.getSwimAnimationAmount(1),
+                            entity.getSwimMotionAmount(1), age.getFloat(state), trail.clock(), trail.mark(), trail.head(), trail.lays());
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("could not inspect the scene serpent trail", failure);
+                }
+            }
+        });
     }
 
     /** Both cleanups must return the exact starting frame, including the connection's HUD state. */
