@@ -16,6 +16,10 @@ accumulate. Player-driven features (taming, the Digivice, riding) are staged wit
 stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
 fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
 
+`sea_mount_checks` builds its pool, then waits for all 24 forced chunks to report loaded, ticking entities before
+spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement
+windows and assertions are unchanged. `DIGICUBE_SEA_TRACE=true` includes entity ticks and pool readiness.
+
 `common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two
 Digimon eight blocks apart, heals both every tick (the caster is invulnerable), sets
