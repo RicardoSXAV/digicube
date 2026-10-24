@@ -9,15 +9,13 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
 /**
- * Client side of the first-partner prompt. An offer waits until the world is actually on
+ * Client side of the first-partner prompt. An offer ({@link StarterSession}) waits until the world is actually on
  * screen: no other screen open, the player in a level and alive for a second. No loading
  * screen class is special-cased; the gate alone does it.
  */
-public final class StarterClient {
+public final class StarterClient extends StarterSession {
     /** Ticks the player must have spent in the world before the prompt opens. */
     private static final int SETTLE_TICKS = 20;
-
-    private StarterOfferPayload pending;
 
     public void init() {
         ClientPlayNetworking.registerGlobalReceiver(StarterOfferPayload.TYPE, (payload, context) ->
@@ -38,15 +36,7 @@ public final class StarterClient {
         client.gui.setScreen(new StarterScreen(this, offer));
     }
 
-    /** The screen went away without an answer (death, another screen): show it again later. */
-    void repend(StarterOfferPayload offer) {
-        pending = offer;
-    }
-
-    void clearPending() {
-        pending = null;
-    }
-
+    @Override
     void send(StarterChoicePayload payload) {
         if (ClientPlayNetworking.canSend(StarterChoicePayload.TYPE)) ClientPlayNetworking.send(payload);
     }

@@ -3,7 +3,6 @@ package com.digicube.fabric.client.party;
 import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.digimon.CombatMark;
-import com.digicube.fabric.client.digivice.AnalyzerNews;
 import com.digicube.fabric.client.digivice.DiscoveryToast;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.mode.DigiCubeModePayload;
@@ -18,7 +17,6 @@ import com.digicube.registry.DCItems;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyHealthPayload;
 import com.digicube.party.PartyMemberView;
-import com.digicube.party.PartyRoster;
 import com.digicube.party.PartySnapshotPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -29,56 +27,23 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
-import java.util.List;
-
 /**
- * Client receiver, party keys and HUD registration. State is connection-scoped and reset
- * on disconnect. One party slot is <em>selected</em>: the arrow keys move the selection
+ * Client receiver, party keys and HUD registration, feeding the {@link PartySession} the party screens read. State is
+ * connection-scoped and reset on disconnect. One party slot is <em>selected</em>: the arrow keys move the selection
  * through the filled slots, the Digivolve key acts on the selected partner and holding the
  * command wheel key opens {@link CommandWheelScreen} for it. A deployed partner under the
  * crosshair is <em>aimed at</em>: it is outlined in blue, the wheel opens on it, and when it
  * can carry its owner the wheel offers Ride.
  */
-public final class PartyClient {
-    private PartySnapshotPayload snapshot = empty();
-    /** The world's DigiCube Mode ({@link DigiCubeModePayload}); UNSET until the server has sent it. */
-    private DigiCubeMode mode = DigiCubeMode.UNSET;
-    /** Client ticks since {@link #snapshot} arrived, so a countdown can continue between server updates. */
-    private int snapshotAge;
-    /** The party slot the arrow keys have selected; always a filled slot while the party is not empty. */
-    private int selected;
-    private final PartyHud hud = new PartyHud();
-    /** What the Analyzer recorded since connecting and the tamer has not opened yet. */
-    private final AnalyzerNews news = new AnalyzerNews();
-    /** The Digitama ready to convert that the tamer has not looked at on the SCAN page yet. */
-    private final com.digicube.fabric.client.digivice.ScanNews scanNews = new com.digicube.fabric.client.digivice.ScanNews();
+public final class PartyClient extends PartySession {
     /** How far the crosshair picks a partner out, in blocks. Asking for a ride needs {@link DigimonEntity#RIDE_REACH}. */
     private static final double AIM_REACH = 24;
-    /** The own deployed partner under the crosshair, or null. Static for the render mixins, like the rider's soft target. */
-    private static DigimonEntity aimed;
     /** Outlined in blue while the player can open the wheel on it. */
     public static DigimonEntity aimedPartner() { return aimed; }
     public static final int AIM_OUTLINE = 0xFF3D8BFF;
     private KeyMapping evolveKey;
     private KeyMapping previousKey;
     private KeyMapping nextKey;
-    private KeyMapping wheelKey;
-    /** The enemy on the crosshair when the wheel opened, that the selected partner would fight; what an order goes at without a target. */
-    private net.minecraft.world.entity.LivingEntity sighted;
-    /** The partner the last attack order went to, so a refusal the server answers with is shown on its card. */
-    private java.util.UUID ordered;
-    /** How long a refused order's reason stays on its partner's card, in ticks. */
-    static final int NOTICE_TICKS = 40;
-    /** The partner whose tree the Digivice should open on, once the server opens it: DIGIVOLVE before the choice. */
-    private java.util.UUID pendingTree;
-    /** The Digitama the Digivice should open on, once the server opens it: one just taken in from the hand. */
-    private java.util.UUID pendingEgg;
-    /** Client ticks since {@link #pendingTree} or {@link #pendingEgg} was asked for. */
-    private int pendingAge;
-
-    private static PartySnapshotPayload empty() {
-        return new PartySnapshotPayload(false, 0, 0, List.of(), List.of(), "");
-    }
 
     public void init() {
         KeyMapping.Category category = KeyMapping.Category.register(Constants.id("party"));
@@ -204,51 +169,6 @@ public final class PartyClient {
         else send(new PartyActionPayload(PartyActionPayload.EVOLVE, m.id(), 0, m.generation(), m.sequence()));
     }
 
-    /** Whether the tamer picks {@code m}'s form in its tree before it digivolves: not bound yet, and not CLASSIC, where the raising picks. */
-    public boolean picksForm(PartyMemberView m) {
-        return m.lineId() == null && !mode.raises();
-    }
-
-    /** Opens the Digivice on {@code member}'s tree, where the tamer picks the form it digivolves into. */
-    void openTree(PartyMemberView member) {
-        pendingTree = member.id();
-        pendingAge = 0;
-        send(new PartyActionPayload(PartyActionPayload.OPEN, PartyActionPayload.NO_MEMBER, 0));
-    }
-
-    /** The tree the Digivice was asked to open on, once; null when it was opened any other way, or the ask is stale. */
-    public java.util.UUID takePendingTree() {
-        java.util.UUID tree = pendingAge <= PENDING_TICKS ? pendingTree : null;
-        pendingTree = null;
-        return tree;
-    }
-
-    /**
-     * A Digitama was taken into the Digivice from the hand: the Digivice opens on the Digispace, where it comes together.
-     * An open Digivice turns to it; any other screen is left alone.
-     */
-    public void openEgg(java.util.UUID id) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.gui.screen() instanceof DigiviceScreen screen) { screen.arrive(id); return; }
-        if (client.player == null || client.gui.screen() != null) return;
-        pendingEgg = id;
-        pendingAge = 0;
-        send(new PartyActionPayload(PartyActionPayload.OPEN, PartyActionPayload.NO_MEMBER, 0));
-    }
-
-    /** The Digitama the Digivice was asked to open on, once; null when it was opened any other way, or the ask is stale. */
-    public java.util.UUID takePendingEgg() {
-        java.util.UUID egg = pendingAge <= PENDING_TICKS ? pendingEgg : null;
-        pendingEgg = null;
-        return egg;
-    }
-
-    /** An open request the server turned down is forgotten: the next snapshot comes well within this. */
-    private static final int PENDING_TICKS = 40;
-
-    public AnalyzerNews news() { return news; }
-    public com.digicube.fabric.client.digivice.ScanNews scanNews() { return scanNews; }
-
     /**
      * The Analyzer recorded something: it is news until opened, and a toast says so. Not in creative, where the
      * Analyzer shows every entry anyway; the tag waits for survival.
@@ -264,39 +184,6 @@ public final class PartyClient {
 
     /** Server messages that turn an attack order down start with this. */
     static final String REFUSED = "gui.digicube.wheel.refused.";
-
-    /** The enemy an attack order goes at when the partner has no target of its own, or null. */
-    net.minecraft.world.entity.LivingEntity sighted() {
-        return sighted != null && sighted.isAlive() && !sighted.isRemoved() ? sighted : null;
-    }
-
-    /** The partner {@code id} as this client sees it, or null while it is out of sight: its tiles' clocks come from the attacks it was seen to start. */
-    DigimonEntity partner(java.util.UUID id) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level == null) return null;
-        for (var entity : client.level.entitiesForRendering()) if (entity instanceof DigimonEntity digimon && digimon.getUUID().equals(id)) return digimon;
-        return null;
-    }
-
-    /** Orders {@code member} to cast the attack in its sheet slot {@code slot}; a refusal the server answers with lands on its card. */
-    void orderAttack(PartyMemberView member, int slot) {
-        ordered = member.id();
-        send(new PartyActionPayload(PartyActionPayload.ATTACK, member.id(), slot));
-    }
-
-    /** Puts {@code member}'s attack in {@code slot} on AUTO or on manual. The wheel shows the flip at once; the next snapshot confirms it. */
-    void setAuto(PartyMemberView member, int slot, boolean auto) {
-        send(new PartyActionPayload(PartyActionPayload.AUTO_ATTACK, member.id(), PartyActionPayload.autoValue(slot, auto)));
-        PartyMemberView flipped = member.withManual(slot, !auto);
-        snapshot = new PartySnapshotPayload(false, snapshot.page(), snapshot.total(),
-                snapshot.party().stream().map(m -> m.id().equals(member.id()) ? flipped : m).toList(), snapshot.collection(), "", snapshot.known(), snapshot.marks());
-    }
-
-    /** Shows why an order was not given on {@code member}'s card for a moment; the wheel's caption shows it while the wheel is open. */
-    void notice(java.util.UUID member, String text) { hud.notice(member, text, NOTICE_TICKS); }
-
-    /** The reason still shown for {@code member}, or null. */
-    String notice(java.util.UUID member) { return hud.notice(member); }
 
     /** The party member that is {@code entity}, or null. */
     private PartyMemberView member(DigimonEntity entity) {
@@ -317,38 +204,7 @@ public final class PartyClient {
         return digimon.isAlive() && digimon.isOwnedBy(player) && member(digimon) != null ? digimon : null;
     }
 
-    /** Whether the wheel, open on {@code member}, may offer Ride: it is the partner aimed at, and it would take its owner now. */
-    boolean rideable(PartyMemberView member) {
-        Minecraft client = Minecraft.getInstance();
-        return aimed != null && client.player != null && member.id().equals(aimed.getUUID()) && aimed.canGiveRide(client.player);
-    }
-
-    private boolean[] filled() {
-        boolean[] filled = new boolean[PartyRoster.PARTY_SIZE];
-        for (PartyMemberView member : snapshot.party()) {
-            if (member.slot() >= 0 && member.slot() < filled.length) filled[member.slot()] = true;
-        }
-        return filled;
-    }
-
-    /** The party member in {@code slot}, or null for an empty slot. */
-    PartyMemberView member(int slot) {
-        for (PartyMemberView member : snapshot.party()) if (member.slot() == slot) return member;
-        return null;
-    }
-
-    /** The filled slot {@code step} places from the selection, wrapping; the selection itself when it is the only one. */
-    int neighbour(int step) { return PartyHudReadout.nextSelection(filled(), selected, step); }
-    void selectNext() { selected = neighbour(1); }
-    int selected() { return selected; }
-    KeyMapping wheelKey() { return wheelKey; }
-
-    public PartySnapshotPayload snapshot() { return snapshot; }
-
-    /** The world's DigiCube Mode, as the server sent it on joining; UNSET until then. */
-    public DigiCubeMode mode() { return mode; }
-    public int snapshotAge() { return snapshotAge; }
-
+    @Override
     public void send(PartyActionPayload payload) {
         if (ClientPlayNetworking.canSend(PartyActionPayload.TYPE)) ClientPlayNetworking.send(payload);
     }
