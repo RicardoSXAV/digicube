@@ -32,6 +32,8 @@ public final class SceneContext {
     private int stepTicks;
     private int quietTicks;
     private boolean clockHeld;
+    private float cameraYaw = SceneWorld.YAW;
+    private float cameraPitch = SceneWorld.PITCH;
     private CompletableFuture<Boolean> serverStepping;
     private boolean serverStepped;
     private int pointerX = SceneFrame.POINTER_X;
@@ -47,6 +49,17 @@ public final class SceneContext {
 
     public Minecraft minecraft() {
         return minecraft;
+    }
+
+    /** Holds the world camera at a fixed heading for this scene, including the ticks that pick an aimed partner. */
+    public void camera(float yaw, float pitch) {
+        cameraYaw = yaw;
+        cameraPitch = pitch;
+        pinCamera();
+    }
+
+    void pinCamera() {
+        SceneWorld.pinCamera(minecraft, cameraYaw, cameraPitch);
     }
 
     /**

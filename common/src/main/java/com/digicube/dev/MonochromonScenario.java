@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonSpeciesRegistry;
@@ -7,7 +7,6 @@ import com.digicube.entity.BullRush;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +28,8 @@ import java.util.function.Supplier;
  * release carrying it on, the reins back after it), held into a dummy ahead (the rush strikes it by itself: hurt, thrown
  * back and tossed up), and let go in the brace (a standing blow); Volcano Strike at a dummy (struck, burning). Then
  * Monochromon wild: a rush at prey from afar that strikes it, and the ball at prey on a pillar it cannot rush. The
- * verdict line starts with {@code [monochromon] RESULT}.
+ * verdict line starts with {@code [monochromon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL monochromon_checks}.
  */
 public final class MonochromonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -63,7 +63,7 @@ public final class MonochromonScenario {
                 mount = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon")), 20, new Vec3(.5, FLOOR, -20));
                 mount.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
                 mount.setHealth(mount.getMaxHealth());
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "HornRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "HornRider"));
                 mount.seatScenarioRider(rider);
                 seat(rider, mount);
                 mount.driveScenarioRider(true, false);
@@ -296,6 +296,7 @@ public final class MonochromonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[monochromon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} monochromon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

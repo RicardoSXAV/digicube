@@ -6,8 +6,9 @@ gives (`DigimonEntity.orderAttack`, `AttackOrders`, `PartyManager.attack` and `a
 
 ## Opening, layout and pointing
 
-The wheel is the Digivice's: `key.digicube.command_wheel` (middle mouse by default; vanilla's pick block moves to
-B) opens it only with a Digivice in the inventory, and the server checks the same. It opens on the selected
+`PartyClient` in `common/src/client` handles the keys, receiver state and party HUD; `FabricPartyClient` registers
+its callbacks, keeping each payload on `client().execute`. The wheel is the Digivice's: `key.digicube.command_wheel`
+(middle mouse by default; vanilla's pick block moves to B) opens it only with a Digivice in the inventory, and the server checks the same. It opens on the selected
 partner, on the partner under the crosshair (outlined in blue), or from the saddle on the mount. No pause, no
 blur: a `VOID` veil at 0x80 keeps the world and the party strip readable. While it is open the cursor is the
 system cross (`GuiGraphicsExtractor.requestCursor(CursorTypes.CROSSHAIR)` every frame), not the arrow.
