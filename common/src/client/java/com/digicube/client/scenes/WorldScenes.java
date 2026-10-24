@@ -5,9 +5,15 @@ import com.digicube.analyzer.AnalyzerRecord;
 import com.digicube.analyzer.AnalyzerSavedData;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
+import com.digicube.digivice.DigiviceSavedData;
+import com.digicube.digivice.Digivices;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.model.NativeGroundModel;
+import com.digicube.party.PartyManager;
+import com.digicube.party.PartySavedData;
 import com.digicube.registry.DCEntityTypes;
+import com.digicube.registry.DCItems;
+import com.digicube.scan.ScanSavedData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.core.BlockPos;
@@ -19,6 +25,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +44,12 @@ import java.util.function.Supplier;
 /**
  * Group {@code world}: every species standing in the frozen scenes world ({@link SceneWorld}), seen from the fixed
  * camera with the HUD shown, so its lit body, its shadow (a serpent's along its body), its glow parts and the wild
- * nameplate are drawn as play draws them: {@code world/<id>.png}. Then a still pool dug in front of the camera,
+ * nameplate are drawn as play draws them: {@code world/<id>.png}. Owned views ({@code world/owned_<id>.png}) use the
+ * normal roster, snapshot and crosshair outline, with the camera aimed at the body's centre. Their 192x200 GUI crop
+ * keeps the body and shadow while leaving the live party strip and hotbar outside it. The player is in creative for
+ * these views, where a Champion may be deployed directly; temporary party, device, Analyzer and scan registries are
+ * restored afterward, along with survival and the empty inventory ({@code world/owned_restored.png}). Then a still
+ * pool dug in front of the camera,
  * {@code world/water.png}, where each species that swims stands on the floor in the pose it holds at rest in the water,
  * side on, and each body of fire ({@code glow} in the model catalog) stands on an island raised for it, water behind
  * and around it: {@code world/water_<id>.png}. The last image, {@code world/restored.png}, is the bare world again, the
@@ -66,7 +79,7 @@ final class WorldScenes {
      */
     private static final float YAW = 135.0F;
     private static final float SWIM_YAW = 112.5F;
-    /** The first network id the group's bodies take, one each in scene order, far above any the game hands out. */
+    /** The first network id of the wild/water bodies; owned bodies have a separate range above them. */
     private static final int FIRST_ID = 1_000_000;
     private static final int SETTLE_TICKS = 2;
     /** Ticks the swimmers are stepped: a swimmer reaches its full water pose in 13. */
@@ -113,6 +126,12 @@ final class WorldScenes {
             Body body = new Body(kind.id(), "world/" + kind.id().getPath(), id++);
             scenes.add(Scene.world(GROUP, kind.id().getPath(), SETTLE_TICKS, context -> run.land(context, body)));
         }
+        int ownedId = FIRST_ID + 2 * species.size();
+        for (DigimonSpecies kind : species) {
+            Body body = new Body(kind.id(), "world/owned_" + kind.id().getPath(), ownedId++);
+            scenes.add(Scene.world(GROUP, "owned_" + kind.id().getPath(), SETTLE_TICKS, context -> run.owned(context, body)));
+        }
+        scenes.add(Scene.world(GROUP, "owned_restored", SETTLE_TICKS, run::endOwned));
         List<Body> swimmers = new ArrayList<>();
         List<Body> fire = new ArrayList<>();
         for (DigimonSpecies kind : species) {
@@ -157,6 +176,12 @@ final class WorldScenes {
         private String recordedMarks;
         /** Server thread: the island standing in the pool, if one does. */
         private BlockPos island;
+        /** Server thread: the original registries stay untouched while the owned views use temporary ones. */
+        private PartySavedData parties;
+        private AnalyzerSavedData analyzer;
+        private ScanSavedData scan;
+        private DigiviceSavedData devices;
+        private GameType gameType;
 
         /** A body on land, never ticked. */
         void land(SceneContext context, Body body) {
@@ -169,6 +194,80 @@ final class WorldScenes {
                 add(server, entity);
             });
             context.until(present(Map.of(body.id(), true)));
+        }
+
+        /** An owned body reached through the real load/roster hooks and aimed at through the ordinary client ray. */
+        void owned(SceneContext context, Body body) {
+            showHud(context.minecraft());
+            // The live HUD is needed for partner aim. Keep its animated strip and hotbar outside this body view.
+            context.crop(118, 0, 192, 200);
+            context.onServer(server -> {
+                clear();
+                ServerPlayer player = tamer(server);
+                var storage = server.overworld().getDataStorage();
+                if (parties == null) {
+                    parties = PartySavedData.get(server);
+                    if (!parties.roster().owned(player.getUUID()).isEmpty() || !player.getInventory().isEmpty()) {
+                        throw new IllegalStateException("owned world scenes require an empty party and inventory");
+                    }
+                    analyzer = AnalyzerSavedData.get(server);
+                    scan = ScanSavedData.get(server);
+                    devices = DigiviceSavedData.get(server);
+                    gameType = player.gameMode();
+                    storage.set(AnalyzerSavedData.TYPE, new AnalyzerSavedData());
+                    storage.set(ScanSavedData.TYPE, new ScanSavedData());
+                    storage.set(DigiviceSavedData.TYPE, new DigiviceSavedData());
+                    player.setGameMode(GameType.CREATIVE);
+                    Digivices.replace(player, new ItemStack(DCItems.DIGIVICE));
+                    player.getInventory().setItem(9, player.getInventory().getItem(0));
+                    player.getInventory().setItem(0, ItemStack.EMPTY);
+                    player.containerMenu.broadcastChanges();
+                }
+                PartySavedData staged = new PartySavedData();
+                storage.set(PartySavedData.TYPE, staged);
+                staged.session(player.getUUID()).creative = true;
+                DigimonEntity entity = create(server, body);
+                entity.setOwner(player);
+                place(entity, distance(entity, player, 0), 0, YAW);
+                add(server, entity);
+                var member = staged.roster().get(body.uuid());
+                if (member == null || member.slot() != 0 || PartyManager.live(staged, member) != entity) {
+                    throw new IllegalStateException("owned body did not enter the live party: " + body.species());
+                }
+                staged.session(player.getUUID()).sync.invalidate();
+            });
+            context.until(present(Map.of(body.id(), true)));
+            context.until(minecraft -> {
+                Entity entity = minecraft.level.getEntity(body.id());
+                double distance = entity.getZ() - minecraft.player.getZ();
+                float pitch = (float) Math.toDegrees(Math.atan2(minecraft.player.getEyeY()
+                        - entity.getY() - entity.getBbHeight() * .5, distance));
+                context.camera(SceneWorld.YAW, pitch);
+                minecraft.gui.toastManager().clear();
+                return minecraft.shouldEntityAppearGlowing(entity);
+            });
+        }
+
+        /** Restores the exact registries and empty inventory before water scenes or the later staged tamer. */
+        void endOwned(SceneContext context) {
+            showHud(context.minecraft());
+            context.camera(SceneWorld.YAW, SceneWorld.PITCH);
+            context.onServer(server -> {
+                clear();
+                ServerPlayer player = tamer(server);
+                var storage = server.overworld().getDataStorage();
+                player.getInventory().clearContent();
+                player.containerMenu.broadcastChanges();
+                storage.set(PartySavedData.TYPE, parties);
+                storage.set(AnalyzerSavedData.TYPE, analyzer);
+                storage.set(ScanSavedData.TYPE, scan);
+                storage.set(DigiviceSavedData.TYPE, devices);
+                player.setGameMode(gameType);
+                parties.session(player.getUUID()).sync.invalidate();
+            });
+            context.until(present(Map.of()));
+            context.until(minecraft -> minecraft.player.getInventory().isEmpty()
+                    && minecraft.player.isCreative() == (gameType == GameType.CREATIVE));
         }
 
         /** The bare pool, dug with every swimmer in it spawned hidden. */

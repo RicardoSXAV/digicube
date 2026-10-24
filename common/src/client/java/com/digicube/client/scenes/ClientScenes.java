@@ -140,7 +140,7 @@ public final class ClientScenes {
         add(scene.id(), "capturing", WAIT_LIMIT, minecraft -> {
             if (!asked[0]) {
                 asked[0] = true;
-                if (scene.inWorld()) SceneWorld.pinCamera(minecraft);
+                if (scene.inWorld()) context[0].pinCamera();
                 SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), context[0].clockHeld(),
                         image -> taken[0] = image);
                 return false;

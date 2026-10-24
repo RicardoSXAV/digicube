@@ -142,6 +142,14 @@ would record it, and a changed Analyzer record fails the run. `DIGICUBE_SCENES_G
 each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
 equality is its id, and no id of the group is reused in a run.
 
+Before the pool, `world/owned_<id>.png` shows each owned body with the ordinary crosshair outline. The server's load
+hooks enroll it in a real party and the normal snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing`
+must confirm the aim before capture. Creative permits direct Champions. `SceneContext.camera` holds a fixed heading
+toward the body's centre; a 192x200 GUI crop keeps its body and shadow while excluding the animated party strip and
+hotbar, which remain active for normal aim. Temporary party, Digivice, Analyzer and scan registries preserve the
+originals. `world/owned_restored` restores them, survival and the empty inventory before the pool and later tamer;
+both restored world images must match `world_base/hud_shown`.
+
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
 (yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
