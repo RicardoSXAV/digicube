@@ -145,10 +145,13 @@ seeds its mouth.
 The ticks between two captures vary (each waits for its readback), so a screen that animates is opened in the scene
 that captures it and timed from the tick a wait first sees it; a wait queued behind `onServer` work can see a screen
 the server opens a tick late. A client wait may act immediately through a key, a click or an item used.
+`beforeScreenTick` waits independently just before vanilla `Gui.tick`, so input reaches a newly opened screen before
+its first tick regardless of loader end-of-tick hook order; exceptions still fail the scene at tick end.
 
 Group `tamer` (`TamerScenes`, HUD hidden from here on) reaches screens as a player does, by their titles, server
 payloads and vanilla input: the Partner Link offered as `/digicube starter` offers it, the first starter picked with a
-click on its tile (`starter`; put off with its Esc afterwards, since a link would make a partner with a new UUID), then
+click on its tile before its first screen tick (`starter`, captured at screen age 20; put off with Esc afterwards,
+since a link would make a partner with a new UUID), then
 the Digivice used from the hand, four ticks into its boot (`digivice_boot`) and, opened again, forty ticks in on the
 Analyzer (`digivice_analyzer`). Between them it stages `StagedTamer`, which later groups find in place: the Digivice in
 the first hotbar slot, a party of three on fixed marks facing the camera (Ember under the crosshair), a reserve of three

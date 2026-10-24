@@ -136,7 +136,6 @@ public final class SceneFrame {
         double x = minecraft.mouseHandler.xpos();
         double y = minecraft.mouseHandler.ypos();
         pointAt(minecraft, pointerX, pointerY);
-        TamerScenes.trace(minecraft, "capture");
         GameRenderer renderer = minecraft.gameRenderer;
         renderer.setRenderBlockOutline(false);
         try {

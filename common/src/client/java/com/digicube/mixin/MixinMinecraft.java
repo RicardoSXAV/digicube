@@ -13,8 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
- * ({@link ClientDumpScenario}, {@link ClientScenes}), run at the end of each client tick with no loader event. It lives
- * in the shared client code so it reaches both the dump in {@code common}'s main and the scenes runner beside it.
+ * ({@link ClientDumpScenario}, {@link ClientScenes}), run at the end of each client tick with no loader event. Scenes
+ * may also give input just before vanilla ticks a screen. Shared client code reaches the dump in {@code common}'s main
+ * and the scenes runner beside it.
  *
  * <p>A mixin edits a vanilla class at load time. Reach for one only when there is
  * no event or API that does the job -- they break on every Minecraft update and

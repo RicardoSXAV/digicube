@@ -38,7 +38,7 @@ final class TamerScenes {
     private static final int FIRST_TILE_X = 178;
     private static final int FIRST_TILE_Y = 174;
     /** Screen age at the capture: input precedes its first tick; faded in, the choice locked and model facing. */
-    private static final int STARTER_TICKS = 19;
+    private static final int STARTER_AGE = 20;
     /** Screen ticks from the Digivice opening to the capture: its display half lit (the boot takes ten). */
     private static final int BOOT_TICKS = 4;
     /** Screen ticks from the Digivice opening to the capture: booted, the first entry's profile decoded. */
@@ -48,7 +48,8 @@ final class TamerScenes {
 
     static List<Scene> scenes() {
         return List.of(
-                Scene.world(GROUP, "starter", STARTER_TICKS, TamerScenes::starter),
+                // Gui.tick has advanced age to one before staging settles at the end of that tick.
+                Scene.world(GROUP, "starter", STARTER_AGE - 1, TamerScenes::starter),
                 Scene.world(GROUP, "digivice_boot", BOOT_TICKS, TamerScenes::boot),
                 Scene.world(GROUP, "digivice_analyzer", ANALYZER_TICKS, TamerScenes::analyzer));
     }
@@ -69,9 +70,7 @@ final class TamerScenes {
             }
             Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
-            trace(client, "before pick");
             SceneInput.click(client, FIRST_TILE_X, FIRST_TILE_Y);
-            trace(client, "after pick");
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
                 throw new IllegalStateException("the click on the first tile picked no starter");
             }
@@ -140,18 +139,6 @@ final class TamerScenes {
         if (!titled(screen, title)) throw new IllegalStateException("expected " + title + " open, found " + name(screen));
         SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
         if (minecraft.gui.screen() == screen) throw new IllegalStateException(title + " stayed open after Esc");
-    }
-
-    static void trace(Minecraft minecraft, String phase) {
-        Screen screen = minecraft.gui.screen();
-        if (!titled(screen, PARTNER_LINK)) return;
-        try {
-            var field = screen.getClass().getDeclaredField("age");
-            field.setAccessible(true);
-            com.digicube.Constants.LOG.info("[client-scenario] starter diagnostic {} age={}", phase, field.getInt(screen));
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException(failure);
-        }
     }
 
     private static boolean titled(Screen screen, String key) {
