@@ -62,7 +62,7 @@ rocks now and then (cracked through, all but constantly) and cracks before it ha
 rest coming apart into data) and the Baby hops up out of it, growing to its own size; its time to hatching sits above it
 in the pointer's tag (`DigiviceKit.tag`, the name added under the pointer), its card counts it down each second and offers SCAN and
 ANALYZE, and it can be carried about the island but not to the party (the dock stays down; a bay says why). One just taken in from the hand (`DigitamaVisuals` opens the Digivice on it,
-`PartyClient.openEgg`) comes together where it lies once the display is on (`DigispaceTab.arrive`,
+`PartySession.openEgg`) comes together where it lies once the display is on (`DigispaceTab.arrive`,
 `DigitamaArt.assemble`): its texels fall into place in gold, top rows first, take their colours, flash white with a
 ring of data and the recall's catch sound, and its card comes up. Where a Digimon stands is cosmetic and client-side; the server only knows the
 reserve. The snapshot page (`PartySnapshotPayload.PAGE_SIZE`) is large enough to show an ordinary reserve at

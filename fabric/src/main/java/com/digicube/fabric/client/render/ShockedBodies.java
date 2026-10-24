@@ -2,8 +2,9 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.entity.KineticProjectileEntity;
 import com.digicube.entity.ShotStyle;
+import com.digicube.platform.ClientServices;
+import com.digicube.platform.services.RenderDataKey;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -23,7 +24,7 @@ import java.util.Set;
 public final class ShockedBodies {
     private ShockedBodies() {}
 
-    public static final RenderStateDataKey<ShockCrackle.Shocked> SHOCKED = RenderStateDataKey.create();
+    public static final RenderDataKey<ShockCrackle.Shocked> SHOCKED = ClientServices.PLATFORM.renderDataKey();
     /** Game tick each body was last shocked, by entity id. */
     private static final Map<Integer, Long> SINCE = new HashMap<>();
     /** The (shot, body) bolts seen last tick: a new one is a new shock. */

@@ -53,7 +53,7 @@ public final class DevPanelScreen extends Screen implements DevCanvas {
         String query = "";
     }
 
-    private final DevClient client;
+    private final DevSession client;
     private final List<Hit> hits = new ArrayList<>();
     private final List<Choice> choices = new ArrayList<>();
     private int ticks, mouseX, mouseY;
@@ -70,7 +70,7 @@ public final class DevPanelScreen extends Screen implements DevCanvas {
     private DevTabs.Row flashRow;
     private int flashStart;
 
-    DevPanelScreen(DevClient client) {
+    DevPanelScreen(DevSession client) {
         super(Component.literal("Dev Panel"));
         this.client = client;
     }

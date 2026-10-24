@@ -48,15 +48,15 @@ digicube/
         ├── java/com/digicube/fabric/
         │   ├── DigiCubeFabric.java              <- main entry point
         │   ├── client/DigiCubeFabricClient.java <- client-only entry point
-        │   ├── client/                          <- client code that needs the Fabric API, itself or through a
-        │   │                                       class here; the rest of each package is in common/src/client
+        │   ├── client/                          <- client code that calls the Fabric API; the rest of
+        │   │                                       each package is in common/src/client
         │   ├── dev/FabricDevNetworking.java     <- developer panel transport
         │   ├── platform/FabricPlatformHelper.java
         │   └── mixin/                           <- Fabric-only mixins
         └── resources/
             ├── fabric.mod.json
             ├── digicube.fabric.mixins.json
-            └── META-INF/services/...            <- wires up the platform helper
+            └── META-INF/services/...            <- wires up the platform helpers
 ```
 
 **How the modules combine:** `fabric/` does not depend on a compiled `common` jar.
@@ -111,10 +111,21 @@ A seam makes a class shareable when only part of what it reaches is Fabric's. An
 mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.mixins.json` (`MixinEvolutionRenderType`,
 `MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
 `fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
-`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked). A
-loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`. A handler for a loader
-event is a plain public method the loader's client entry point registers, where the class used to register it, so
-each event runs its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
+`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked).
+State a screen reads from a Fabric client sits in a shared abstract class that client extends, the subclass keeping the
+Fabric registrations and `send`: `PartySession` (`PartyClient`), `DevSession` (`DevClient`), `StarterSession`
+(`StarterClient`). `ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
+`RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
+`Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")` and `RiderControls` the `configDirectory()` its
+settings file sits in; a client-only one through `ClientServices.PLATFORM` (`IClientPlatformHelper` in
+`common/src/client`, implemented by `FabricClientPlatformHelper` and listed in its own `META-INF/services/` file). It
+carries a key mapping's `boundKey` (the wheel key `CommandWheelScreen` holds), payloads to the server (`sendToServer`,
+after `canSendToServer` wherever the server may not take one), a screen's `widgets` and `font` (`ModeSection`), and
+per-frame data on render states: `renderDataKey()` makes a `RenderDataKey` whose `get` and `set` read and write it on
+a state (`carriesRenderData` tells whether one holds any), as the extraction mixins fill `RiderVisuals`' keys and the
+draw mixins read them. A handler for a loader event is a
+plain public method the loader's client entry point registers, where the class used to register it, so each event runs
+its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
 `clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
 
 ### Data on vanilla entities
@@ -160,7 +171,9 @@ Rules:
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
   another client class. Nothing on the server's path names one of its classes.
 - Client-only registration — renderers, screens, key binds, model layers — goes in
-  `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`.
+  `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`. Which model layers, entity
+  renderers and particle providers exist is shared code: the ordered lists of `ClientRegistrations` and each
+  particle class's `providers()`, which `FabricClientRegistrations` hands to Fabric's registries in order.
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**
   side and is synced to clients. Never decide gameplay outcomes on the client.
 - Check `level.isClientSide()` before spawning particles or sounds locally, and before

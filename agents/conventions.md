@@ -52,7 +52,10 @@ import into `common/`.
 
 A custom payload's `TYPE` and `STREAM_CODEC` go in `DCPayloads.CLIENTBOUND` or `SERVERBOUND`.
 Each loader registers every type listed there (`FabricPayloadTypes` on Fabric) before it binds
-a handler, and the registry dump lists them; the handlers stay with the loader.
+a handler, and the registry dump lists them. A handler's body lives in common beside its payload
+(`DigiviceCursorPayload.handle`, `AerialInputPayload.handle`); the loader only binds it to the channel and
+runs it on the server thread. Common code that sends asks `Services.PLATFORM.canSend` before it builds a
+payload and sends with `sendToPlayer`.
 
 A HUD element goes in through the loader's HUD helper (`FabricHud.after` or `replace` on
 Fabric) against a `HudPlacements.Anchor`, which each helper maps to its loader's own layer id;

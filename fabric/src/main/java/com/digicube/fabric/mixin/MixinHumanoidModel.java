@@ -1,7 +1,6 @@
 package com.digicube.fabric.mixin;
 
 import com.digicube.fabric.client.render.RiderVisuals;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -20,7 +19,7 @@ public class MixinHumanoidModel {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void digicube$fitRiderLegs(HumanoidRenderState state, CallbackInfo ci) {
-        var pose = ((FabricRenderState) state).getData(RiderVisuals.POSE);
+        var pose = RiderVisuals.POSE.get(state);
         if (state.isPassenger && pose != null) {
             leftLeg.xRot = rightLeg.xRot = pose.pitch();
             leftLeg.yRot = -pose.splay();

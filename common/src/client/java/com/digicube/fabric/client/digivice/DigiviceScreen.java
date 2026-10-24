@@ -2,7 +2,7 @@ package com.digicube.fabric.client.digivice;
 
 import com.digicube.fabric.client.gui.DigiPanels;
 import com.digicube.fabric.client.gui.DigiTheme;
-import com.digicube.fabric.client.party.PartyClient;
+import com.digicube.fabric.client.party.PartySession;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyHealthPayload;
@@ -52,7 +52,7 @@ public final class DigiviceScreen extends Screen {
         boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
     }
 
-    private final PartyClient client;
+    private final PartySession client;
     private final AnalyzerTab analyzer;
     private final DigispaceTab digispace;
     private final EvolutionSheet sheet;
@@ -72,7 +72,7 @@ public final class DigiviceScreen extends Screen {
     private int originX, originY;
     private boolean cursorHidden;
 
-    public DigiviceScreen(PartyClient client) {
+    public DigiviceScreen(PartySession client) {
         super(Component.translatable("gui.digicube.party.title"));
         this.client = client;
         this.snapshot = client.snapshot();
@@ -97,7 +97,7 @@ public final class DigiviceScreen extends Screen {
     }
 
     // ---------- what the tabs see ----------
-    PartyClient client() { return client; }
+    PartySession client() { return client; }
     PartySnapshotPayload snapshot() { return snapshot; }
     Font font() { return font; }
     int ticks() { return ticks; }
