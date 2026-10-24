@@ -121,4 +121,4 @@ server work (`SceneContext.onServer`), step the frozen level (`step`), wait on t
 hold the game clock for its frame (`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
 pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
 clicks), so loader hooks on the keyboard and mouse run. Two runs of one build give the same hashes; a group pins or
-records the noise it meets (block-light flicker).
+records the noise it meets (block-light flicker). Group `mode` is in [game-modes.md](game-modes.md#checks).
