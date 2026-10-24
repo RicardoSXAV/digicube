@@ -46,12 +46,12 @@ which fires again only full, comes back round the clock with its seconds (`rider
 
 ## Controls
 
-`RiderControls` in `common/src/client` is the direct input, registered by `FabricPartyClient`: with a free hand
-the mouse casts (attack hook + `MixinMinecraft.startUseItem`), R/G always, aimed attacks are held and released. The rider's client owns a
+`RiderControls` (`common/src/client`, registered by `FabricPartyClient`) reads input: free-hand mouse casts
+(attack hook + `MixinMinecraft.startUseItem`), R/G always, aimed attacks are held and released. The rider's client owns a
 ridden mount's position and facing, so turn rate, the swing's lunge and the strike's facing are played in
 `tickRidden`; the server owns targets, hits and the input buffer. The middle mouse button is the wheel's:
 `PartyClient.movePickBlock` makes B the default of vanilla's pick block (`KeyMappingAccessor`) and rebinds it
-once while it still shares the wheel's key. Its accessor and `LocalPlayerAccessor` are shared client mixins.
+once while it still shares the wheel's key.
 
 ## Getting on
 

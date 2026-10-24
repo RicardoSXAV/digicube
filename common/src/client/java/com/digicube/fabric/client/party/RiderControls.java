@@ -330,7 +330,6 @@ public final class RiderControls {
      * rider fights from, so there the same sprite is drawn in the same place. The soft target is told by its
      * outline alone.
      */
-    /** Draw mounted aiming after the vanilla crosshair. */
     public static void reticle(GuiGraphicsExtractor g) {
         Minecraft minecraft = Minecraft.getInstance();
         if (RiderAttacks.mount(minecraft) == null || minecraft.gui.hud.isHidden() || minecraft.options.getCameraType().isFirstPerson()) return;
