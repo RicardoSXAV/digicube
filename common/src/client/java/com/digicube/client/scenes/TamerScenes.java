@@ -69,7 +69,9 @@ final class TamerScenes {
             }
             Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
+            trace(client, "before pick");
             SceneInput.click(client, FIRST_TILE_X, FIRST_TILE_Y);
+            trace(client, "after pick");
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
                 throw new IllegalStateException("the click on the first tile picked no starter");
             }
@@ -138,6 +140,18 @@ final class TamerScenes {
         if (!titled(screen, title)) throw new IllegalStateException("expected " + title + " open, found " + name(screen));
         SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
         if (minecraft.gui.screen() == screen) throw new IllegalStateException(title + " stayed open after Esc");
+    }
+
+    static void trace(Minecraft minecraft, String phase) {
+        Screen screen = minecraft.gui.screen();
+        if (!titled(screen, PARTNER_LINK)) return;
+        try {
+            var field = screen.getClass().getDeclaredField("age");
+            field.setAccessible(true);
+            com.digicube.Constants.LOG.info("[client-scenario] starter diagnostic {} age={}", phase, field.getInt(screen));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     private static boolean titled(Screen screen, String key) {
