@@ -2,8 +2,8 @@ package com.digicube.mixin;
 
 import com.digicube.Constants;
 import com.digicube.client.ClientDumpScenario;
+import com.digicube.client.ClientScenarioRun;
 import com.digicube.client.scenes.ClientScenes;
-import com.digicube.platform.Services;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,12 +37,11 @@ public class MixinMinecraft {
     /**
      * A client scenario's window is never shown: the game creates it hidden and shows it at the end of its
      * constructor, so skipping that call keeps an unattended run from taking the focus and the mouse while frames
-     * still render off screen. Only a development run with {@code DIGICUBE_CLIENT_SCENARIO} set skips it.
+     * still render off screen. Only an unattended scenario run ({@link ClientScenarioRun}) skips it.
      */
     @WrapWithCondition(method = "<init>",
             at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwShowWindow(J)V"))
     private static boolean digicube$showWindow(long window) {
-        String scenario = System.getenv("DIGICUBE_CLIENT_SCENARIO");
-        return scenario == null || scenario.isBlank() || !Services.PLATFORM.isDevelopmentEnvironment();
+        return !ClientScenarioRun.active();
     }
 }
