@@ -117,5 +117,17 @@ motion off; en_us); a flat world made anew (fixed seed, noon, clear, peaceful, n
 and facing, the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with
 `DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
-(`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
-(real-time clocks, block-light flicker).
+(`step`), wait on the client (`until`: a screen the server opens, an item in the hand; a wait may act then, with a key
+or a click at fixed GUI coordinates) or move the pointer. Two runs of one build give the same hashes; a group pins or
+records the noise it meets (real-time clocks, block-light flicker). The ticks between two captures vary (each waits for
+its readback), so a screen that animates is opened in the scene that captures it and timed from there.
+
+Group `tamer` (`TamerScenes`, HUD hidden from here on) reaches screens as a player does, by their titles, server
+payloads and vanilla input: the Partner Link offered as `/digicube starter` offers it, the first starter picked with a
+click on its tile (`starter`; put off with its Esc afterwards, since a link would make a partner with a new UUID), then
+the Digivice used from the hand, four ticks into its boot (`digivice_boot`) and, opened again, forty ticks in on the
+Analyzer (`digivice_analyzer`). Between them it stages `StagedTamer`, which later groups find in place: the Digivice in
+the first hotbar slot, a party of three on fixed marks facing the camera (Ember under the crosshair), a reserve of three
+and a Digitama in the Digivice, an Analyzer record with marks and a bar in every family, every Digimon with a fixed
+UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
+hatch countdown runs on.
