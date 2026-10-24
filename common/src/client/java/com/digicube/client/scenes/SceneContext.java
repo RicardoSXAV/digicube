@@ -27,6 +27,8 @@ public final class SceneContext {
     private final Minecraft minecraft;
     private final List<CompletableFuture<?>> serverWork = new ArrayList<>();
     private final Deque<Predicate<Minecraft>> waits = new ArrayDeque<>();
+    private final Deque<Predicate<Minecraft>> screenTickWaits = new ArrayDeque<>();
+    private RuntimeException screenTickFailure;
     private int stepTicks;
     private int quietTicks;
     private boolean clockHeld;
@@ -110,6 +112,27 @@ public final class SceneContext {
         waits.add(done);
     }
 
+    /**
+     * Waits and acts immediately before vanilla ticks the current screen. A newly opened screen can receive its first
+     * input before its first tick, whichever end-of-tick hook opened it. These waits run in order, independently of
+     * server-work waits; the scene settles only once both are done. A failure is reported by the runner at tick end.
+     */
+    public void beforeScreenTick(Predicate<Minecraft> done) {
+        screenTickWaits.add(done);
+    }
+
+    void prepareScreenTick() {
+        if (screenTickFailure != null) return;
+        try {
+            while (!screenTickWaits.isEmpty()) {
+                if (!screenTickWaits.peek().test(minecraft)) return;
+                screenTickWaits.poll();
+            }
+        } catch (RuntimeException failure) {
+            screenTickFailure = failure;
+        }
+    }
+
     /** Parks the pointer on the GUI pixel ({@code guiX}, {@code guiY}) for this scene's capture. */
     public void pointer(int guiX, int guiY) {
         pointerX = guiX;
@@ -172,6 +195,8 @@ public final class SceneContext {
      * has ended on the server and then left the client level quiet for a few ticks, and every wait has answered true.
      */
     boolean settled() {
+        if (screenTickFailure != null) throw screenTickFailure;
+        if (!screenTickWaits.isEmpty()) return false;
         for (CompletableFuture<?> work : serverWork) {
             if (!work.isDone()) return false;
             work.join();

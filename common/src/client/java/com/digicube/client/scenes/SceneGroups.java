@@ -17,6 +17,7 @@ final class SceneGroups {
         scenes.addAll(WorldScenes.scenes());
         scenes.addAll(ModeScenes.scenes());
         scenes.addAll(SpeciesStillScenes.scenes());
+        scenes.addAll(TamerScenes.scenes());
         return scenes;
     }
 }

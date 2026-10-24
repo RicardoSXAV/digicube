@@ -16,6 +16,10 @@ accumulate. Player-driven features (taming, the Digivice, riding) are staged wit
 stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
 fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
 
+`sea_mount_checks` builds its pool, then waits for all 24 forced chunks to report loaded, ticking entities before
+spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement
+windows and assertions are unchanged. `DIGICUBE_SEA_TRACE=true` includes entity ticks and pool readiness.
+
 `common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two
 Digimon eight blocks apart, heals both every tick (the caster is invulnerable), sets
@@ -165,6 +169,23 @@ Each image is a fresh preview drawn at partial tick 0 on every frame, with an en
 (`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
 hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
 seeds its mouth.
+
+The ticks between two captures vary (each waits for its readback), so a screen that animates is opened in the scene
+that captures it and timed from the tick a wait first sees it; a wait queued behind `onServer` work can see a screen
+the server opens a tick late. A client wait may act immediately through a key, a click or an item used.
+`beforeScreenTick` waits independently just before vanilla `Gui.tick`, so input reaches a newly opened screen before
+its first tick regardless of loader end-of-tick hook order; exceptions still fail the scene at tick end.
+
+Group `tamer` (`TamerScenes`, HUD hidden from here on) reaches screens as a player does, by their titles, server
+payloads and vanilla input: the Partner Link offered as `/digicube starter` offers it, the first starter picked with a
+click on its tile before its first screen tick (`starter`, captured at screen age 20; put off with Esc afterwards,
+since a link would make a partner with a new UUID), then
+the Digivice used from the hand, four ticks into its boot (`digivice_boot`) and, opened again, forty ticks in on the
+Analyzer (`digivice_analyzer`). Between them it stages `StagedTamer`, which later groups find in place: the Digivice in
+the first hotbar slot, a party of three on fixed marks facing the camera (Ember under the crosshair), a reserve of three
+and a Digitama in the Digivice, an Analyzer record with marks and a bar in every family, every Digimon with a fixed
+UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
+hatch countdown runs on.
 
 Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
