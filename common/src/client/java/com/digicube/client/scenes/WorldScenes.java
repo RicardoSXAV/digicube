@@ -9,6 +9,7 @@ import com.digicube.digivice.DigiviceSavedData;
 import com.digicube.digivice.Digivices;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.model.NativeGroundModel;
+import com.digicube.fabric.client.render.DigimonRenderer;
 import com.digicube.party.PartyManager;
 import com.digicube.party.PartySavedData;
 import com.digicube.registry.DCEntityTypes;
@@ -62,8 +63,10 @@ import java.util.function.Supplier;
  * network id fixed by its scene, with its feet on the middle of a block straight ahead of the camera, as far off as it
  * needs to be seen whole with its nameplate. A body standing on land or an island is never ticked: it is drawn as it
  * arrived. The swimmers are spawned with the pool under vanilla's invisibility, stepped {@link #SWIM_TICKS} ticks
- * together in the first one's scene, once they and the water are on the client, and shown in turn; the particles the
- * step left are cleared and the animated sprites held on their first frame ({@link AnimatedSprites}). A hidden body
+ * together in the first one's scene, once they and the water are on the client, and shown in turn. A serpent's cached
+ * presentation is initialized again after the renderer reaches its frozen partial tick, so its first still view starts
+ * at a fixed age rather than accumulating the setup's frame cadence. The step's particles are cleared and the animated
+ * sprites held on their first frame ({@link AnimatedSprites}). A hidden body
  * is out of a tamer's sight and a shown one is gone well before the Analyzer would record it; the last scene fails the
  * run if the tamer's Analyzer record changed.
  *
@@ -296,7 +299,6 @@ final class WorldScenes {
         /** The bare pool, dug with every swimmer in it spawned hidden. */
         void pool(SceneContext context, List<Body> swimmers) {
             showHud(context.minecraft());
-            traceSerpent(context, swimmers, "pool");
             Map<Integer, Boolean> hidden = new HashMap<>();
             for (Body body : swimmers) hidden.put(body.id(), false);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
@@ -328,7 +330,6 @@ final class WorldScenes {
          */
         void swim(SceneContext context, List<Body> swimmers, Body body, boolean first) {
             showHud(context.minecraft());
-            traceSerpent(context, swimmers, body.scene());
             Map<Integer, Boolean> shown = new HashMap<>();
             for (Body other : swimmers) shown.put(other.id(), other == body);
             if (first) context.step(SWIM_TICKS);
@@ -345,6 +346,17 @@ final class WorldScenes {
                 return true;
             });
             context.until(present(shown));
+            context.until(minecraft -> {
+                DigimonEntity entity = (DigimonEntity) minecraft.level.getEntity(body.id());
+                if (entity.getBody().serpent() == null) return true;
+                // Quiet ticks can share one catch-up frame. Observe the renderer's frozen partial tick explicitly
+                // before starting this stationary body's presentation, so every extraction sees the same age.
+                if (!minecraft.level.tickRateManager().isEntityFrozen(entity)
+                        || minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false) != 1.0F) return false;
+                DigimonRenderer renderer = (DigimonRenderer) minecraft.getEntityRenderDispatcher().getRenderer(entity);
+                renderer.resetSerpentPresentation(entity);
+                return true;
+            });
         }
 
         /** A body of fire on an island raised under it in the pool (the last one's sunk again), never ticked. */
@@ -484,37 +496,6 @@ final class WorldScenes {
     private static void showHud(Minecraft minecraft) {
         Hud hud = minecraft.gui.hud;
         if (hud.isHidden()) hud.toggle();
-    }
-
-    /** Read-only diagnostic of the renderer trail after a water capture. */
-    private static void traceSerpent(SceneContext context, List<Body> bodies, String scene) {
-        if (!Boolean.parseBoolean(System.getenv("DIGICUBE_SCENES_TRACE"))) return;
-        context.afterCapture(() -> {
-            Minecraft minecraft = context.minecraft();
-            for (Body body : bodies) {
-                DigimonEntity entity = (DigimonEntity) minecraft.level.getEntity(body.id());
-                if (entity == null || entity.getBody().serpent() == null) continue;
-                var renderer = minecraft.getEntityRenderDispatcher().getRenderer(entity);
-                try {
-                    var field = com.digicube.fabric.client.render.DigimonRenderer.class.getDeclaredField("serpents");
-                    field.setAccessible(true);
-                    var states = (Map<?, ?>) field.get(renderer);
-                    var state = (com.digicube.fabric.client.model.SerpentSpine.State) states.get(entity);
-                    if (state == null) {
-                        Constants.LOG.info("[client-scenario] world trail scene={} absent tick={}", scene, entity.tickCount);
-                        continue;
-                    }
-                    var age = com.digicube.fabric.client.model.SerpentSpine.State.class.getDeclaredField("age");
-                    age.setAccessible(true);
-                    var trail = state.trail();
-                    Constants.LOG.info("[client-scenario] world trail scene={} tick={} feet={} yaw={} swim={} motion={} age={} clock={} mark={} head={} lays={}",
-                            scene, entity.tickCount, entity.position(), entity.getYRot(), entity.getSwimAnimationAmount(1),
-                            entity.getSwimMotionAmount(1), age.getFloat(state), trail.clock(), trail.mark(), trail.head(), trail.lays());
-                } catch (ReflectiveOperationException failure) {
-                    throw new IllegalStateException("could not inspect the scene serpent trail", failure);
-                }
-            }
-        });
     }
 
     /** Both cleanups must return the exact starting frame, including the connection's HUD state. */

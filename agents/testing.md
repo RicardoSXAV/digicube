@@ -142,8 +142,11 @@ and network id fixed by its scene) straight ahead of the camera, as far off as i
 and its wild nameplate shown (`world/<id>.png`); then a still pool three deep dug in front of the camera
 (`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
 invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
-on their first frame by `AnimatedSprites`, then shown one at a time) and each body of fire (`glow` in the model
-catalog) on an island raised for it, never ticked; last `world/restored.png`, the pool filled in, the same pixels as
+on their first frame by `AnimatedSprites`, then shown one at a time). A stationary serpent starts a fresh cached
+presentation through `DigimonRenderer.resetSerpentPresentation` once the client renderer reports frozen partial tick
+1: its first view uses the fixed age 21, independent of the frames drawn during the water transition. This resets the
+whole serpent state, including its wave and easing history, through the normal next extraction. Bodies of fire
+(`glow` in the model catalog) stand on an island, never ticked; last `world/restored.png` fills the pool in, matching
 `world_base/hud_shown`. Its stages wait on the client with `SceneContext.until`. A Digimon from outside the group fails
 it, so a group that puts a tamer's partners out runs later; a shown body leaves the tamer's sight before the Analyzer
 would record it, and a changed Analyzer record fails the run. `DIGICUBE_SCENES_GC=true` collects the garbage before
