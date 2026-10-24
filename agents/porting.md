@@ -13,7 +13,9 @@ The layout already anticipates this, so no rewrite is required:
 3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
    `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
    NeoForge-only mixins.
-4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`.
+4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
+   `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper` (`boundKey` is NeoForge's
+   `KeyMapping.getKey()`); `standInPlayer` hands out NeoForge's `FakePlayerFactory` players.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family
@@ -25,7 +27,10 @@ The layout already anticipates this, so no rewrite is required:
    and reads them there, never in `init`.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
-   `common/`.**
+   `common/`.** The same holds for client code: `multiloader-loader` already compiles the
+   shared client code in `common/src/client` into the new loader. Rather than copy a client
+   class from `fabric/`, put its Fabric API calls behind a seam and move it there
+   ([architecture.md](architecture.md#shared-client-code)).
 
 `neoforge_version` is already pinned in `gradle.properties`.
 

@@ -1,7 +1,9 @@
 package com.digicube.platform.services;
 
 import com.digicube.mode.DigiCubeMode;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.entity.EntityType;
@@ -57,4 +59,15 @@ public interface IPlatformHelper {
      * ({@link com.digicube.mode.DigiCubeModes}). Vanilla has no enum rules, so each loader builds it.
      */
     GameRule<DigiCubeMode> modeRule();
+
+    /**
+     * A stand-in player for headless scenarios: a server player in {@code level} with no client behind it (what is sent
+     * to it goes nowhere), to stage what needs a player (a tamer, a rider) on a dedicated server. Each loader hands out its
+     * own fake player, kept per level and profile: asking again with an equal profile while the first is still held gives
+     * the same body.
+     */
+    ServerPlayer standInPlayer(ServerLevel level, GameProfile profile);
+
+    /** As {@link #standInPlayer(ServerLevel, GameProfile)}, with the loader's default profile. */
+    ServerPlayer standInPlayer(ServerLevel level);
 }

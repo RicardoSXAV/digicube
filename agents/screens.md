@@ -5,21 +5,21 @@ Analyzer (and its SCAN page) and Digispace tabs. The developer panel is in [dev-
 
 ## The GUI language
 
-Screens follow the DigiCube GUI language in `fabric/.../client/gui/`: `DigiTheme` holds every colour and knob,
-`DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
-only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the
-screen bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow) through
-`GuiGraphicsExtractor.entity`. Widgets extend `AbstractButton` for focus and narration; screens do not pause;
-layouts are integer GUI units validated at 320 × 240.
+Screens follow the DigiCube GUI language in `common/src/client/.../client/gui/`: `DigiTheme` holds every colour and
+knob, `DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
+only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the screen
+bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow) through `GuiGraphicsExtractor.entity`. Widgets
+extend `AbstractButton` for focus and narration; screens do not pause; layouts are integer GUI units validated at
+320 × 240.
 
 ## The Digivice screen
 
-The Digivice (`fabric/.../client/digivice/`) is the device itself: `DigiviceScreen` draws the pale blue shell,
-its three blue keys (Q previous tab, E next tab, Esc power) and the display, on a fixed 480 × 270 plate that
-is centred, doubled on a large screen and shrunk to fit a small one. Controls are immediate: while drawing, a
-tab declares what can be clicked (`hit`) and scrolled (`wheel`) and the topmost declaration under the pointer
-wins. `DigiviceKit` holds the components (the primary action wears the device's blue key, the rest stay navy),
-`DigiviceArt` the palette and the pixel art, painted in code into `DynamicTexture`s on first use.
+The Digivice (`client/digivice/`, in `common/src/client` and `fabric/`) is the device itself: `DigiviceScreen` draws
+the pale blue shell, its three blue keys (Q previous tab, E next tab, Esc power) and the display, on a fixed
+480 × 270 plate that is centred, doubled on a large screen and shrunk to fit a small one. Controls are immediate:
+while drawing, a tab declares what can be clicked (`hit`) and scrolled (`wheel`) and the topmost declaration under
+the pointer wins. `DigiviceKit` holds the components (the primary action wears the device's blue key, the rest stay
+navy), `DigiviceArt` the palette and the pixel art, painted in code into `DynamicTexture`s on first use.
 
 **Analyzer** (`AnalyzerTab`) has three pages under a strip (`DigiviceKit.pageTab`, Tab cycles): DIGIMON lists
 every species with search and attribute filter (`AnalyzerIndex`), shows the selected one on an LCD (icon, or the
@@ -62,7 +62,7 @@ rocks now and then (cracked through, all but constantly) and cracks before it ha
 rest coming apart into data) and the Baby hops up out of it, growing to its own size; its time to hatching sits above it
 in the pointer's tag (`DigiviceKit.tag`, the name added under the pointer), its card counts it down each second and offers SCAN and
 ANALYZE, and it can be carried about the island but not to the party (the dock stays down; a bay says why). One just taken in from the hand (`DigitamaVisuals` opens the Digivice on it,
-`PartyClient.openEgg`) comes together where it lies once the display is on (`DigispaceTab.arrive`,
+`PartySession.openEgg`) comes together where it lies once the display is on (`DigispaceTab.arrive`,
 `DigitamaArt.assemble`): its texels fall into place in gold, top rows first, take their colours, flash white with a
 ring of data and the recall's catch sound, and its card comes up. Where a Digimon stands is cosmetic and client-side; the server only knows the
 reserve. The snapshot page (`PartySnapshotPayload.PAGE_SIZE`) is large enough to show an ordinary reserve at

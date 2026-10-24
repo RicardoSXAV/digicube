@@ -44,7 +44,7 @@ public final class ModeScreenShots {
             return;
         }
         if (screen == null && client.gui.screen() instanceof CreateWorldScreen create) screen = create;
-        ModeSection section = screen == null ? null : ModeSection.section(screen);
+        ModePicker section = screen == null ? null : ModeSection.section(screen);
         if (section == null && step <= 4) { Constants.LOG.error("[mode-shots] no DigiCube Mode section on screen"); client.stop(); return; }
         if (step > 0) Screenshot.grab(client.gameDirectory, SHOTS[step - 1] + ".png", client.gameRenderer.mainRenderTarget(), 1,
                 message -> Constants.LOG.info("[mode-shots] {}", message.getString()));

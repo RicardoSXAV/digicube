@@ -1,12 +1,16 @@
 // Applied to loader modules (fabric, and later neoforge).
 // It pulls the `common` module's SOURCE into this module and compiles it here,
 // so the resulting jar is standalone -- players do not need a "common" jar.
+// commonClientJava is common's shared client code (common/src/client), compiled in beside commonJava.
 plugins {
     id 'multiloader-common'
 }
 
 configurations {
     commonJava {
+        canBeResolved = true
+    }
+    commonClientJava {
         canBeResolved = true
     }
     commonResources {
@@ -22,12 +26,15 @@ dependencies {
         }
     }
     commonJava project(path: ':common', configuration: 'commonJava')
+    commonClientJava project(path: ':common', configuration: 'commonClientJava')
     commonResources project(path: ':common', configuration: 'commonResources')
 }
 
 tasks.named('compileJava', JavaCompile) {
     dependsOn(configurations.commonJava)
     source(configurations.commonJava)
+    dependsOn(configurations.commonClientJava)
+    source(configurations.commonClientJava)
 }
 
 processResources {
@@ -38,11 +45,15 @@ processResources {
 tasks.named('javadoc', Javadoc).configure {
     dependsOn(configurations.commonJava)
     source(configurations.commonJava)
+    dependsOn(configurations.commonClientJava)
+    source(configurations.commonClientJava)
 }
 
 tasks.withType(Jar).matching { it.name == 'sourcesJar' }.configureEach {
     dependsOn(configurations.commonJava)
     from(configurations.commonJava)
+    dependsOn(configurations.commonClientJava)
+    from(configurations.commonClientJava)
     dependsOn(configurations.commonResources)
     from(configurations.commonResources)
 }
