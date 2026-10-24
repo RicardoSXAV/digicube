@@ -33,7 +33,8 @@ import java.util.function.Supplier;
  * getRiddenInput, tickRidden and getRiddenSpeed that a rider's client runs. It checks cruise and surge pace, a dive along
  * the view, the climb that holds at the surface, the rise and dive keys, a breach, hauling out onto a quay one block above
  * the water, the walk on land and back into the water, and then the rider's attacks afloat: a shot at prey on the pool
- * floor far below, a strike at depth. The verdict line starts with {@code [sea] RESULT}.
+ * floor far below, a strike at depth. The verdict line starts with {@code [sea] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL sea_mount_checks}.
  */
 public final class SeaMountScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -395,6 +396,7 @@ public final class SeaMountScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[sea] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} sea_mount_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
