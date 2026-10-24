@@ -50,8 +50,19 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
-`common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
-are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
+`common/build.gradle` and `fabric/build.gradle`, and the task table in `neoforge/build.gradle`);
+`./gradlew :<module>:<task>` runs one alone. The compiled client models are checked without a window by
+`:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
 guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nativeStanceTest` in
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
+
+### The client tests on NeoForge
+
+`neoforge/build.gradle` compiles `fabric/src/nativeTest` beside the NeoForge module's own classes and registers every
+Fabric task over it under the same name, main class, working directory and evidence property, the same ones hooked
+into `check`. They run as plain programs on plain Minecraft (ModDevGradle's `vanillaDeobfuscated` artifact, the jar
+the Fabric tasks run on), because NeoForge's patched classes need a running FML. A task added to
+`fabric/build.gradle` gets its row in that table too. `burnVisualsTest` is the one left out, while `BurnedVisuals`
+and `BurnParticle`, which it reads, call Fabric API from `fabric/src/main`; it joins the table once both are shared
+client code.

@@ -31,6 +31,81 @@ neoForge {
             sourceSet sourceSets.main
         }
     }
+
+    // Plain Minecraft, client classes and resources, for the client tests below.
+    additionalMinecraftArtifacts.put('vanillaDeobfuscated',
+            layout.buildDirectory.file("moddev/artifacts/vanilla-${minecraft_version}.jar").get().asFile)
+}
+
+// The client regression tests of fabric/src/nativeTest, compiled here against this module's classes and run as plain
+// programs (no window, no FML): the same tasks, main classes, working directories and evidence properties as in
+// fabric/build.gradle, and the same ones hooked into `check`. They run on plain Minecraft, as on Fabric, where no
+// loader transforms the game either: NeoForge's patched classes ask FML whether the game is in production as soon as
+// SharedConstants loads, and there is no FML here.
+// BurnVisualsRegressionTest (burnVisualsTest) stays out while BurnedVisuals and BurnParticle, which it reads, call
+// Fabric API from fabric/src/main.
+def patchedMinecraft = tasks.named('createMinecraftArtifacts').flatMap { it.gameJarArtifact }
+def plainMinecraft = files(neoForge.additionalMinecraftArtifacts.getting('vanillaDeobfuscated')) {
+    builtBy 'createMinecraftArtifacts'
+}
+sourceSets {
+    nativeTest {
+        java.srcDir project(':fabric').file('src/nativeTest/java')
+        java.exclude 'com/digicube/fabric/client/render/BurnVisualsRegressionTest.java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + plainMinecraft +
+                sourceSets.main.runtimeClasspath.filter { it != patchedMinecraft.get().asFile }
+    }
+}
+// Task, main class under com.digicube.fabric.client, working directory under build/, the property whose value is
+// passed as the evidence file (none when null), and whether `check` runs it.
+[
+        ['nativeFlightTest', 'model.NativeFlightRegressionTest', 'native-flight-test', null, true],
+        ['nativeGesomonTest', 'model.NativeGesomonRegressionTest', 'native-gesomon-test', 'gesomonEvidence', true],
+        ['nativeIkkakumonTest', 'model.NativeIkkakumonRegressionTest', 'native-ikkakumon-test', 'ikkakumonEvidence', true],
+        ['nativeBetamonTest', 'model.NativeBetamonRegressionTest', 'native-betamon-test', 'betamonEvidence', true],
+        ['evolutionGeometryTest', 'model.EvolutionGeometryExperiment', 'evolution-test', 'evolutionEvidence', true],
+        ['evolutionAudioTest', 'evolution.EvolutionAudioRegressionTest', 'evolution-audio-test', null, true],
+        ['partyHudTest', 'party.PartyHudRegressionTest', 'party-hud-test', null, true],
+        ['commandWheelTest', 'party.CommandWheelRegressionTest', 'command-wheel-test', null, true],
+        ['devPanelTest', 'dev.DevPanelRegressionTest', 'dev-panel-test', null, true],
+        ['digiviceTest', 'digivice.DigiviceRegressionTest', 'digivice-test', 'digiviceEvidence', true],
+        ['nativeMochimonTest', 'model.NativeMochimonRegressionTest', 'native-mochimon-test', 'mochimonEvidence', true],
+        ['nativeGotsumonTest', 'model.NativeGotsumonRegressionTest', 'native-gotsumon-test', 'gotsumonEvidence', true],
+        ['nativeDinohyumonTest', 'model.NativeDinohyumonRegressionTest', 'native-dinohyumon-test', 'dinohyumonEvidence', true],
+        ['nativeMojyamonTest', 'model.NativeMojyamonRegressionTest', 'native-mojyamon-test', 'mojyamonEvidence', true],
+        ['nativeMeramonTest', 'model.NativeMeramonRegressionTest', 'native-meramon-test', 'meramonEvidence', true],
+        ['nativeElecmonTest', 'model.NativeElecmonRegressionTest', 'native-elecmon-test', null, true],
+        ['nativeKabuterimonTest', 'model.NativeKabuterimonRegressionTest', 'native-kabuterimon-test', null, true],
+        ['nativeDarkTyrannomonTest', 'model.NativeDarkTyrannomonRegressionTest', 'native-darktyrannomon-test', null, true],
+        ['nativeGarurumonTest', 'model.NativeGarurumonRegressionTest', 'native-garurumon-test', null, true],
+        ['nativeMonochromonTest', 'model.NativeMonochromonRegressionTest', 'native-monochromon-test', null, true],
+        ['nativeGreymonTest', 'model.NativeGreymonRegressionTest', 'native-greymon-test', null, true],
+        ['nativeShellmonTest', 'model.NativeShellmonRegressionTest', 'native-shellmon-test', null, true],
+        ['nativeTentomonTest', 'model.NativeTentomonRegressionTest', 'native-tentomon-test', null, true],
+        ['nativeStanceTest', 'model.NativeStanceRegressionTest', 'native-stance-test', null, true],
+        ['nativeGlowPartsTest', 'model.NativeGlowPartsRegressionTest', 'native-glow-parts-test', null, true],
+        ['nativeLayeredBreathTest', 'model.NativeLayeredBreathRegressionTest', 'native-layered-breath-test', null, true],
+        ['nativeLeomonTest', 'model.NativeLeomonRegressionTest', 'native-leomon-test', null, true],
+        ['nativeSeadramonTest', 'model.NativeSeadramonRegressionTest', 'native-seadramon-test', null, true],
+        ['nativeSeadramonWrapTest', 'model.NativeSeadramonWrapRegressionTest', 'native-seadramon-wrap-test', null, true],
+        ['nativeAgumonTest', 'model.NativeAgumonRegressionTest', 'native-agumon-test', null, true],
+        ['digiviceGripTest', 'render.DigiviceGripRegressionTest', 'digivice-grip-test', 'digiviceGripEvidence', true],
+        ['digiviceDropReview', 'render.DigiviceDropReview', 'digivice-drop-review', 'digiviceDropEvidence', false],
+        ['digiviceLocatorTest', 'digivice.DigiviceLocatorRegressionTest', 'digivice-locator-test', null, true],
+        ['recallReview', 'render.RecallReview', 'recall-review', 'recallEvidence', true],
+].each { row ->
+    def (String taskName, String testClass, String dirName, String evidence, boolean inCheck) = row
+    def test = tasks.register(taskName, JavaExec) {
+        dependsOn tasks.named('nativeTestClasses')
+        classpath = sourceSets.nativeTest.runtimeClasspath
+        mainClass = "com.digicube.fabric.client.${testClass}"
+        if (evidence != null && project.hasProperty(evidence)) args project.property(evidence)
+        workingDir = layout.buildDirectory.dir(dirName).get().asFile
+        doFirst { workingDir.mkdirs() }
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version) }
+    }
+    if (inCheck) tasks.named('check') { dependsOn test }
 }
 
 // --- Plumbing: marks this module's classpath as the 'neoforge' variant ------
