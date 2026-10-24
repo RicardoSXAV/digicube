@@ -118,4 +118,6 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 `DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
-(real-time clocks, block-light flicker).
+(real-time clocks, block-light flicker). Every client scenario (dump and scenes) runs with its window hidden:
+`MixinMinecraft` skips the game's `glfwShowWindow` in a development run with `DIGICUBE_CLIENT_SCENARIO` set, so a run
+never takes the focus or the mouse, and frames still render off screen.
