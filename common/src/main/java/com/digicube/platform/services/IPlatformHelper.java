@@ -49,6 +49,12 @@ public interface IPlatformHelper {
     void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
 
     /**
+     * Whether that player's client registered the channel of {@code type}. Common code asks before it builds a
+     * payload, so a player without the channel costs nothing; {@link #sendToPlayer} checks the same on its own.
+     */
+    boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type);
+
+    /**
      * The directory the game runs in ({@code .minecraft}, or {@code fabric/runs/client} in a
      * dev run). The developer panel walks up from it to find the repository.
      */
