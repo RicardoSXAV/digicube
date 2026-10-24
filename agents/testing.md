@@ -120,8 +120,13 @@ class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) a
 server work (`SceneContext.onServer`), step the frozen level (`step`), wait on the client (`until`), move the pointer,
 hold the game clock for its frame (`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
 pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
-clicks), so loader hooks on the keyboard and mouse run. Two runs of one build give the same hashes; a group pins or
-records the noise it meets (block-light flicker). Group `mode` is in [game-modes.md](game-modes.md#checks).
+clicks), so loader hooks on the keyboard and mouse run. Two runs of one build on the same graphics device and driver
+give the same hashes; a group pins or records the noise it meets (block-light flicker). The runner logs `scenes graphics`
+with the backend, vendor, device and driver before staging: compare these fingerprints before attributing changed
+pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed build on the same
+fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
+[game-modes.md](game-modes.md#checks).
+
 Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
 `MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
