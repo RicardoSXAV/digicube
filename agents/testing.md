@@ -14,7 +14,13 @@ the runner stages fights; add setup steps and verdict rules for spawns, levellin
 timers or anything else server-side as bugs arrive, the same way regression tests
 accumulate. Player-driven features (taming, the Digivice, riding) are staged with
 stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
-fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
+fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader). The `ridingStandInPlayer` and
+`mortalStandInPlayer` factories retain the loader's specialized passenger and damage behavior for battle and death
+checks. `beforeItemUse` invokes the loader's actual item-use callbacks for the recall refusal check.
+
+`CombatScenario.tickItemScenarios` runs Digivice and recall checks at their earlier end-of-level-tick slot, before
+natural spawning. `CombatScenario.tick` dispatches the other scenarios after spawning. The two phases preserve
+item custody's original callback order; both `_reload` variants use the same item dispatcher.
 
 `sea_mount_checks` builds its pool, then waits for all 24 forced chunks to report loaded, ticking entities before
 spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement

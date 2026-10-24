@@ -47,8 +47,5 @@ public class DigiCubeFabric implements ModInitializer {
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.KabuterimonScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.SeadramonScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.WrapScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.BattleScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.AnalyzerScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.OrderScenario::tick);
     }
 }

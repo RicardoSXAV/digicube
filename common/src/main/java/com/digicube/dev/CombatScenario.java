@@ -36,6 +36,8 @@ import java.util.Locale;
  */
 public final class CombatScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
+    private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
     private static final int HALF = 14, TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
     private static final boolean BENCHMARK=Boolean.parseBoolean(System.getenv("DIGICUBE_BENCHMARK"));
@@ -63,13 +65,18 @@ public final class CombatScenario {
 
     private CombatScenario() {}
 
+    /** Item scenarios retain their earlier end-of-level-tick slot, before natural spawning and the other scenarios. */
+    public static void tickItemScenarios(ServerLevel level) {
+        if (NAME == null) return;
+        if (NAME.startsWith("digivice_checks")) DIGIVICE.tick(level);
+        else if (NAME.startsWith("recall_checks")) RECALL.tick(level);
+    }
+
     /** Per-dimension server tick hook; inert unless the environment variable names a scenario. */
     public static void tick(ServerLevel level) {
         if (NAME == null || done || level.dimension() != Level.OVERWORLD || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         if (NAME.equals("rider_checks")) return; // staged by the Fabric module, which has a fake player to ride with
         if (NAME.equals("sea_mount_checks")) return; // so is the sea mounts' ride through a pool
-        if (NAME.equals("battle_checks")) return; // Battle Testing, also staged by the Fabric module with its fake player
-        if (NAME.equals("analyzer_checks")) return; // the Analyzer record, staged by the Fabric module with its fake player
         if (NAME.equals("garurumon_checks")) return; // Garurumon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("monochromon_checks")) return; // Monochromon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("greymon_checks")) return; // Greymon ridden and wild, staged by the Fabric module with its fake rider
@@ -78,7 +85,6 @@ public final class CombatScenario {
         if (NAME.equals("kabuterimon_checks")) return; // Kabuterimon flown and fighting on the wing, staged by the Fabric module with its fake rider
         if (NAME.equals("seadramon_checks")) return; // Seadramon wild and ridden, staged by the Fabric module
         if (NAME.equals("wrap_checks")) return; // a serpent's wrap, wild and ridden, staged by the Fabric module
-        if (NAME.equals("order_checks")) return; // universal control: AUTO and attack orders, staged by the Fabric module
         if (NAME.startsWith("digivice_checks")) return;
         if (NAME.startsWith("recall_checks")) return;
         if (NAME.equals("centalmon_checks")) { KineticScenario.tick(level); return; }
@@ -92,6 +98,9 @@ public final class CombatScenario {
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
+        if (NAME.equals("battle_checks")) { BattleScenario.tick(level); return; }
+        if (NAME.equals("analyzer_checks")) { AnalyzerScenario.tick(level); return; }
+        if (NAME.equals("order_checks")) { OrderScenario.tick(level); return; }
         if (NAME.startsWith("agility_checks")) { AgilityScenario.tick(level, NAME.startsWith("agility_checks:") ? NAME.substring(15) : ""); return; }
         if (NAME.startsWith("locomotion_checks")) { LocomotionScenario.tick(level, NAME.startsWith("locomotion_checks:") ? NAME.substring(18) : ""); return; }
         if (NAME.startsWith("gait_checks")) { GaitScenario.tick(level, NAME.startsWith("gait_checks:") ? NAME.substring(12) : ""); return; }

@@ -1,21 +1,16 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
-import com.digicube.dev.BattleRoster;
-import com.digicube.dev.BattleTest;
-import com.digicube.dev.DevActions;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -85,7 +80,7 @@ public final class BattleScenario {
             level.setBlock(new BlockPos(x, 299, z), Blocks.STONE.defaultBlockState(), 3);
             for (int y = 300; y < 312; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
         }
-        player = new RidingPlayer(level);
+        player = Services.PLATFORM.ridingStandInPlayer(level, new GameProfile(UUID.randomUUID(), "BattleTester"));
         player.snapTo(0.5, 300, -12.5, 0, 0);
         player.setYHeadRot(0);
 
@@ -120,47 +115,7 @@ public final class BattleScenario {
         check(golemon.rider() == player && golemon.getTarget() == null, "the ridden Golemon is left to its rider");
     }
 
-    /**
-     * Fabric's fake player refuses every ride, so this one seats itself the way {@code rider_checks} does, but only
-     * where the mount's own passenger rule ({@code canAddPassenger}) lets it: the rule under test decides.
-     */
-    private static final class RidingPlayer extends FakePlayer {
-        RidingPlayer(ServerLevel level) { super(level, new GameProfile(UUID.randomUUID(), "BattleTester")); }
 
-        @Override
-        public boolean startRiding(Entity vehicle, boolean force, boolean sendEvent) {
-            try {
-                var rule = Entity.class.getDeclaredMethod("canAddPassenger", Entity.class);
-                rule.setAccessible(true);
-                if (!force && !(boolean) rule.invoke(vehicle, this)) return false;
-                var seat = Entity.class.getDeclaredField("vehicle");
-                var riders = Entity.class.getDeclaredField("passengers");
-                seat.setAccessible(true);
-                riders.setAccessible(true);
-                seat.set(this, vehicle);
-                riders.set(vehicle, com.google.common.collect.ImmutableList.of(this));
-                return true;
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("cannot seat the fake rider", e);
-            }
-        }
-
-        @Override
-        public void stopRiding() {
-            Entity vehicle = getVehicle();
-            if (vehicle == null) return;
-            try {
-                var seat = Entity.class.getDeclaredField("vehicle");
-                var riders = Entity.class.getDeclaredField("passengers");
-                seat.setAccessible(true);
-                riders.setAccessible(true);
-                seat.set(this, null);
-                riders.set(vehicle, com.google.common.collect.ImmutableList.of());
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("cannot unseat the fake rider", e);
-            }
-        }
-    }
 
     private static void check(boolean condition, String what) {
         (condition ? passed : failures).add(what);

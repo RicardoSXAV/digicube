@@ -5,6 +5,9 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,4 +85,16 @@ public interface IPlatformHelper {
 
     /** As {@link #standInPlayer(ServerLevel, GameProfile)}, with the loader's default profile. */
     ServerPlayer standInPlayer(ServerLevel level);
+
+    /** A new stand-in player whose riding and dismounting exercise the vehicle's passenger rule. */
+    ServerPlayer ridingStandInPlayer(ServerLevel level, GameProfile profile);
+
+    /** A new stand-in player that accepts damage, for real player-death and inventory lifecycle checks. */
+    ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile);
+
+    /**
+     * Runs the loader's registered item-use callbacks, before vanilla uses the held item. A non-PASS result stops
+     * vanilla use; scenarios call the same loader path as a real player's interaction, not a mod-only substitute.
+     */
+    InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
 }

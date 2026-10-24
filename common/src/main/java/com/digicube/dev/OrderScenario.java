@@ -1,7 +1,6 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
-import com.digicube.dev.CombatScenario;
 import com.digicube.digimon.DigimonAttack;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.ManualAttacks;
@@ -9,7 +8,6 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.party.AttackOrders;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCEntityTypes;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -243,7 +241,7 @@ public final class OrderScenario {
         hunter.setNoAi(true);
         prey = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("gabumon")), 20, at.add(0, 0, 14));
         prey.setNoAi(true);
-        tamer = FakePlayer.get(level);
+        tamer = Services.PLATFORM.standInPlayer(level);
         tamer.snapTo(at.x, at.y, at.z, 0, 0);
         // Looking down a little, at the dummy's middle: the ray passes through the partner standing in the way.
         Vec3 look = prey.getBoundingBox().getCenter().subtract(tamer.getEyePosition());
