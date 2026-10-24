@@ -9,9 +9,10 @@ Screens follow the DigiCube GUI language in `common/src/client/.../client/gui/`:
 knob, `DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
 only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the screen
 bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow; it takes the next of a run of negative entity
-ids, or the one `create(minecraft, species, id)` gives, which fixes its id-seeded mouth) through
-`GuiGraphicsExtractor.entity`. Widgets extend `AbstractButton` for focus and narration; screens do not pause; layouts
-are integer GUI units validated at 320 × 240.
+ids, or the one `create(minecraft, species, id)` gives, which fixes its id-seeded mouth; two previews given one id
+share their chain state until the older is collected, as the renderer keeps it by entity and entities are equal by id)
+through `GuiGraphicsExtractor.entity`. Widgets extend `AbstractButton` for focus and narration; screens do not pause;
+layouts are integer GUI units validated at 320 × 240.
 
 ## The Digivice screen
 
