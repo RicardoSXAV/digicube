@@ -20,6 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** No loader event exposes the vanilla immobility gate which also suspends mob AI. */
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntity implements CombatMarkState {
+    /** Server-side only: this tick's two readouts, read at once; the store gets them when the body's data is sent. */
+    @Unique
+    private int digicube$marksNow, digicube$marks2Now;
     /** Server-side only; not saved, a charge never outlives a few seconds. */
     @Unique
     private int digicube$coldCharge, digicube$coldTouchTick;
@@ -44,7 +47,6 @@ public abstract class MixinLivingEntity implements CombatMarkState {
     @Unique
     private int digicube$frozenLength, digicube$freezeFlashUntil;
 
-    /** Both readouts go to the loader's {@link com.digicube.entity.CombatMarkStore}, which syncs them to tracking clients. */
     @Inject(method = "tickEffects", at = @At("TAIL"))
     private void digicube$syncMarks(CallbackInfo ci) {
         LivingEntity living = (LivingEntity) (Object) this;
@@ -87,17 +89,30 @@ public abstract class MixinLivingEntity implements CombatMarkState {
                 digicube$freezeGauge / FreezeMark.FULL,
                 ice == null ? 0 : ice.isInfiniteDuration() ? 1 : ice.getDuration() / (float) Math.max(1, digicube$frozenLength),
                 living.tickCount < digicube$freezeFlashUntil, resisting);
-        Services.PLATFORM.combatMarks().set(living, marks, marks2);
+        digicube$marksNow = marks;
+        digicube$marks2Now = marks2;
+    }
+
+    /**
+     * Vanilla's tracker calls this right before it sends the body's changed entity data (each tick, and to a client that
+     * starts tracking it): the readouts go to the loader's {@link com.digicube.entity.CombatMarkStore} then, so a client
+     * gets them in the same send as the on-fire flag and the health of that tick, which its renderers read with them.
+     */
+    @Inject(method = "updateDataBeforeSync", at = @At("TAIL"))
+    private void digicube$sendMarks(CallbackInfo ci) {
+        Services.PLATFORM.combatMarks().set((LivingEntity) (Object) this, digicube$marksNow, digicube$marks2Now);
     }
 
     @Override
     public int digicube$marks() {
-        return Services.PLATFORM.combatMarks().marks((LivingEntity) (Object) this);
+        LivingEntity living = (LivingEntity) (Object) this;
+        return living.level().isClientSide() ? Services.PLATFORM.combatMarks().marks(living) : digicube$marksNow;
     }
 
     @Override
     public int digicube$marks2() {
-        return Services.PLATFORM.combatMarks().marks2((LivingEntity) (Object) this);
+        LivingEntity living = (LivingEntity) (Object) this;
+        return living.level().isClientSide() ? Services.PLATFORM.combatMarks().marks2(living) : digicube$marks2Now;
     }
 
     @Override

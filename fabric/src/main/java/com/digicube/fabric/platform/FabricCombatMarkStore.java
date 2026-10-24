@@ -12,7 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
  * Fabric's {@link CombatMarkStore}: each readout is a data attachment of its own ({@code digicube:combat_marks},
  * {@code digicube:combat_marks2}). Fabric sends a changed value at once to the body itself, when it is a player, and to
  * every client tracking it, and the current values to a client that starts tracking it. With no persistence codec they
- * are never saved. A readout of 0 is kept as no attachment, so a body without marks sends nothing.
+ * are never saved. A readout of 0 is kept as no attachment, so a body without marks sends nothing. Fabric copies a
+ * body's attachments to the body a dimension change makes; clients there see the copy until the tracker's next send.
  */
 public final class FabricCombatMarkStore implements CombatMarkStore {
 
