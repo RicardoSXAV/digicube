@@ -19,6 +19,8 @@
     "MixinMinecraft",
     "MouseHandlerAccessor",
     "ParticleEngineAccessor",
+    "SpriteAnimationStateAccessor",
+    "TextureAtlasAccessor",
     "UtilAccessor"
   ],
   "server": [],

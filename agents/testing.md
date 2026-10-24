@@ -137,6 +137,29 @@ pixels to code, since shader rounding can differ between GPUs. Repeat the refere
 fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
 [game-modes.md](game-modes.md#checks).
 
+Group `world` (`WorldScenes`), run right after `world_base`: every species as a wild Digimon of level 10 (no AI, UUID
+and network id fixed by its scene) straight ahead of the camera, as far off as its size needs, never ticked, the HUD
+and its wild nameplate shown (`world/<id>.png`); then a still pool three deep dug in front of the camera
+(`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
+invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
+on their first frame by `AnimatedSprites`, then shown one at a time). At frozen partial tick 1,
+`DigimonRenderer.resetSerpentPresentation` clears a serpent's cached trail, wave and easing history; normal extraction
+then starts at age 21, independent of the frames drawn during the water transition. Bodies of fire
+(`glow` in the model catalog) stand on an island, never ticked; last `world/restored.png` fills the pool in, matching
+`world_base/hud_shown`. An outside Digimon or changed Analyzer record fails
+the group: tamer partners run later, and shown bodies leave sight before being recorded. `DIGICUBE_SCENES_GC=true` collects the garbage before
+each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
+equality is its id, and no id of the group is reused in a run.
+
+Before the pool, `world/owned_<id>.png` shows each owned body with its crosshair outline. Load hooks enroll it and the normal
+snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` must confirm aim. Its temporary Analyzer already
+knows every fixture species, preventing discovery badges from leaking into later screens. Creative permits Champions. `SceneContext.camera` holds a fixed heading
+toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
+hotbar and hand; aim stays active. Culling margins keep snouts and tails inside.
+`world/owned_restored` restores the original party, Digivice, Analyzer and scan registries, survival, empty inventory
+and hand interpolation. Resetting the connection's snapshot baseline resends the empty party. Both restored images
+must match `world_base/hud_shown` pixel for pixel.
+
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
 (yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
