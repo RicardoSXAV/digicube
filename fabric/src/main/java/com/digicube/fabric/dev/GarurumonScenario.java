@@ -39,7 +39,8 @@ import java.util.function.Supplier;
  * pivot, and onto a path behind it (stepping round on the spot first, never walking sideways), at a walk and hurried;
  * its AI's pounce up close, a breath at prey off to its side (the body coming round steadily, the neck turning the rest
  * of the way), a breath from further out that freezes its prey and the pounce that shatters it, and a leap onto prey
- * standing on a ledge, pounced on from the air. The verdict line starts with {@code [garurumon] RESULT}.
+ * standing on a ledge, pounced on from the air. The verdict line starts with {@code [garurumon] RESULT} and the run
+ * ends with {@code [scenario] PASS|FAIL garurumon_checks}.
  */
 public final class GarurumonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -683,6 +684,7 @@ public final class GarurumonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[garurumon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} garurumon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
