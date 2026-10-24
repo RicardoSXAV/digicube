@@ -153,7 +153,8 @@ toward the body's centre; a 192x180 GUI crop keeps its body and shadow while exc
 hotbar and hand, which remain active for normal aim. Model culling margins keep long snouts and tails inside the crop.
 Temporary party, Digivice, Analyzer and scan registries preserve the
 originals. `world/owned_restored` restores them, survival and the empty inventory before the pool and later tamer;
-the connection's snapshot baseline is reset so the empty party is sent again. Both restored world images are checked
+the connection's snapshot baseline is reset so the empty party is sent again, and the hand's original view
+interpolation is restored after aiming. Both restored world images are checked
 pixel for pixel against `world_base/hud_shown` and fail on any difference.
 
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`

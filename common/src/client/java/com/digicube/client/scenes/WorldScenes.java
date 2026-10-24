@@ -185,6 +185,8 @@ final class WorldScenes {
         private ScanSavedData scan;
         private DigiviceSavedData devices;
         private GameType gameType;
+        /** Client thread: the hand's settled view interpolation before any owned scene changes the camera heading. */
+        private float[] handPose;
 
         /** A body on land, never ticked. */
         void land(SceneContext context, Body body) {
@@ -202,6 +204,10 @@ final class WorldScenes {
         /** An owned body reached through the real load/roster hooks and aimed at through the ordinary client ray. */
         void owned(SceneContext context, Body body) {
             showHud(context.minecraft());
+            if (handPose == null) {
+                var clientPlayer = context.minecraft().player;
+                handPose = new float[]{clientPlayer.xBob, clientPlayer.xBobO, clientPlayer.yBob, clientPlayer.yBobO};
+            }
             // The live HUD is needed for partner aim. Keep its animated strip and hotbar outside this body view.
             context.crop(118, 0, 192, 180);
             context.onServer(server -> {
@@ -276,8 +282,15 @@ final class WorldScenes {
                 parties.forgetSession(player.getUUID());
             });
             context.until(present(Map.of()));
-            context.until(minecraft -> minecraft.player.getInventory().isEmpty()
-                    && minecraft.player.isCreative() == (gameType == GameType.CREATIVE));
+            context.until(minecraft -> {
+                var player = minecraft.player;
+                if (!player.getInventory().isEmpty() || player.isCreative() != (gameType == GameType.CREATIVE)) return false;
+                player.xBob = handPose[0];
+                player.xBobO = handPose[1];
+                player.yBob = handPose[2];
+                player.yBobO = handPose[3];
+                return true;
+            });
         }
 
         /** The bare pool, dug with every swimmer in it spawned hidden. */
