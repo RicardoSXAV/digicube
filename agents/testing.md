@@ -119,3 +119,13 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
 (real-time clocks, block-light flicker).
+
+## Client marks
+
+**Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
+makes the scenes world (`SceneWorld`, not frozen), sets bodies alight as a Digimon's fire does (`DigimonEntity.scorch`)
+and reads every frame on the client at the start of `Minecraft.renderFrame`: a cow whose fire runs out, one doused by
+water, one put out as a dousing shot does, the tamer itself (its view's fire), and a cow Inked and Exposed whose
+emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
+Burn with no fire. Each case logs `[client-marks] PASS|FAIL <case>` with its frame counts; the run quits with
+`[client-scenario] PASS|FAIL marks cases=5 failed=<n>`.

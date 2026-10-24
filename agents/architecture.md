@@ -122,9 +122,15 @@ each event runs its handlers in the same order: `tick(Minecraft)` at the end of 
 State DigiCube keeps on an entity class it does not own (a mixin on `LivingEntity`, say) lives in the loader's data
 attachments behind a platform seam, never in `SynchedEntityData` defined from a mixin: NeoForge refuses synced data
 added to a foreign class. The combat marks are the example (`CombatMarkStore`, `IPlatformHelper.combatMarks()`,
-[combat.md](combat.md#combat-marks)). Fabric's `FabricCombatMarkStore` syncs each attachment to the body itself and
-to every client tracking it as soon as it changes, sends it whole when tracking starts, and, with no persistence
-codec, never saves it.
+[combat.md](combat.md#combat-marks)). The server keeps its own copy and reads it at once; `MixinLivingEntity` puts it
+in the attachment from `LivingEntity.updateDataBeforeSync`, which vanilla's tracker calls right before it sends the
+body's entity data (each tick, and to a client that starts tracking it), so a client gets the marks in the same send
+as that tick's on-fire flag and health, which its renderers read with them. An attachment synced as soon as it is set
+would arrive a tick early, and a Burn would end a frame before its fire. Fabric's `FabricCombatMarkStore` syncs a
+changed attachment to the body itself and to every client tracking it, sends it whole when tracking starts, and, with
+no persistence codec, never saves it. Fabric also copies a body's attachments to the body a dimension change makes
+(and a player's to its respawned body): clients there see the old marks until the tracker's next send, a tick at
+most; the server reads its own copy, which starts empty. NeoForge's `syncData` belongs at the same seam.
 
 ## Assets vs data
 
