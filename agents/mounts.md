@@ -7,6 +7,10 @@ mounts, charges and drawn shots, and flying mounts (flight itself: [flight.md](f
 
 ## Rider attacks
 
+`rider_checks` waits for its four forced arena chunks to report loaded, ticking entities before it starts the
+sprint or the first case. Setup has its own 30-second bound; every attack input, case timeout and assertion stays
+the same on a fresh world and a repeat. `DIGICUBE_RIDER_TRACE=true` logs fixture readiness and entity/case ticks.
+
 Mounted combat is opt-in per species: `body.mount.rider_attacks` lists the attacks in slot order with `aim`
 (`sweep`/`line`/`shot`/`stream`/`grab`/`charge`/`whip`/`pounce`/`rush`: [monochromon](species/monochromon.md)/`spin`: [shellmon](species/shellmon.md)), `input` (`tap`/`hold`), soft-target `cone`/`reach`
 and `move`/`air` (`RiderAttack`; Golemon, Garurumon, Greymon, Ikkakumon, Digmon, Seadramon, Centarumon, Mojyamon,

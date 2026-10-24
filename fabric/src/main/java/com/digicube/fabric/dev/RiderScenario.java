@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,12 +25,15 @@ import java.util.List;
  * here, so this proves the server side only: a rider's cast starts without a target, aims by the soft target or the
  * view, and lands damage (a pounce, which the rider's client flies, is flown by the server here as that client would). Last, a mount walks down a hillside of one-block steps: it must keep its feet on every step
  * (no tick in the air), as it does going up. A stacked attack (Gold Rush) is also pressed again each time its cast ends:
- * every stack must go at once, and the press after the last must be refused. The verdict line starts with {@code [rider] RESULT}.
+ * every stack must go at once, and the press after the last must be refused. The verdict line starts with {@code [rider] RESULT}
+ * and the run ends with {@code [scenario] PASS|FAIL rider_checks}.
  */
 public final class RiderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
     private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_RIDER_TRACE"));
     private static final int TIMEOUT = 20 * 8, STREAM_HOLD = 45;
+    private static final int FIXTURE_TIMEOUT = 20 * 30;
+    private static int setupTicks;
 
     /**
      * {@code deep}: staged in the pool, the prey swimming {@link #DEEP} blocks under the mount's level; a hold glides down to it.
@@ -128,6 +132,8 @@ public final class RiderScenario {
                     }
                 }
                 for (int cx = -1; cx <= 0; cx++) for (int cz = -1; cz <= 0; cz++) level.setChunkForced(cx, cz, true);
+            } else if (index < 0) {
+                if (!fixtureReady(level)) return;
                 level.getServer().tickRateManager().requestGameToSprint(cases.size() * (TIMEOUT + 60) * NEAR.length);
                 next(level);
             } else if (walker != null) { if (observeDescent(level)) finish(level); }
@@ -137,6 +143,27 @@ public final class RiderScenario {
             failures.add("aborted: " + e);
             finish(level);
         }
+    }
+
+    /** Forced terrain can be present before its entities load and start ticking. Keep the case clock stopped until then. */
+    private static boolean fixtureReady(ServerLevel level) {
+        setupTicks++;
+        int ready = 0;
+        for (int cx = -1; cx <= 0; cx++) for (int cz = -1; cz <= 0; cz++) {
+            if (level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) ready++;
+        }
+        if (ready == 4) {
+            Constants.LOG.info("[rider-ready] all four arena chunks loaded and entity-ticking after {} setup ticks", setupTicks);
+            return true;
+        }
+        if (TRACE && setupTicks % 20 == 1) Constants.LOG.info("[rider-ready] waiting at setup tick {}: {}/4 arena chunks ready", setupTicks, ready);
+        if (setupTicks >= FIXTURE_TIMEOUT) {
+            done = true;
+            Constants.LOG.error("[rider] FAIL fixture: only {}/4 arena chunks loaded and entity-ticking after {} setup ticks", ready, setupTicks);
+            Constants.LOG.info("[scenario] FAIL rider_checks passed=0 failed=1 total={}", cases.size() + 1);
+            level.getServer().halt(false);
+        }
+        return false;
     }
 
     private static double gap(Case test, DigimonAttack attack, RiderAttack spec) {
@@ -298,8 +325,8 @@ public final class RiderScenario {
             Constants.LOG.info("[rider-ready] case={} attempt={} tick={} mount_ticks={} dummy_ticks={} mount_ticking={} dummy_ticking={} mount_loaded={} dummy_loaded={} attack_tick={}",
                     index, attempt, caseTick, mount.tickCount, dummy.tickCount,
                     level.isPositionEntityTicking(mount.blockPosition()), level.isPositionEntityTicking(dummy.blockPosition()),
-                    level.areEntitiesActuallyLoadedAndTicking(net.minecraft.world.level.ChunkPos.containing(mount.blockPosition())),
-                    level.areEntitiesActuallyLoadedAndTicking(net.minecraft.world.level.ChunkPos.containing(dummy.blockPosition())),
+                    level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(mount.blockPosition())),
+                    level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(dummy.blockPosition())),
                     mount.currentAttackTick());
         }
         caseTick++;
