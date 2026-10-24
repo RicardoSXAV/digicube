@@ -50,6 +50,10 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 - The server EULA under `fabric/runs/server/eula.txt` is accepted; it is a run
   directory and stays git-ignored.
 
+`rider_checks` waits for its four forced arena chunks to report loaded, ticking entities before it starts the
+sprint or the first case. Setup has its own 30-second bound; every attack input, case timeout and assertion stays
+the same on a fresh world and a repeat. `DIGICUBE_RIDER_TRACE=true` logs fixture readiness and entity/case ticks.
+
 ## Balance runs
 
 **Balance runs** (`common/.../dev/BalanceScenario`) answer a different question: not "does the move work" but
