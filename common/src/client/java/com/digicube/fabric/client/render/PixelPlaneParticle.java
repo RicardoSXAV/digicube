@@ -1,7 +1,7 @@
 package com.digicube.fabric.client.render;
 
+import com.digicube.fabric.client.ClientRegistrations;
 import com.digicube.registry.DCParticles;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
@@ -12,6 +12,8 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.List;
 
 /**
  * A flat square of colour that glows and tumbles through the air: the Hunting Cannon's particles
@@ -129,15 +131,16 @@ public final class PixelPlaneParticle extends SingleQuadParticle {
     @Override protected int getLightCoords(float partial) { return LightCoordsUtil.FULL_BRIGHT; }
     @Override protected Layer getLayer() { return Layer.TRANSLUCENT; }
 
-    /** Client entry point: the providers for the three kinds. */
-    public static void register() {
-        provide(DCParticles.CANNON_SHARD, Kind.SHARD);
-        provide(DCParticles.CANNON_FLASH, Kind.FLASH);
-        provide(DCParticles.CANNON_SPARK, Kind.SPARK);
+    /** The providers for the three kinds, in the order a loader registers them. */
+    public static List<ClientRegistrations.Provider<SimpleParticleType>> providers() {
+        return List.of(
+                provide(DCParticles.CANNON_SHARD, Kind.SHARD),
+                provide(DCParticles.CANNON_FLASH, Kind.FLASH),
+                provide(DCParticles.CANNON_SPARK, Kind.SPARK));
     }
 
-    private static void provide(SimpleParticleType type, Kind kind) {
-        ParticleProviderRegistry.getInstance().register(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
+    private static ClientRegistrations.Provider<SimpleParticleType> provide(SimpleParticleType type, Kind kind) {
+        return new ClientRegistrations.Provider<>(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
                 new PixelPlaneParticle(level, x, y, z, xd, yd, zd, sprites.first(), kind));
     }
 }
