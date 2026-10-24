@@ -28,6 +28,12 @@ public class MixinMinecraft {
         Constants.LOG.info("DigiCube mixins are applying.");
     }
 
+    /** This vanilla phase precedes a screen's first tick regardless of loader end-of-tick hook order. */
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;tick()V"))
+    private void digicube$beforeScreenTick(CallbackInfo info) {
+        ClientScenes.beforeScreenTick();
+    }
+
     @Inject(at = @At("TAIL"), method = "tick")
     private void digicube$onClientTick(CallbackInfo info) {
         ClientDumpScenario.tick((Minecraft) (Object) this);

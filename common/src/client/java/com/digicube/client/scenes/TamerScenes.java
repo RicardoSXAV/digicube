@@ -9,9 +9,6 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -40,8 +37,8 @@ final class TamerScenes {
     /** The first tile of the Partner Link's strip, in GUI units of the held frame: the panel is centred. */
     private static final int FIRST_TILE_X = 178;
     private static final int FIRST_TILE_Y = 174;
-    /** Screen ticks from the pick to the capture: faded in, the choice locked and its model turned to face. */
-    private static final int STARTER_TICKS = 20;
+    /** Screen age at the capture: input precedes its first tick; faded in, the choice locked and model facing. */
+    private static final int STARTER_TICKS = 19;
     /** Screen ticks from the Digivice opening to the capture: its display half lit (the boot takes ten). */
     private static final int BOOT_TICKS = 4;
     /** Screen ticks from the Digivice opening to the capture: booted, the first entry's profile decoded. */
@@ -60,12 +57,12 @@ final class TamerScenes {
     private static void starter(SceneContext context) {
         Minecraft minecraft = context.minecraft();
         quiet(minecraft);
-        // Not SceneContext.onServer: its wait can end a tick after the starter flow opens the screen, and the pick must
-        // land on the tick the Partner Link is first seen so that the capture comes at one screen tick on every run.
+        // The offer and its screen arrive asynchronously. Pick before Gui.tick advances the new screen, independently
+        // of the order in which the loader opens it and the runner reaches its end-of-tick hook.
         AtomicReference<StarterFlow.Eligibility> offered = new AtomicReference<>();
         MinecraftServer server = minecraft.getSingleplayerServer();
         server.execute(() -> offered.set(StarterFlow.offer(server, StagedTamer.tamer(server), false)));
-        context.until(client -> {
+        context.beforeScreenTick(client -> {
             StarterFlow.Eligibility eligibility = offered.get();
             if (eligibility != null && !eligibility.eligible()) {
                 throw new IllegalStateException("the Partner Link was not offered: " + eligibility);
@@ -73,7 +70,7 @@ final class TamerScenes {
             Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
             trace(client, "before pick");
-            click(screen, FIRST_TILE_X, FIRST_TILE_Y);
+            SceneInput.click(client, FIRST_TILE_X, FIRST_TILE_Y);
             trace(client, "after pick");
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
                 throw new IllegalStateException("the click on the first tile picked no starter");
@@ -141,14 +138,8 @@ final class TamerScenes {
     private static void escape(Minecraft minecraft, String title) {
         Screen screen = minecraft.gui.screen();
         if (!titled(screen, title)) throw new IllegalStateException("expected " + title + " open, found " + name(screen));
-        screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+        SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
         if (minecraft.gui.screen() == screen) throw new IllegalStateException(title + " stayed open after Esc");
-    }
-
-    private static void click(Screen screen, int x, int y) {
-        MouseButtonEvent event = new MouseButtonEvent(x + 0.5, y + 0.5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
-        screen.mouseClicked(event, false);
-        screen.mouseReleased(event);
     }
 
     static void trace(Minecraft minecraft, String phase) {

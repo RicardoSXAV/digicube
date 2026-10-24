@@ -59,6 +59,7 @@ public final class ClientScenes {
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<String> lines = new ArrayList<>();
     private Step step;
+    private SceneContext currentContext;
     private int ticks;
     private boolean over;
 
@@ -96,6 +97,11 @@ public final class ClientScenes {
         run.advance(minecraft);
     }
 
+    /** Gives a scene input before vanilla ticks a newly opened screen; inert outside an active scenes run. */
+    public static void beforeScreenTick() {
+        if (run != null && !run.over && run.currentContext != null) run.currentContext.prepareScreenTick();
+    }
+
     /** Runs the current step, and the next ones while each finishes at once; one call per client tick. */
     private void advance(Minecraft minecraft) {
         if (over) return;
@@ -131,6 +137,7 @@ public final class ClientScenes {
             if (context[0] == null) {
                 context[0] = new SceneContext(minecraft);
                 scene.stage().stage(context[0]);
+                currentContext = context[0];
             }
             return context[0].settled();
         });
@@ -150,6 +157,7 @@ public final class ClientScenes {
                 write(minecraft, scene, frame, context[0]);
             }
             context[0].captured();
+            currentContext = null;
             return true;
         });
     }
