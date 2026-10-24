@@ -1,5 +1,6 @@
 package com.digicube.client.scenes;
 
+import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerRecord;
 import com.digicube.analyzer.AnalyzerSavedData;
 import com.digicube.digimon.DigimonSpecies;
@@ -64,6 +65,8 @@ final class WorldScenes {
     private static final int SWIM_TICKS = 20;
     /** Ticks the client must stay with the blocks changed, every section drawn and no light left to spread. */
     private static final int DRAWN_TICKS = 10;
+    /** A wait that lasts this many ticks says in the log what it still waits for. */
+    private static final int REPORT_TICKS = 100;
 
     /** How much taller than its box a body may be drawn, and the nameplate's room above it, in blocks. */
     private static final double MODEL_MARGIN = 1.1;
@@ -332,7 +335,7 @@ final class WorldScenes {
      * others. A Digimon that is not the group's fails the scene: another group left it in the world.
      */
     private static Predicate<Minecraft> present(Map<Integer, Boolean> shown) {
-        return minecraft -> {
+        return waiting("bodies", minecraft -> {
             int found = 0;
             for (Entity entity : minecraft.level.entitiesForRendering()) {
                 if (!(entity instanceof DigimonEntity digimon)) continue;
@@ -341,11 +344,12 @@ final class WorldScenes {
                             + digimon.getSpeciesId() + " " + digimon.getUUID());
                 }
                 Boolean visible = shown.get(digimon.getId());
-                if (visible == null || digimon.isInvisible() == visible) return false;
+                if (visible == null) return "body " + digimon.getId() + " still there";
+                if (digimon.isInvisible() == visible) return "body " + digimon.getId() + " not yet " + (visible ? "shown" : "hidden");
                 found++;
             }
-            return found == shown.size();
-        };
+            return found == shown.size() ? null : found + " of " + shown.size() + " bodies arrived";
+        });
     }
 
     /**
@@ -354,11 +358,24 @@ final class WorldScenes {
      */
     private static Predicate<Minecraft> drawn(Supplier<BlockPos> probe, Block block) {
         int[] still = {0};
+        return waiting("blocks", minecraft -> {
+            String why = !minecraft.level.getBlockState(probe.get()).is(block) ? "no " + block + " at " + probe.get()
+                    : !minecraft.levelRenderer.hasRenderedAllSections() ? "sections left to draw"
+                    : minecraft.level.getLightEngine().hasLightWork() ? "light left to spread" : null;
+            still[0] = why == null ? still[0] + 1 : 0;
+            return still[0] >= DRAWN_TICKS ? null : why == null ? "drawn " + still[0] + " ticks" : why;
+        });
+    }
+
+    /** A wait that answers why it is not over (null once it is), logged every {@link #REPORT_TICKS} ticks it lasts. */
+    private static Predicate<Minecraft> waiting(String what, java.util.function.Function<Minecraft, String> why) {
+        int[] asked = {0};
         return minecraft -> {
-            boolean done = minecraft.level.getBlockState(probe.get()).is(block)
-                    && minecraft.levelRenderer.hasRenderedAllSections() && !minecraft.level.getLightEngine().hasLightWork();
-            still[0] = done ? still[0] + 1 : 0;
-            return still[0] >= DRAWN_TICKS;
+            String reason = why.apply(minecraft);
+            if (reason != null && ++asked[0] % REPORT_TICKS == 0) {
+                Constants.LOG.info("[client-scenario] scenes world waiting for {} after {} ticks: {}", what, asked[0], reason);
+            }
+            return reason == null;
         };
     }
 }
