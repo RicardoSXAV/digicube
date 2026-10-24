@@ -118,7 +118,9 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 `DeltaTracker.ONE`, the pointer parked and the title panorama behind a screen with no world at one turn. A group is a
 class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to `SceneGroups`; a stage may queue
 server work (`SceneContext.onServer`), step the frozen level (`step`), wait on the client (`until`), move the pointer,
-hold the game clock for its frame (`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
+keep a GUI rectangle of the frame (`crop`: the image and its hash), fail on what it finds in the written image
+(`check`) or undo what it opened once captured (`afterCapture`). It may also hold the game clock for its frame
+(`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
 pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
 clicks), so loader hooks on the keyboard and mouse run. Two runs of one build on the same graphics device and driver
 give the same hashes; a group pins or records the noise it meets (block-light flicker). The runner logs `scenes graphics`
@@ -126,6 +128,15 @@ with the backend, vendor, device and driver before staging: compare these finger
 pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed build on the same
 fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
 [game-modes.md](game-modes.md#checks).
+
+Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
+(`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
+(yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
+at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400); a body reaching the crop's edge fails its scene.
+Each image is a fresh preview drawn at partial tick 0 on every frame, with an entity id of its own from its name
+(`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
+hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
+seeds its mouth.
 
 Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,

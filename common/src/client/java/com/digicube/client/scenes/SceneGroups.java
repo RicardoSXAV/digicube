@@ -15,6 +15,7 @@ final class SceneGroups {
         List<Scene> scenes = new ArrayList<>();
         scenes.addAll(WorldBaseScenes.scenes());
         scenes.addAll(ModeScenes.scenes());
+        scenes.addAll(SpeciesStillScenes.scenes());
         return scenes;
     }
 }

@@ -1,5 +1,6 @@
 package com.digicube.client.scenes;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 
@@ -9,12 +10,14 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
  * What a scene's stage may do beyond the client ({@link Scene.Stage}), and what the runner waits for before the scene
  * settles: work queued on the integrated server's thread, ticks stepped in the frozen level, and waits on the client
- * (a screen the server opens, an item arriving in the hand). The pointer the capture parks can be moved for one scene.
+ * (a screen the server opens, an item arriving in the hand). A capture may hold the clock, move the pointer, crop and
+ * check the image, and run cleanup once it is written.
  */
 public final class SceneContext {
 
@@ -31,6 +34,10 @@ public final class SceneContext {
     private boolean serverStepped;
     private int pointerX = SceneFrame.POINTER_X;
     private int pointerY = SceneFrame.POINTER_Y;
+    /** Framebuffer x, y, width and height of the part of the frame kept; null keeps all of it. */
+    private int[] crop;
+    private Runnable afterCapture = () -> {};
+    private Function<NativeImage, String> check = image -> null;
 
     SceneContext(Minecraft minecraft) {
         this.minecraft = minecraft;
@@ -96,12 +103,55 @@ public final class SceneContext {
         pointerY = guiY;
     }
 
+    /**
+     * Keeps only the GUI rectangle at ({@code guiX}, {@code guiY}), {@code guiWidth} by {@code guiHeight}, of this
+     * scene's frame: its framebuffer pixels are the image written and the pixels hashed.
+     */
+    public void crop(int guiX, int guiY, int guiWidth, int guiHeight) {
+        int scale = SceneFrame.GUI_SCALE;
+        if (guiX < 0 || guiY < 0 || guiWidth <= 0 || guiHeight <= 0
+                || (guiX + guiWidth) * scale > SceneFrame.WIDTH || (guiY + guiHeight) * scale > SceneFrame.HEIGHT) {
+            throw new IllegalArgumentException("crop " + guiX + "," + guiY + " " + guiWidth + "x" + guiHeight + " leaves the frame");
+        }
+        crop = new int[]{guiX * scale, guiY * scale, guiWidth * scale, guiHeight * scale};
+    }
+
+    /** Runs {@code work} on the client thread once this scene's image is written: closing what the stage opened, say. */
+    public void afterCapture(Runnable work) {
+        afterCapture = work;
+    }
+
+    /**
+     * Fails the scene once its image is written when {@code check} finds a problem in it (the image kept, cropped if the
+     * scene crops): the check returns what is wrong, or null.
+     */
+    public void check(Function<NativeImage, String> check) {
+        this.check = check;
+    }
+
+    /** What the scene's check finds wrong with {@code image}, or null. */
+    String problem(NativeImage image) {
+        return check.apply(image);
+    }
+
     int pointerX() {
         return pointerX;
     }
 
     int pointerY() {
         return pointerY;
+    }
+
+    /** The image this scene keeps of {@code frame}: the frame itself, or a new image of the crop that the caller closes. */
+    NativeImage kept(NativeImage frame) {
+        if (crop == null) return frame;
+        NativeImage image = new NativeImage(crop[2], crop[3], false);
+        frame.copyRect(image, crop[0], crop[1], 0, 0, crop[2], crop[3], false, false);
+        return image;
+    }
+
+    void captured() {
+        afterCapture.run();
     }
 
     /**
