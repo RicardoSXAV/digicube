@@ -118,8 +118,12 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 `DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`), move the pointer, keep a GUI rectangle of the frame (`crop`: the image and its hash), fail on what it finds
-in the written image (`check`) or undo what it opened once captured (`afterCapture`). Two runs of one build give the
-same hashes; a group pins or records the noise it meets (real-time clocks, block-light flicker).
+in the written image (`check`) or undo what it opened once captured (`afterCapture`). Two runs of one build on the same
+graphics device and driver give the same hashes; a group pins or records the noise it meets (real-time clocks,
+block-light flicker). The runner logs `scenes graphics`
+with the backend, vendor, device and driver before staging: compare these fingerprints before attributing changed
+pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed build on the same
+fingerprint; a hardware change does not establish an image tolerance.
 
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
