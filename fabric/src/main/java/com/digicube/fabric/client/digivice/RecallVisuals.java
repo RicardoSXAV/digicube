@@ -127,6 +127,7 @@ public final class RecallVisuals {
 
     public static void init() {
         EvolutionRenderType.RECALL_CHIP.pipeline();
+        DroppedDigiviceRenderer.recalledBy(RecallVisuals::replaces);
         ClientPlayNetworking.registerGlobalReceiver(DigiviceRecallPayload.TYPE, (packet, context) ->
                 context.client().execute(() -> begin(context.client(), packet)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ACTIVE::clear));

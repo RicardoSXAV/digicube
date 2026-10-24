@@ -61,7 +61,7 @@ public final class StarterScreen extends Screen {
     private static final int MAX_VISIBLE_TILES = 6;
     private static final int CROSS = 13;
 
-    private final StarterClient client;
+    private final StarterSession client;
     private final StarterOfferPayload offer;
     private final Map<Identifier, DigimonPreview> previews = new HashMap<>();
     private final List<Tile> tiles = new ArrayList<>();
@@ -92,7 +92,7 @@ public final class StarterScreen extends Screen {
     private float lockO;
     private int flashTicks;
 
-    StarterScreen(StarterClient client, StarterOfferPayload offer) {
+    StarterScreen(StarterSession client, StarterOfferPayload offer) {
         super(Component.translatable("gui.digicube.starter.title"));
         this.client = client;
         this.offer = offer;

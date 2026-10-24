@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /**
  * Exact chip pixels breaking into golden data, shared by the game and review stage. A used Digitama breaks the same way,
- * from its own sprite's texels ({@link DigitamaVisuals}).
+ * from its own sprite's texels, in the hand that used it.
  */
 public final class RecallMotion {
     public record Pixel(int x, int y, int rgb) {}
