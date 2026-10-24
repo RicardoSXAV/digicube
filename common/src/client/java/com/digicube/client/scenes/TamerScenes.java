@@ -1,5 +1,6 @@
 package com.digicube.client.scenes;
 
+import com.digicube.party.PartySavedData;
 import com.digicube.registry.DCItems;
 import com.digicube.starter.StarterFlow;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -13,9 +14,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 
 /**
  * Group {@code tamer}: the first screens a tamer meets, reached as a player reaches them, with the HUD hidden. The
@@ -84,8 +89,26 @@ final class TamerScenes {
         Minecraft minecraft = context.minecraft();
         quiet(minecraft);
         escape(minecraft, DIGIVICE);
+        context.until(putAway());
         context.until(TamerScenes::useDigivice);
         context.until(TamerScenes::digiviceOpen);
+    }
+
+    /**
+     * The server has handled the Digivice's close: used again before that, the late close would leave the open screen
+     * fed with closed snapshots (no record, no reserve).
+     */
+    private static Predicate<Minecraft> putAway() {
+        AtomicReference<CompletableFuture<Boolean>> asked = new AtomicReference<>();
+        return minecraft -> {
+            if (asked.get() == null) {
+                MinecraftServer server = minecraft.getSingleplayerServer();
+                asked.set(server.submit(() -> PartySavedData.get(server).session(StagedTamer.tamer(server).getUUID()).open));
+            }
+            if (!asked.get().isDone()) return false;
+            boolean open = asked.getAndSet(null).join();
+            return !open;
+        };
     }
 
     /** The HUD hidden and no toast showing: these scenes are the screens alone over the world. */
