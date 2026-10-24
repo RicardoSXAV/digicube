@@ -226,7 +226,11 @@ final class WorldScenes {
                     scan = ScanSavedData.get(server);
                     devices = DigiviceSavedData.get(server);
                     gameType = player.gameMode();
-                    storage.set(AnalyzerSavedData.TYPE, new AnalyzerSavedData());
+                    // Already-known fixture species must not leave discovery badges in the later screens.
+                    AnalyzerSavedData stagedAnalyzer = new AnalyzerSavedData();
+                    stagedAnalyzer.open(player.getUUID(), DigimonSpeciesRegistry.all().stream()
+                            .map(DigimonSpecies::id).toList());
+                    storage.set(AnalyzerSavedData.TYPE, stagedAnalyzer);
                     storage.set(ScanSavedData.TYPE, new ScanSavedData());
                     storage.set(DigiviceSavedData.TYPE, new DigiviceSavedData());
                     player.setGameMode(GameType.CREATIVE);

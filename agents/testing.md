@@ -151,11 +151,11 @@ the group: tamer partners run later, and shown bodies leave sight before being r
 each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
 equality is its id, and no id of the group is reused in a run.
 
-Before the pool, `world/owned_<id>.png` shows each owned body with the ordinary crosshair outline. The server's load
-hooks enroll it in a real party and the normal snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing`
-must confirm the aim before capture. Creative permits direct Champions. `SceneContext.camera` holds a fixed heading
+Before the pool, `world/owned_<id>.png` shows each owned body with its crosshair outline. Load hooks enroll it and the normal
+snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` must confirm aim. Its temporary Analyzer already
+knows every fixture species, preventing discovery badges from leaking into later screens. Creative permits Champions. `SceneContext.camera` holds a fixed heading
 toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
-hotbar and hand, which remain active for normal aim. Model culling margins keep long snouts and tails inside the crop.
+hotbar and hand; aim stays active. Culling margins keep snouts and tails inside.
 `world/owned_restored` restores the original party, Digivice, Analyzer and scan registries, survival, empty inventory
 and hand interpolation. Resetting the connection's snapshot baseline resends the empty party. Both restored images
 must match `world_base/hud_shown` pixel for pixel.
