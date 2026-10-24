@@ -122,3 +122,8 @@ hold the game clock for its frame (`holdClock`: `Util.getMillis` at `SceneFrame.
 pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
 clicks), so loader hooks on the keyboard and mouse run. Two runs of one build give the same hashes; a group pins or
 records the noise it meets (block-light flicker). Group `mode` is in [game-modes.md](game-modes.md#checks).
+Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
+development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
+`MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
+frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,
+while frames still render off screen and every sound still plays inside the engine.

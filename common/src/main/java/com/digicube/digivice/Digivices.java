@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -138,6 +139,51 @@ public final class Digivices {
         }
         if (usable(player,player.containerMenu.getCarried())) player.containerMenu.setCarried(ItemStack.EMPTY);
         player.drop(snapshot, true);
+    }
+    /** The loader's hook before any living entity dies (the death may still be cancelled): only a player has a device. */
+    public static void beforeLivingDeath(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player) beforeDeath(player);
+    }
+    /** The loader's hook after any living entity died. */
+    public static void afterLivingDeath(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player) afterDeath(player);
+    }
+
+    /**
+     * The end of every server tick: snapshots of deaths that never came are dropped, {@link DigiviceStorage} ticks, every
+     * player is reconciled, and the locator goes to each player whose client has its channel, at once when a device's
+     * record changed and otherwise every 10 ticks.
+     */
+    public static void tick(MinecraftServer server) {
+        DigiviceSavedData.get(server).clearDeaths();
+        DigiviceStorage.tick(server);
+        for (var player : server.getPlayerList().getPlayers()) reconcile(player);
+        boolean changed = DigiviceSavedData.get(server).takeLocatorChanges();
+        for (var player : server.getPlayerList().getPlayers()) {
+            if ((!changed && server.getTickCount() % 10 != 0) || !Services.PLATFORM.canSend(player, DigiviceLocatorPayload.TYPE)) continue;
+            Services.PLATFORM.sendToPlayer(player, locatorSnapshot(player));
+        }
+    }
+    /**
+     * The drops this player's locator shows in their dimension: their own device wherever it is, and others' within 512
+     * blocks, nearest first, at most {@link DigiviceLocatorPayload#MAX_MARKERS}.
+     */
+    public static DigiviceLocatorPayload locatorSnapshot(ServerPlayer player) {
+        var dimension = player.level().dimension().identifier();
+        var markers = DigiviceSavedData.get(player.level().getServer()).devices().stream()
+                .filter(d -> d.drop().isPresent() && d.drop().get().dimension().equals(dimension))
+                .filter(d -> d.owner().equals(player.getUUID()) || d.drop().get().position().distanceToSqr(player.position()) < 512 * 512)
+                // Reserve the first slot for the owner's direction marker, including beyond beam range.
+                .sorted(java.util.Comparator.<DigiviceSavedData.Device>comparingInt(d -> d.owner().equals(player.getUUID()) ? 0 : 1)
+                        .thenComparingDouble(d -> d.drop().get().position().distanceToSqr(player.position())))
+                .limit(DigiviceLocatorPayload.MAX_MARKERS)
+                .map(d -> { var drop = d.drop().orElseThrow(); return new DigiviceLocatorPayload.Marker(
+                        drop.entity(), drop.position(), drop.beaconAt(), d.owner().equals(player.getUUID())); }).toList();
+        return new DigiviceLocatorPayload(dimension, markers);
+    }
+    /** A player left: a Digivice they held on the creative cursor no longer counts as with them. */
+    public static void disconnect(MinecraftServer server, ServerPlayer player) {
+        DigiviceSavedData.get(server).creativeCursor(player.getUUID(), null);
     }
 
     /**

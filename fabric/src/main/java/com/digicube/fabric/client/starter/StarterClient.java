@@ -1,5 +1,6 @@
 package com.digicube.fabric.client.starter;
 
+import com.digicube.platform.ClientServices;
 import com.digicube.starter.StarterChoicePayload;
 import com.digicube.starter.StarterOfferPayload;
 import com.digicube.starter.StarterResultPayload;
@@ -38,6 +39,6 @@ public final class StarterClient extends StarterSession {
 
     @Override
     void send(StarterChoicePayload payload) {
-        if (ClientPlayNetworking.canSend(StarterChoicePayload.TYPE)) ClientPlayNetworking.send(payload);
+        if (ClientServices.PLATFORM.canSendToServer(StarterChoicePayload.TYPE)) ClientServices.PLATFORM.sendToServer(payload);
     }
 }

@@ -1,8 +1,8 @@
 package com.digicube.fabric.client.mode;
 
+import com.digicube.platform.ClientServices;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -46,7 +46,7 @@ public final class ModeSection {
             ScreenEvents.afterExtract(create).register((s, graphics, mouseX, mouseY, partial) -> {
                 ModePicker section = section(create);
                 if (section != null && section.info.open())
-                    ModeCards.draw(graphics, Screens.getFont(create), create.width, section.info.getY(), section.picked());
+                    ModeCards.draw(graphics, ClientServices.PLATFORM.font(create), create.width, section.info.getY(), section.picked());
             });
             ScreenKeyboardEvents.allowKeyPress(create).register((s, key) -> allowKey(create, key));
             tick(create);
@@ -55,14 +55,14 @@ public final class ModeSection {
 
     /** The section of the Game tab while it is on screen, found through its widgets; null on another tab. */
     static ModePicker section(CreateWorldScreen screen) {
-        for (AbstractWidget widget : Screens.getWidgets(screen)) if (widget instanceof ModeButton button) return button.section;
+        for (AbstractWidget widget : ClientServices.PLATFORM.widgets(screen)) if (widget instanceof ModeButton button) return button.section;
         return null;
     }
 
     /** Create New World waits for a mode, and says so; the flash counts down. */
     private static void tick(CreateWorldScreen screen) {
         boolean chosen = ModePicker.mode(screen.getUiState()).chosen();
-        for (AbstractWidget widget : Screens.getWidgets(screen)) {
+        for (AbstractWidget widget : ClientServices.PLATFORM.widgets(screen)) {
             if (widget instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents text
                     && text.getKey().equals(CREATE_KEY)) {
                 button.active = chosen;

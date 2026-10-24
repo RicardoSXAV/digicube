@@ -3,10 +3,10 @@ package com.digicube.fabric.client.render;
 import com.digicube.Constants;
 import com.digicube.digimon.IceCombo;
 import com.digicube.entity.CombatMarkState;
+import com.digicube.platform.ClientServices;
+import com.digicube.platform.services.RenderDataKey;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -25,8 +25,8 @@ import java.util.Map;
 public final class CombatMarkBadges {
     /** What one entity shows this frame; null when it shows nothing. */
     public record Marks(int packed, int packed2, float coldRemainingTicks) {}
-    public static final RenderStateDataKey<Marks> MARKS = RenderStateDataKey.create();
-    private static final RenderStateDataKey<List<Row>> ROWS = RenderStateDataKey.create();
+    public static final RenderDataKey<Marks> MARKS = ClientServices.PLATFORM.renderDataKey();
+    private static final RenderDataKey<List<Row>> ROWS = ClientServices.PLATFORM.renderDataKey();
     private static final Identifier FREEZE = Constants.id("textures/entity/status/mark_freeze.png");
     private static final Identifier FREEZE_SPENT = Constants.id("textures/entity/status/mark_freeze_spent.png");
     private static final Identifier FREEZE_OFF = Constants.id("textures/entity/status/mark_freeze_off.png");
@@ -80,7 +80,7 @@ public final class CombatMarkBadges {
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             var rows = new ArrayList<Row>();
             for (var state : context.levelState().entityRenderStates) {
-                Marks marks = ((FabricRenderState) state).getData(MARKS);
+                Marks marks = MARKS.get(state);
                 if (marks == null || state.isInvisible || state.distanceToCameraSq > 48 * 48) continue;
                 double height = state.boundingBoxHeight + .48;
                 if (state.nameTag != null && state.nameTagAttachment != null) {
@@ -90,10 +90,10 @@ public final class CombatMarkBadges {
                         state instanceof LivingEntityRenderState living && living.hasRedOverlay));
             }
             // Vanilla clears entityRenderStates before COLLECT_SUBMITS. Keep value snapshots on this frame.
-            ((FabricRenderState) context.levelState()).setData(ROWS, List.copyOf(rows));
+            ROWS.set(context.levelState(), List.copyOf(rows));
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            var rows = ((FabricRenderState) context.levelState()).getData(ROWS);
+            var rows = ROWS.get(context.levelState());
             if (rows == null) return;
             var camera = context.levelState().cameraRenderState;
             var pose = context.poseStack();
