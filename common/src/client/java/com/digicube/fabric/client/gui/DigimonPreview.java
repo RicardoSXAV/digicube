@@ -34,10 +34,21 @@ public final class DigimonPreview {
 
     /** @return the preview, or null when there is no level to create an entity in */
     public static DigimonPreview create(Minecraft minecraft, Identifier species) {
+        DigimonPreview preview = create(minecraft, species, nextPreviewId);
+        if (preview != null) nextPreviewId--;
+        return preview;
+    }
+
+    /**
+     * A preview whose entity has the id {@code id}, whatever previews came before it: what a body seeds from its id
+     * (a mouth's spells) is then the same for every preview given that id.
+     * @return the preview, or null when there is no level to create an entity in
+     */
+    public static DigimonPreview create(Minecraft minecraft, Identifier species, int id) {
         if (minecraft.level == null) return null;
         DigimonEntity entity = DCEntityTypes.DIGIMON.create(minecraft.level, EntitySpawnReason.LOAD);
         if (entity == null) return null;
-        entity.setId(nextPreviewId--);
+        entity.setId(id);
         entity.setSpecies(species);
         if (minecraft.player != null) entity.setPos(minecraft.player.position());
         entity.setNoGravity(true);
