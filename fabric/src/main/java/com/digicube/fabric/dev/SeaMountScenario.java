@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -83,9 +84,14 @@ public final class SeaMountScenario {
             if (mount == null) return;
             record(level);
             Step step = steps.get(stepIndex);
-            if (TRACE && stepTick % 5 == 0) Constants.LOG.info("[sea-trace] {} {} t{} at {} moving {} wall {} fluid {} yaw {} pitch {}", mount.getSpeciesId().getPath(),
+            if (TRACE && stepTick % 5 == 0) {
+                Constants.LOG.info("[sea-trace] {} {} t{} at {} moving {} wall {} fluid {} yaw {} pitch {}", mount.getSpeciesId().getPath(),
                     step.name(), stepTick, mount.position(), mount.getDeltaMovement(), mount.horizontalCollision,
                     String.format("%.2f", mount.getFluidHeight(FluidTags.WATER)), String.format("%.1f", mount.getYRot()), String.format("%.1f", mount.getXRot()));
+                Constants.LOG.info("[sea-ready] {} {} t{} entity_ticks={} ticking={} loaded={} pool_ready={}/24", mount.getSpeciesId().getPath(),
+                        step.name(), stepTick, mount.tickCount, level.isPositionEntityTicking(mount.blockPosition()),
+                        level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(mount.blockPosition())), readyChunks(level));
+            }
             if (++stepTick >= step.ticks()) {
                 String verdict = step.judge().get();
                 total++;
@@ -108,6 +114,14 @@ public final class SeaMountScenario {
     }
 
     // --- the pool ---------------------------------------------------------------------------------------------------
+
+    private static int readyChunks(ServerLevel level) {
+        int ready = 0;
+        for (int cx = -2; cx <= 1; cx++) for (int cz = -3; cz <= 2; cz++) {
+            if (level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) ready++;
+        }
+        return ready;
+    }
 
     private static void build(ServerLevel level) {
         var stone = Blocks.STONE.defaultBlockState();
