@@ -26,7 +26,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -332,21 +331,7 @@ final class WorldScenes {
             traceSerpent(context, swimmers, body.scene());
             Map<Integer, Boolean> shown = new HashMap<>();
             for (Body other : swimmers) shown.put(other.id(), other == body);
-            if (first) {
-                // The idle serpent wave integrates the frames it sees. Keep the water transition out of view so
-                // its first settled view sees one fixed age delta, independent of the frame rate during setup.
-                Minecraft minecraft = context.minecraft();
-                Entity camera = minecraft.getCameraEntity();
-                ArmorStand observer = new ArmorStand(minecraft.level, SceneWorld.X, SceneWorld.Y, SceneWorld.Z - 64);
-                observer.snapTo(SceneWorld.X, SceneWorld.Y, SceneWorld.Z - 64, 180, 0);
-                minecraft.setCameraEntity(observer);
-                context.step(SWIM_TICKS);
-                context.until(client -> {
-                    client.setCameraEntity(camera);
-                    return true;
-                });
-                context.until(drawn(() -> new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z), Blocks.WATER));
-            }
+            if (first) context.step(SWIM_TICKS);
             context.until(minecraft -> {
                 if (first) {
                     minecraft.particleEngine.clearParticles();
