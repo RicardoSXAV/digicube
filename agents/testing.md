@@ -129,3 +129,9 @@ Each image is a fresh preview drawn at partial tick 0 on every frame, with an en
 (`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
 hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
 seeds its mouth.
+
+Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
+development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
+`MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
+frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,
+while frames still render off screen and every sound still plays inside the engine.
