@@ -239,9 +239,9 @@ final class WorldScenes {
                 entity.setOwner(player);
                 NativeGroundModel.Definition model = NativeGroundModel.definitions().get(body.species());
                 double margin = model == null ? 0 : model.cullingMargin() * entity.getBody().modelScale();
-                // The culling extent includes long snouts and tails; stay inside the ordinary 24-block aim reach.
+                // Pad the culling extent for long snouts and tails; stay inside the ordinary 24-block aim reach.
                 int framed = Math.max(distance(entity, player, 0),
-                        (int) Math.ceil(Math.min(22, entity.getBbWidth() + 2 * margin)));
+                        (int) Math.ceil(Math.min(22, (entity.getBbWidth() + 2 * margin) * 1.2)));
                 place(entity, framed, 0, YAW);
                 add(server, entity);
                 var member = staged.roster().get(body.uuid());
