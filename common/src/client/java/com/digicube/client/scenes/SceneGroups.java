@@ -14,6 +14,8 @@ final class SceneGroups {
     static List<Scene> all() {
         List<Scene> scenes = new ArrayList<>();
         scenes.addAll(WorldBaseScenes.scenes());
+        scenes.addAll(ModeScenes.scenes());
+        scenes.addAll(SpeciesStillScenes.scenes());
         scenes.addAll(TamerScenes.scenes());
         return scenes;
     }
