@@ -93,8 +93,6 @@ final class SpeciesStillScenes {
     /** Opens the screen on a fresh preview at {@code tick}; after the group's last image it closes, leaving the bare world. */
     private static void stage(SceneContext context, Identifier species, int previewId, float yaw, int tick, boolean last) {
         Minecraft minecraft = context.minecraft();
-        minecraft.gui.setScreen(null);
-        System.gc();
         DigimonPreview preview = DigimonPreview.create(minecraft, species, previewId);
         if (preview == null) throw new IllegalStateException("no preview of " + species);
         for (int i = 0; i < tick; i++) preview.tick();
