@@ -15,6 +15,7 @@
     "MixinEvolutionPipelines",
     "MixinEvolutionRenderType",
     "MixinMinecraft",
+    "MouseHandlerAccessor",
     "ParticleEngineAccessor"
   ],
   "server": [],

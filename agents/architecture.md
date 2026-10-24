@@ -137,8 +137,9 @@ Rules:
 
 - **Never** reference `net.minecraft.client.*` from `common/src/main`, except inside a mixin
   that is listed under `"client"` in the mixin config, and in `com.digicube.client`, whose
-  classes only such a mixin reaches (`MixinMinecraft` runs the client dump,
-  `ClientDumpScenario`). That package stays in main because the mixin that reaches it does.
+  classes only client code reaches (the client dump, `ClientDumpScenario`). A client mixin
+  that calls shared client code sits in `common/src/client`, in the same mixin package and
+  config: `MixinMinecraft` runs the dump and the scenes runner (`ClientScenes`) from there.
 - The shared client code in `common/src/client` ships in the jar a dedicated server loads,
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
   another client class. Nothing on the server's path names one of its classes.

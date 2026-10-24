@@ -2,7 +2,8 @@
 
 Read this before verifying a change whose outcome shows up in world state, entity state or the log (step 2 of
 the definition of done in [AGENTS.md](../AGENTS.md)): the scenario runner and its names, balance runs, gait
-and locomotion checks, and the registry dumps. The index of every named check is in [checks.md](checks.md).
+and locomotion checks, the registry dumps and the client scenes. The index of every named check is in
+[checks.md](checks.md).
 
 ## Headless scenarios: the AI tests gameplay in the real game
 
@@ -104,3 +105,17 @@ on `:fabric:runClient` (`ClientDumpScenario`) writes `digicube_client_dump.json`
 `[client-scenario] PASS dump <sha256>`: key mappings, entity renderers, model layers (geometry hashed), particle
 providers, render pipelines, HUD placements (`HudPlacements`). `DumpJson` sorts keys and hashes long lists, so a
 build gives the same files every run. Diff two dumps; a hash that changed unmeant is a finding.
+
+## Client scenes
+
+**Client scenes** (`ClientScenes`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=scenes` on `:fabric:runClient`
+writes fixed images to `fabric/runs/client/digicube_scenes/<group>/<scene>.png`, logs `[client-scenario] scene
+<group>/<scene> <sha256 of the pixels>` for each, and quits with `[client-scenario] PASS scenes <count> <sha256 of those
+lines>` or `FAIL scenes <scene> <reason>`. Held fixed (`SceneFrame`, `SceneWorld`): an 854x480 framebuffer at GUI scale
+2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, vignette, section fade-in and glint
+motion off; en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot
+and facing, the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with
+`DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
+ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
+(`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
+(real-time clocks, block-light flicker).
