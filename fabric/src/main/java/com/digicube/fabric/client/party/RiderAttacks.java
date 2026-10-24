@@ -58,7 +58,7 @@ public final class RiderAttacks {
         // Framed tiles end where the hotbar ends, one unit above the experience bar; the glyphs stand together to
         // their left, in tile order. They follow the hand: free, the mouse buttons that cast; holding something, the wheel.
         int right = g.guiWidth() / 2 + 91, y = g.guiHeight() - 30 - HUD_FRAME, glyph = MOUSE[0].length();
-        boolean buttons = RiderControls.handsFree(minecraft.player) && attacks.size() <= 2;
+        boolean buttons = RiderAim.handsFree(minecraft.player) && attacks.size() <= 2;
         int x = right - attacks.size() * HUD_FRAME - (attacks.size() - 1) * HUD_GAP;
         int glyphs = buttons ? attacks.size() : 1, glyphX = x - glyphs * (glyph + GLYPH_GAP) - 1;
         for (int slot = 0; slot < glyphs; slot++)

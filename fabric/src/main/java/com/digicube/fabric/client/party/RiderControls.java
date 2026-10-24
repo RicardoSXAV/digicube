@@ -8,7 +8,6 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.TectonicWave;
 import com.digicube.fabric.client.gui.DigiTheme;
 import com.digicube.party.PartyActionPayload;
-import com.digicube.registry.DCItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -50,9 +49,6 @@ public final class RiderControls {
     private static KeyMapping quickKey, specialKey, diveKey;
 
     private static LivingEntity softTarget;
-    private static DigimonEntity aimMount;
-    private static float[] aimHeights;
-    private static float aimYaw;
     private static final int SLOTS = 2;
     private static final boolean[] wasDown = new boolean[SLOTS], stale = new boolean[SLOTS];
     private static final int[] held = new int[SLOTS], lastSend = new int[SLOTS];
@@ -74,37 +70,25 @@ public final class RiderControls {
         com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> reticle(graphics));
     }
 
-    /** The rider's hand is free for the mount's attacks: empty, or holding the Digivice. */
-    static boolean handsFree(LocalPlayer player) {
-        return player.getMainHandItem().isEmpty() || player.getMainHandItem().is(DCItems.DIGIVICE);
-    }
-
     /** Whether the mouse buttons cast the mount's attacks right now instead of doing what vanilla would. */
     public static boolean takesMouse() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.gui.screen() == null && RiderAttacks.mount(minecraft) != null && handsFree(minecraft.player);
+        return minecraft.gui.screen() == null && RiderAttacks.mount(minecraft) != null && RiderAim.handsFree(minecraft.player);
     }
 
     /** What the quick attack would turn to, or null; outlined while the rider can cast. */
     public static LivingEntity softTarget() { return softTarget; }
 
-    /**
-     * Terrain heights of the spike wave the rider is aiming from {@code mount}, or null: the mount's renderer draws
-     * the spikes there as a phantom, turned to where the rider looks.
-     */
-    public static float[] aimedWave(DigimonEntity mount) { return mount == aimMount ? aimHeights : null; }
     /** The prey the mount's hold would take on a press, or null; outlined in the hold's own colour. */
     public static LivingEntity grabPrey() { return grabPrey; }
     public static final int GRAB_OUTLINE = 0xFFE67AD6;
     private static LivingEntity grabPrey;
-    /** The yaw the aimed wave would run along: the rider's view, corrected for the fist it starts from. */
-    public static float aimedWaveYaw() { return aimYaw; }
 
     private static void tick(Minecraft minecraft) {
         DigimonEntity mount = RiderAttacks.mount(minecraft);
         camera(minecraft, mount);
-        aimMount = null;
-        aimHeights = null;
+        RiderAim.aimMount = null;
+        RiderAim.aimHeights = null;
         grabPrey = mount == null || minecraft.gui.screen() != null ? null : mount.grabPrey();
         DigimonEntity.localRiderDives = mount != null && minecraft.gui.screen() == null && diveKey.isDown();
         DigimonEntity.localRiderDraws = false;
@@ -130,7 +114,7 @@ public final class RiderControls {
         catchRing(mount);
         turnMark(mount, player);
         List<DigimonAttack> attacks = mount.riderAttacks();
-        boolean free = handsFree(player);
+        boolean free = RiderAim.handsFree(player);
         softTarget = null;
         // The attack under way outlines what it goes for; a bone that is away has nothing to aim.
         DigimonAttack busy = mount.getAnimatingAttack();
@@ -242,10 +226,10 @@ public final class RiderControls {
      */
     private static void telegraph(DigimonEntity mount, LocalPlayer player, int heldTicks) {
         Vec3 feet = mount.position();
-        float yaw = aimYaw = mount.riderCastYaw(player, mount.riderAttacks().stream().filter(x -> x.kind() == DigimonAttack.Kind.GROUND_WAVE).findFirst().orElseThrow());
+        float yaw = RiderAim.aimYaw = mount.riderCastYaw(player, mount.riderAttacks().stream().filter(x -> x.kind() == DigimonAttack.Kind.GROUND_WAVE).findFirst().orElseThrow());
         float[] heights = TectonicWave.ground(mount.level(), mount, feet, yaw);
-        aimMount = mount;
-        aimHeights = heights;
+        RiderAim.aimMount = mount;
+        RiderAim.aimHeights = heights;
         float last = 0;
         for (int spike = 0; spike < TectonicWave.COUNT; spike++) {
             if (heights[spike] != TectonicWave.INVALID) { last = heights[spike]; continue; }

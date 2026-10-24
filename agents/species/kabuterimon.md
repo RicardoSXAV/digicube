@@ -76,7 +76,7 @@ ball, measured to its box, is struck once at its nearest for 0.6 of the shot nea
 from the ball, `KineticProjectileEntity.passing`), strikes a body it meets for the whole shot, and bursts on a block, a
 body or the end of its flight, shocking the rest within the radius (`burst`). The bolts to the bodies it shocks are
 `ArcRenderer`'s in the ball's colours (a pale pink core, magenta, mint forks), and every body it shocks, a direct hit's
-too, crackles with short arcs for 12 ticks (`ShockedBodies`). Vanilla particles are a few sparks at the release, the burst
+too, crackles with short arcs for 12 ticks (`ShockedBodies`, drawn by `ShockCrackle`). Vanilla particles are a few sparks at the release, the burst
 and each shock.
 Power 1.3, range 16, cooldown 4 s a use, aimed up to 85 degrees (a shot from the sky at the ground).
 

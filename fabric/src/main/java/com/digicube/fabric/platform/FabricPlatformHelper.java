@@ -4,11 +4,14 @@ import com.digicube.entity.CombatMarkStore;
 import com.digicube.fabric.mode.FabricModes;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.platform.services.IPlatformHelper;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.world.level.gamerules.GameRule;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,6 +55,16 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public GameRule<DigiCubeMode> modeRule() {
         return FabricModes.rule();
+    }
+
+    @Override
+    public ServerPlayer standInPlayer(ServerLevel level, GameProfile profile) {
+        return FakePlayer.get(level, profile);
+    }
+
+    @Override
+    public ServerPlayer standInPlayer(ServerLevel level) {
+        return FakePlayer.get(level);
     }
 
     @Override
