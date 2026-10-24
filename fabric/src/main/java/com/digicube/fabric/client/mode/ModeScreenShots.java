@@ -2,9 +2,9 @@ package com.digicube.fabric.client.mode;
 
 import com.digicube.Constants;
 import com.digicube.mode.DigiCubeMode;
+import com.digicube.platform.ClientServices;
 import com.digicube.platform.Services;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -55,7 +55,7 @@ public final class ModeScreenShots {
             case 3 -> { client.setLastInputType(InputType.MOUSE); screen.setFocused(null); }
             case 4 -> {
                 section.pick(DigiCubeMode.UNSET);
-                for (AbstractWidget widget : Screens.getWidgets(screen)) if (widget instanceof EditBox box) screen.setFocused(box);
+                for (AbstractWidget widget : ClientServices.PLATFORM.widgets(screen)) if (widget instanceof EditBox box) screen.setFocused(box);
                 ModeSection.refuse(screen);
             }
             case 5 -> client.gui.setScreen(new SelectWorldScreen(new TitleScreen()));
