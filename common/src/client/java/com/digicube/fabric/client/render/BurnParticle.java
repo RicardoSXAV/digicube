@@ -1,7 +1,7 @@
 package com.digicube.fabric.client.render;
 
+import com.digicube.fabric.client.ClientRegistrations;
 import com.digicube.registry.DCParticles;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
@@ -9,8 +9,10 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
+import java.util.List;
+
 /**
- * What rises off a Burned body ({@link DCParticles}, strewn by {@link BurnedVisuals}; its flames are {@link BurningFlames}),
+ * What rises off a Burned body ({@link DCParticles}, strewn by {@code BurnedVisuals}; its flames are {@link BurningFlames}),
  * in the warm oranges of the flames that lit it.
  * <ul>
  *     <li>ember: a glowing speck that rises off the body, swaying as hot air carries it, twinkling, white-yellow cooling
@@ -133,15 +135,16 @@ public final class BurnParticle extends SingleQuadParticle {
 
     @Override protected Layer getLayer() { return Layer.TRANSLUCENT; }
 
-    /** Client entry point: the providers for the three kinds. */
-    public static void register() {
-        provide(DCParticles.BURN_EMBER, Kind.EMBER);
-        provide(DCParticles.BURN_SMOKE, Kind.SMOKE);
-        provide(DCParticles.BURN_STEAM, Kind.STEAM);
+    /** The providers for the three kinds, in the order a loader registers them. */
+    public static List<ClientRegistrations.Provider<SimpleParticleType>> providers() {
+        return List.of(
+                provide(DCParticles.BURN_EMBER, Kind.EMBER),
+                provide(DCParticles.BURN_SMOKE, Kind.SMOKE),
+                provide(DCParticles.BURN_STEAM, Kind.STEAM));
     }
 
-    private static void provide(SimpleParticleType type, Kind kind) {
-        ParticleProviderRegistry.getInstance().register(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
+    private static ClientRegistrations.Provider<SimpleParticleType> provide(SimpleParticleType type, Kind kind) {
+        return new ClientRegistrations.Provider<>(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
                 new BurnParticle(level, x, y, z, xd, yd, zd, sprites, kind));
     }
 }
