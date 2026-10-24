@@ -48,13 +48,14 @@ public final class SeaMountScenario {
      * up the 60-degree view): to get under way and ease onto the line, then the last 20 judged there.
      */
     private static final int LEVEL_OFF = 40;
+    private static final int FIXTURE_TIMEOUT = 20 * 30;
     /** The attacks are tried on a lane of their own, clear of the one the swimming checks use. */
     private static final int LANE = 5;
 
     private record Step(String name, int ticks, Runnable start, IntConsumer input, Supplier<String> judge) {}
 
     private static List<DigimonSpecies> species;
-    private static int speciesIndex = -1, stepIndex, stepTick;
+    private static int speciesIndex = -1, stepIndex, stepTick, setupTicks;
     private static List<Step> steps;
     private static DigimonEntity mount, dummy;
     private static ServerPlayer rider;
@@ -78,6 +79,10 @@ public final class SeaMountScenario {
                 for (int cx = -2; cx <= 1; cx++) for (int cz = -3; cz <= 2; cz++) level.setChunkForced(cx, cz, true);
                 com.digicube.spawn.WildSpawner.clear(level);
                 build(level);
+                return;
+            }
+            if (speciesIndex < 0) {
+                if (!fixtureReady(level)) return;
                 nextSpecies(level);
                 return;
             }
@@ -114,6 +119,24 @@ public final class SeaMountScenario {
     }
 
     // --- the pool ---------------------------------------------------------------------------------------------------
+
+    /** No case clock or rider input starts until the entire forced pool can tick entities. */
+    private static boolean fixtureReady(ServerLevel level) {
+        setupTicks++;
+        int ready = readyChunks(level);
+        if (ready == 24) {
+            Constants.LOG.info("[sea-ready] all 24 pool chunks loaded and entity-ticking after {} setup ticks", setupTicks);
+            return true;
+        }
+        if (TRACE && setupTicks % 20 == 1) Constants.LOG.info("[sea-ready] waiting at setup tick {}: {}/24 pool chunks ready", setupTicks, ready);
+        if (setupTicks >= FIXTURE_TIMEOUT) {
+            Constants.LOG.error("[sea] FAIL fixture: only {}/24 pool chunks loaded and entity-ticking after {} setup ticks", ready, setupTicks);
+            failures.add("pool chunks did not become loaded and entity-ticking");
+            total = 1;
+            finish(level);
+        }
+        return false;
+    }
 
     private static int readyChunks(ServerLevel level) {
         int ready = 0;
