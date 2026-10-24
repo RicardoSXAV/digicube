@@ -9,9 +9,6 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -28,8 +25,8 @@ import java.util.function.Predicate;
  * first starter is picked with a click on its tile, and the screen is captured with the choice made. Then the tamer is
  * staged ({@link StagedTamer}) and the Digivice used from the hand: the server answers with the snapshot that opens it,
  * caught at a fixed tick of its boot and once more, opened afresh, with the Analyzer's first page up. Screens are found
- * by their titles and reached through the server's payloads and vanilla input only, so no loader's screen class is
- * named here.
+ * by their titles and reached through the server's payloads and vanilla window input ({@link SceneInput}), so no
+ * loader's screen class is named here.
  */
 final class TamerScenes {
 
@@ -72,7 +69,7 @@ final class TamerScenes {
             }
             Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
-            click(screen, FIRST_TILE_X, FIRST_TILE_Y);
+            SceneInput.click(client, FIRST_TILE_X, FIRST_TILE_Y);
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
                 throw new IllegalStateException("the click on the first tile picked no starter");
             }
@@ -139,15 +136,8 @@ final class TamerScenes {
     private static void escape(Minecraft minecraft, String title) {
         Screen screen = minecraft.gui.screen();
         if (!titled(screen, title)) throw new IllegalStateException("expected " + title + " open, found " + name(screen));
-        screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+        SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
         if (minecraft.gui.screen() == screen) throw new IllegalStateException(title + " stayed open after Esc");
-    }
-
-    /** A left click on the GUI point ({@code x}, {@code y}): pressed and released. */
-    private static void click(Screen screen, int x, int y) {
-        MouseButtonEvent event = new MouseButtonEvent(x + 0.5, y + 0.5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
-        screen.mouseClicked(event, false);
-        screen.mouseReleased(event);
     }
 
     private static boolean titled(Screen screen, String key) {
