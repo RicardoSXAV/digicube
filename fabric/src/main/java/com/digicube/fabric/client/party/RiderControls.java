@@ -8,12 +8,12 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.TectonicWave;
 import com.digicube.fabric.client.gui.DigiTheme;
 import com.digicube.party.PartyActionPayload;
+import com.digicube.platform.ClientServices;
+import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -43,7 +43,7 @@ public final class RiderControls {
 
     /** Held this long, an aimed attack shows its ground telegraph. */
     private static final int AIM_HOLD_TICKS = 4;
-    private static final Path SETTINGS = FabricLoader.getInstance().getConfigDir().resolve("digicube-client.properties");
+    private static final Path SETTINGS = Services.PLATFORM.configDirectory().resolve("digicube-client.properties");
 
     private static final net.minecraft.resources.Identifier CROSSHAIR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/crosshair");
     private static KeyMapping quickKey, specialKey, diveKey;
@@ -96,12 +96,12 @@ public final class RiderControls {
         seaSight(minecraft, mount);
         // A jet swimmer's pulses run on this client, which moves the mount: the server passes each on to the others.
         int pulse = mount == null ? -1 : mount.takeJetReport();
-        if (pulse >= 0 && ClientPlayNetworking.canSend(PartyActionPayload.TYPE))
-            ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.JET_PULSE, PartyActionPayload.NO_MEMBER, pulse));
+        if (pulse >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
+            ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.JET_PULSE, PartyActionPayload.NO_MEMBER, pulse));
         // So do a sea mount's barrel rolls.
         int roll = mount == null ? -1 : mount.takeRollReport();
-        if (roll >= 0 && ClientPlayNetworking.canSend(PartyActionPayload.TYPE))
-            ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.SWIM_ROLL, PartyActionPayload.NO_MEMBER, roll));
+        if (roll >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
+            ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.SWIM_ROLL, PartyActionPayload.NO_MEMBER, roll));
         if (mount == null || minecraft.gui.screen() != null) {
             softTarget = null;
             java.util.Arrays.fill(wasDown, false);
@@ -140,12 +140,12 @@ public final class RiderControls {
                 // Held, the arm swings back and gathers momentum; let go, it lashes at the crosshair and follows the mouse.
                 // It starts here at once (the server starts its own on the press): a button held through the cooldown
                 // winds up the moment the whip is ready.
-                boolean canSend = ClientPlayNetworking.canSend(PartyActionPayload.TYPE);
+                boolean canSend = ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE);
                 if (down && canSend && mount.predictWhip(player))
-                    ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
                 if (!down && wasDown[slot] && canSend) {
                     mount.predictWhipRelease();
-                    ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
                 }
                 wasDown[slot] = down;
                 continue;
@@ -153,9 +153,9 @@ public final class RiderControls {
             if (spec.aim() == RiderAttack.Aim.POUNCE) {
                 // A pounce is flown here from the press (the ridden body is this client's to move); the server bites along
                 // the path it takes. A held button pounces again as soon as a use is back.
-                boolean canSend = ClientPlayNetworking.canSend(PartyActionPayload.TYPE);
+                boolean canSend = ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE);
                 if (down && canSend && (!wasDown[slot] || mount.tickCount - lastSend[slot] > POUNCE_REPEAT_TICKS) && mount.predictRiderPounce(player, attack)) {
-                    ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
                     lastSend[slot] = mount.tickCount;
                 }
                 wasDown[slot] = down;
@@ -166,7 +166,7 @@ public final class RiderControls {
                 // held, it withdraws and spins up; let go, it spins off. Only a fresh press starts one: a button still
                 // held after it waits for the next press, but one pressed a moment before the mount is ready is tried
                 // again for a few ticks.
-                boolean canSend = ClientPlayNetworking.canSend(PartyActionPayload.TYPE);
+                boolean canSend = ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE);
                 if (down && !wasDown[slot]) pressed[slot] = mount.tickCount;
                 if (down && canSend && mount.rushCode() == 0 && mount.spinCode() == 0 && mount.getAnimatingAttack() == null
                         && mount.tickCount - pressed[slot] <= RUSH_PRESS_TICKS && mount.tickCount != lastSend[slot] && cast(mount, slot)) {
@@ -174,7 +174,7 @@ public final class RiderControls {
                     pressed[slot] = Integer.MIN_VALUE / 2;
                 }
                 if (!down && wasDown[slot] && canSend)
-                    ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
                 wasDown[slot] = down;
                 continue;
             }
@@ -182,8 +182,8 @@ public final class RiderControls {
             if (hold && (spec.aim() == RiderAttack.Aim.STREAM || spec.aim() == RiderAttack.Aim.SHOT)) {
                 // Breathes (or holds a drawn shot raised) for as long as the button is held; a press while it recovers is tried again.
                 if (down && mount.getAnimatingAttack() == null && (!wasDown[slot] || mount.tickCount - lastSend[slot] > 10) && cast(mount, slot)) lastSend[slot] = mount.tickCount;
-                if (!down && wasDown[slot] && ClientPlayNetworking.canSend(PartyActionPayload.TYPE))
-                    ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
+                if (!down && wasDown[slot] && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_RELEASE, PartyActionPayload.NO_MEMBER, slot));
             } else if (hold) {
                 // Held, it shows where it will go; released, it goes.
                 if (down) {
@@ -214,8 +214,8 @@ public final class RiderControls {
 
     /** Asks the server for rider slot {@code slot} when it is ready or close enough for the server to buffer. */
     private static boolean cast(DigimonEntity mount, int slot) {
-        if (mount.seenCooldown(mount.riderAttacks().get(slot)) > DigimonEntity.RIDER_BUFFER_TICKS || !ClientPlayNetworking.canSend(PartyActionPayload.TYPE)) return false;
-        ClientPlayNetworking.send(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
+        if (mount.seenCooldown(mount.riderAttacks().get(slot)) > DigimonEntity.RIDER_BUFFER_TICKS || !ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE)) return false;
+        ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.RIDER_ATTACK, PartyActionPayload.NO_MEMBER, slot));
         return true;
     }
 

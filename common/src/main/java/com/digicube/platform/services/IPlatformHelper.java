@@ -61,6 +61,12 @@ public interface IPlatformHelper {
     Path gameDirectory();
 
     /**
+     * The directory the loader gives mods for their settings files; the client keeps
+     * {@code digicube-client.properties} there.
+     */
+    Path configDirectory();
+
+    /**
      * The world game rule {@code digicube:mode} that carries the DigiCube Mode from Create World into the new world
      * ({@link com.digicube.mode.DigiCubeModes}). Vanilla has no enum rules, so each loader builds it.
      */

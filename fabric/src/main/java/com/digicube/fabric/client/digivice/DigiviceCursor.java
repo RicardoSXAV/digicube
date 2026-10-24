@@ -3,10 +3,10 @@ package com.digicube.fabric.client.digivice;
 import com.digicube.digivice.DigiviceCursorPayload;
 import com.digicube.digivice.DigiviceRecallPayload;
 import com.digicube.digivice.Digivices;
+import com.digicube.platform.ClientServices;
 import com.digicube.registry.DCItems;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import java.util.Objects;
 import java.util.UUID;
@@ -27,9 +27,9 @@ public final class DigiviceCursor {
                 var carried = screen.getMenu().getCarried();
                 if (carried.is(DCItems.DIGIVICE)) token = Digivices.token(carried);
             }
-            if (Objects.equals(token, reported) || client.player == null || !ClientPlayNetworking.canSend(DigiviceCursorPayload.TYPE)) return;
+            if (Objects.equals(token, reported) || client.player == null || !ClientServices.PLATFORM.canSendToServer(DigiviceCursorPayload.TYPE)) return;
             reported = token;
-            ClientPlayNetworking.send(new DigiviceCursorPayload(token == null ? DigiviceRecallPayload.NO_TOKEN : token));
+            ClientServices.PLATFORM.sendToServer(new DigiviceCursorPayload(token == null ? DigiviceRecallPayload.NO_TOKEN : token));
         });
     }
 }

@@ -57,6 +57,11 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public Path configDirectory() {
+        return FabricLoader.getInstance().getConfigDir();
+    }
+
+    @Override
     public GameRule<DigiCubeMode> modeRule() {
         return FabricModes.rule();
     }

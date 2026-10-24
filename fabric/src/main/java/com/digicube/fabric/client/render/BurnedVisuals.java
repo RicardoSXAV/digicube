@@ -2,9 +2,10 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.Constants;
 import com.digicube.entity.CombatMarkState;
+import com.digicube.platform.ClientServices;
+import com.digicube.platform.services.RenderDataKey;
 import com.digicube.registry.DCParticles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -43,7 +44,7 @@ public final class BurnedVisuals {
     private BurnedVisuals() {}
 
     /** The body drawn's {@link BurningFlames.Burning}; absent when it is not Burned. */
-    public static final RenderStateDataKey<BurningFlames.Burning> BURNING = RenderStateDataKey.create();
+    public static final RenderDataKey<BurningFlames.Burning> BURNING = ClientServices.PLATFORM.renderDataKey();
     static final Identifier BAND = Constants.id("textures/gui/burn_band.png");
     /** The band's frames (64 x 24 texels each, stacked) and the ticks each shows. */
     static final int BAND_W = 64, BAND_H = 24, BAND_FRAMES = 4, BAND_TICKS = 2;
