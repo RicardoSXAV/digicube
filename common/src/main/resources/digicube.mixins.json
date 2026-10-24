@@ -16,7 +16,9 @@
     "MixinEvolutionRenderType",
     "MixinMinecraft",
     "MouseHandlerAccessor",
-    "ParticleEngineAccessor"
+    "ParticleEngineAccessor",
+    "SpriteAnimationStateAccessor",
+    "TextureAtlasAccessor"
   ],
   "server": [],
   "injectors": {
