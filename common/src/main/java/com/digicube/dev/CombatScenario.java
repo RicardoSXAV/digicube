@@ -73,11 +73,6 @@ public final class CombatScenario {
         if (NAME.equals("garurumon_checks")) return; // Garurumon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("monochromon_checks")) return; // Monochromon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("greymon_checks")) return; // Greymon ridden and wild, staged by the Fabric module with its fake rider
-        if (NAME.equals("shellmon_checks")) return; // Shellmon ridden (crawl, swim, jet, spin) and wild, staged by the Fabric module
-        if (NAME.equals("darktyrannomon_checks")) return; // DarkTyrannomon ridden, staged by the Fabric module with its fake rider
-        if (NAME.equals("kabuterimon_checks")) return; // Kabuterimon flown and fighting on the wing, staged by the Fabric module with its fake rider
-        if (NAME.equals("seadramon_checks")) return; // Seadramon wild and ridden, staged by the Fabric module
-        if (NAME.equals("wrap_checks")) return; // a serpent's wrap, wild and ridden, staged by the Fabric module
         if (NAME.equals("order_checks")) return; // universal control: AUTO and attack orders, staged by the Fabric module
         if (NAME.startsWith("digivice_checks")) return;
         if (NAME.startsWith("recall_checks")) return;
@@ -92,6 +87,11 @@ public final class CombatScenario {
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
+        if (NAME.equals("shellmon_checks")) { ShellmonScenario.tick(level); return; }
+        if (NAME.equals("darktyrannomon_checks")) { DarkTyrannomonScenario.tick(level); return; }
+        if (NAME.equals("kabuterimon_checks")) { KabuterimonScenario.tick(level); return; }
+        if (NAME.equals("seadramon_checks")) { SeadramonScenario.tick(level); return; }
+        if (NAME.equals("wrap_checks")) { WrapScenario.tick(level); return; }
         if (NAME.startsWith("agility_checks")) { AgilityScenario.tick(level, NAME.startsWith("agility_checks:") ? NAME.substring(15) : ""); return; }
         if (NAME.startsWith("locomotion_checks")) { LocomotionScenario.tick(level, NAME.startsWith("locomotion_checks:") ? NAME.substring(18) : ""); return; }
         if (NAME.startsWith("gait_checks")) { GaitScenario.tick(level, NAME.startsWith("gait_checks:") ? NAME.substring(12) : ""); return; }
