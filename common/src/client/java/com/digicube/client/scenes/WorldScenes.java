@@ -55,7 +55,7 @@ import java.util.function.Supplier;
  * and around it: {@code world/water_<id>.png}. The last image, {@code world/restored.png}, is the bare world again, the
  * same pixels as {@code world_base/hud_shown}. A species added as data adds its images.
  *
- * <p>Each body is a wild Digimon of level {@link #LEVEL} spawned on the integrated server with no AI, a UUID and a
+ * <p>Each wild body is a Digimon of level {@link #LEVEL} spawned on the integrated server with no AI, a UUID and a
  * network id fixed by its scene, with its feet on the middle of a block straight ahead of the camera, as far off as it
  * needs to be seen whole with its nameplate. A body standing on land or an island is never ticked: it is drawn as it
  * arrived. The swimmers are spawned with the pool under vanilla's invisibility, stepped {@link #SWIM_TICKS} ticks
