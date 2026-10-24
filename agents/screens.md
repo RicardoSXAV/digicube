@@ -8,9 +8,10 @@ Analyzer (and its SCAN page) and Digispace tabs. The developer panel is in [dev-
 Screens follow the DigiCube GUI language in `common/src/client/.../client/gui/`: `DigiTheme` holds every colour and
 knob, `DigiPanels` draws chamfered frames, brackets, the data grid, data squares, platforms and buttons with `fill`
 only, and `DigimonPreview` draws a client-side `DigimonEntity` (never added to the level, never ticked; the screen
-bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow) through `GuiGraphicsExtractor.entity`. Widgets
-extend `AbstractButton` for focus and narration; screens do not pause; layouts are integer GUI units validated at
-320 × 240.
+bumps its `tickCount`, `markGuiPreview()` hides nameplate and shadow; it takes the next of a run of negative entity
+ids, or the one `create(minecraft, species, id)` gives, which fixes its id-seeded mouth) through
+`GuiGraphicsExtractor.entity`. Widgets extend `AbstractButton` for focus and narration; screens do not pause; layouts
+are integer GUI units validated at 320 × 240.
 
 ## The Digivice screen
 
