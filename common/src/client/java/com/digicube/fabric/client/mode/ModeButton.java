@@ -18,10 +18,10 @@ final class ModeButton extends AbstractButton {
     private static final String[] CHECK = {"......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."};
     private static final int WHITE = 0xFFFFFFFF, GREY = 0xFFA0A0A0, YELLOW = 0xFFFFFF55;
 
-    final ModeSection section;
+    final ModePicker section;
     private final DigiCubeMode mode;
 
-    ModeButton(ModeSection section, DigiCubeMode mode, int width, int height) {
+    ModeButton(ModePicker section, DigiCubeMode mode, int width, int height) {
         super(0, 0, width, height, Component.translatable(mode.translationKey()));
         this.section = section;
         this.mode = mode;

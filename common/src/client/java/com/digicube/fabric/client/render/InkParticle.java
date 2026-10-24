@@ -1,7 +1,7 @@
 package com.digicube.fabric.client.render;
 
+import com.digicube.fabric.client.ClientRegistrations;
 import com.digicube.registry.DCParticles;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
@@ -11,6 +11,8 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.List;
 
 /**
  * Squid ink ({@link DCParticles#INK_SPLASH}, {@link DCParticles#INK_DRIP}): flat squares of near-black violet, lit by
@@ -94,14 +96,15 @@ public final class InkParticle extends SingleQuadParticle {
     @Override public float getQuadSize(float partial) { return Mth.lerp(partial, oQuadSize, quadSize); }
     @Override protected Layer getLayer() { return Layer.TRANSLUCENT; }
 
-    /** Client entry point: the providers for both kinds. */
-    public static void register() {
-        provide(DCParticles.INK_SPLASH, Kind.SPLASH);
-        provide(DCParticles.INK_DRIP, Kind.DRIP);
+    /** The providers for both kinds, in the order a loader registers them. */
+    public static List<ClientRegistrations.Provider<SimpleParticleType>> providers() {
+        return List.of(
+                provide(DCParticles.INK_SPLASH, Kind.SPLASH),
+                provide(DCParticles.INK_DRIP, Kind.DRIP));
     }
 
-    private static void provide(SimpleParticleType type, Kind kind) {
-        ParticleProviderRegistry.getInstance().register(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
+    private static ClientRegistrations.Provider<SimpleParticleType> provide(SimpleParticleType type, Kind kind) {
+        return new ClientRegistrations.Provider<>(type, sprites -> (options, level, x, y, z, xd, yd, zd, random) ->
                 new InkParticle(level, x, y, z, xd, yd, zd, sprites.first(), kind));
     }
 }
