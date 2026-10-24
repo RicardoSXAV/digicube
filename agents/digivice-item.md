@@ -73,3 +73,8 @@ is already safe in inventory; source chunks are never loaded for visuals.
 Verify `recall_checks` (lost and stored devices, creative-tab replacement, partners without the device),
 `recall_checks_reload`, and `fabric:recallReview` (flight/packet/projection checks, the view from outside;
 `outside_*` frames with evidence).
+
+`recall_checks` retains its initial 20-tick wait, then requires loaded, ticking entities in both source chunks
+(3,0), in the Overworld and Nether, before running cases and preparing the disk reload. An independent 30-second
+setup bound fails if either stays unready. `DIGICUBE_RECALL_TRACE=true` logs readiness and source visibility;
+case inputs, cooldowns and the independent-process `recall_checks_reload` contract are unchanged.
