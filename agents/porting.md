@@ -13,7 +13,9 @@ The layout already anticipates this, so no rewrite is required:
 3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
    `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
    NeoForge-only mixins.
-4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`.
+4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
+   `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper` (`boundKey` is NeoForge's
+   `KeyMapping.getKey()`); `standInPlayer` hands out NeoForge's `FakePlayerFactory` players.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family
