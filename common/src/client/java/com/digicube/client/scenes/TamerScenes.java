@@ -58,13 +58,19 @@ final class TamerScenes {
 
     /** The Partner Link, offered as {@code /digicube starter} offers it, with the first starter picked on it. */
     private static void starter(SceneContext context) {
-        quiet(context.minecraft());
-        context.onServer(server -> {
-            StarterFlow.Eligibility eligibility = StarterFlow.offer(server, StagedTamer.tamer(server), false);
-            if (!eligibility.eligible()) throw new IllegalStateException("the Partner Link was not offered: " + eligibility);
-        });
-        context.until(minecraft -> {
-            Screen screen = minecraft.gui.screen();
+        Minecraft minecraft = context.minecraft();
+        quiet(minecraft);
+        // Not SceneContext.onServer: its wait can end a tick after the starter flow opens the screen, and the pick must
+        // land on the tick the Partner Link is first seen so that the capture comes at one screen tick on every run.
+        AtomicReference<StarterFlow.Eligibility> offered = new AtomicReference<>();
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        server.execute(() -> offered.set(StarterFlow.offer(server, StagedTamer.tamer(server), false)));
+        context.until(client -> {
+            StarterFlow.Eligibility eligibility = offered.get();
+            if (eligibility != null && !eligibility.eligible()) {
+                throw new IllegalStateException("the Partner Link was not offered: " + eligibility);
+            }
+            Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
             click(screen, FIRST_TILE_X, FIRST_TILE_Y);
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
