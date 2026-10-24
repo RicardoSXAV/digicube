@@ -28,6 +28,7 @@ import java.util.List;
  */
 public final class RiderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_RIDER_TRACE"));
     private static final int TIMEOUT = 20 * 8, STREAM_HOLD = 45;
 
     /**
@@ -293,6 +294,14 @@ public final class RiderScenario {
     private static void observe(ServerLevel level) {
         Case test = cases.get(index);
         DigimonAttack attack = mount.riderAttacks().get(test.slot());
+        if (TRACE && caseTick % 25 == 0) {
+            Constants.LOG.info("[rider-ready] case={} attempt={} tick={} mount_ticks={} dummy_ticks={} mount_ticking={} dummy_ticking={} mount_loaded={} dummy_loaded={} attack_tick={}",
+                    index, attempt, caseTick, mount.tickCount, dummy.tickCount,
+                    level.isPositionEntityTicking(mount.blockPosition()), level.isPositionEntityTicking(dummy.blockPosition()),
+                    level.areEntitiesActuallyLoadedAndTicking(net.minecraft.world.level.ChunkPos.containing(mount.blockPosition())),
+                    level.areEntitiesActuallyLoadedAndTicking(net.minecraft.world.level.ChunkPos.containing(dummy.blockPosition())),
+                    mount.currentAttackTick());
+        }
         caseTick++;
         boolean throwing = com.digicube.digimon.ThrownAttacks.handles(attack);
         // Nothing moves a ridden mount here (its rider's client would), so it never lands by itself.
@@ -576,6 +585,7 @@ public final class RiderScenario {
         done = true;
         Constants.LOG.info("[rider] RESULT {} of {} casts landed{}", cases.size() + 1 - failures.size(), cases.size() + 1,
                 failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} rider_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", cases.size() + 1 - failures.size(), failures.size(), cases.size() + 1);
         level.getServer().halt(false);
     }
 }
