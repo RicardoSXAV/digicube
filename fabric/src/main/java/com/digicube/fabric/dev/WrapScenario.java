@@ -35,7 +35,7 @@ import java.util.function.Supplier;
  * go; a Golemon, too big to go round, is never wrapped (it gets Ice Blast); a cow with its back to a wall is drawn out
  * into the open and wrapped there; a squid is wrapped in the water. Ridden, one press takes a rabbit six blocks off (the
  * tile lit and the prey outlined first); with nothing to take, or only a Golemon, a press casts nothing. The verdict line
- * starts with {@code [wrap] RESULT}.
+ * starts with {@code [wrap] RESULT} and the run ends with {@code [scenario] PASS|FAIL wrap_checks}.
  */
 public final class WrapScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -290,6 +290,7 @@ public final class WrapScenario {
         if (body != null) body.discard();
         if (prey != null) prey.discard();
         Constants.LOG.info("[wrap] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : ": " + String.join("; ", failures));
+        Constants.LOG.info("[scenario] {} wrap_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         world.getServer().halt(false);
     }
 }

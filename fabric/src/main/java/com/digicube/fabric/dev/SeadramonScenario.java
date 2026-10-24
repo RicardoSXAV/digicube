@@ -35,7 +35,8 @@ import java.util.function.Supplier;
  * and up out of it, stops at a wall five blocks high and lowers itself down the ledge's face; out of a sea onto a beach behind a shelf,
  * a beach at the waterline and a terraced bank, head on and aslant, never stalled at the shore; it swims on while it breathes Ice Blast, its head
  * turned to prey off its line; breathed on the sea, the frost freezes floes on the surface and never where the body lies.
- * The verdict line starts with {@code [seadramon] RESULT}.
+ * The verdict line starts with {@code [seadramon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL seadramon_checks}.
  */
 public final class SeadramonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -649,6 +650,7 @@ public final class SeadramonScenario {
         if (body != null) body.discard();
         if (dummy != null) dummy.discard();
         Constants.LOG.info("[seadramon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : ": " + String.join("; ", failures));
+        Constants.LOG.info("[scenario] {} seadramon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
