@@ -113,7 +113,7 @@ mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.m
 `BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked).
 State a screen reads sits in a shared abstract session: `PartySession` (`PartyClient`), `DevSession` (`DevClient`),
 `StarterSession` (`StarterClient`). `PartyClient` and `RiderControls` are shared client code registered by
-`FabricPartyClient`; DevClient and StarterClient still keep their Fabric registrations and `send`.
+`FabricPartyClient`; `DevClient` and `StarterClient` are shared too, with callbacks in `FabricPanelClients`.
 `ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
 `RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
 `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")` and `RiderControls` the `configDirectory()` its
