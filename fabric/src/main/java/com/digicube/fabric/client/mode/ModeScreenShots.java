@@ -2,9 +2,9 @@ package com.digicube.fabric.client.mode;
 
 import com.digicube.Constants;
 import com.digicube.mode.DigiCubeMode;
+import com.digicube.platform.Services;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -29,7 +29,7 @@ public final class ModeScreenShots {
     private ModeScreenShots() {}
 
     public static void init() {
-        if (!"1".equals(System.getenv("DIGICUBE_MODE_SHOTS")) || !FabricLoader.getInstance().isDevelopmentEnvironment()) return;
+        if (!"1".equals(System.getenv("DIGICUBE_MODE_SHOTS")) || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         ModeScreenShots shots = new ModeScreenShots();
         ClientTickEvents.END_CLIENT_TICK.register(shots::tick);
     }

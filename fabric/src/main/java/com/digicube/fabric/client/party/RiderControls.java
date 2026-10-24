@@ -8,12 +8,12 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.TectonicWave;
 import com.digicube.fabric.client.gui.DigiTheme;
 import com.digicube.party.PartyActionPayload;
+import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -43,7 +43,7 @@ public final class RiderControls {
 
     /** Held this long, an aimed attack shows its ground telegraph. */
     private static final int AIM_HOLD_TICKS = 4;
-    private static final Path SETTINGS = FabricLoader.getInstance().getConfigDir().resolve("digicube-client.properties");
+    private static final Path SETTINGS = Services.PLATFORM.configDirectory().resolve("digicube-client.properties");
 
     private static final net.minecraft.resources.Identifier CROSSHAIR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/crosshair");
     private static KeyMapping quickKey, specialKey, diveKey;
