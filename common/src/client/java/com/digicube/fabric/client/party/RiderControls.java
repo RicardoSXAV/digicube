@@ -11,9 +11,6 @@ import com.digicube.party.PartyActionPayload;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -58,16 +55,13 @@ public final class RiderControls {
     /** Field-of-view widening that follows the mount's speed over the ground, eased so the view never pumps. */
     private static float speedFov;
 
-    static void init(KeyMapping.Category category) {
-        quickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.rider_quick", InputConstants.KEY_R, category));
-        specialKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.rider_special", InputConstants.KEY_G, category));
+    /** Create and register the rider keys, then load the mounted camera preference. */
+    public static void initKeys(KeyMapping.Category category, java.util.function.UnaryOperator<KeyMapping> register) {
+        quickKey = register.apply(new KeyMapping("key.digicube.rider_quick", InputConstants.KEY_R, category));
+        specialKey = register.apply(new KeyMapping("key.digicube.rider_special", InputConstants.KEY_G, category));
         // Rise is the jump key; vanilla's sneak leaves the saddle, so sinking gets a key of its own.
-        diveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.rider_dive", InputConstants.KEY_C, category));
+        diveKey = register.apply(new KeyMapping("key.digicube.rider_dive", InputConstants.KEY_C, category));
         thirdPerson = load();
-        ClientTickEvents.END_CLIENT_TICK.register(RiderControls::tick);
-        // The attack button belongs to the mount while the rider's hand is free; the use button is taken in MixinMinecraft.
-        ClientPreAttackCallback.EVENT.register((minecraft, player, clicks) -> takesMouse());
-        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> reticle(graphics));
     }
 
     /** Whether the mouse buttons cast the mount's attacks right now instead of doing what vanilla would. */
@@ -84,7 +78,8 @@ public final class RiderControls {
     public static final int GRAB_OUTLINE = 0xFFE67AD6;
     private static LivingEntity grabPrey;
 
-    private static void tick(Minecraft minecraft) {
+    /** Poll mounted controls at the end of a client tick. */
+    public static void tick(Minecraft minecraft) {
         DigimonEntity mount = RiderAttacks.mount(minecraft);
         camera(minecraft, mount);
         RiderAim.aimMount = null;
@@ -335,7 +330,8 @@ public final class RiderControls {
      * rider fights from, so there the same sprite is drawn in the same place. The soft target is told by its
      * outline alone.
      */
-    private static void reticle(GuiGraphicsExtractor g) {
+    /** Draw mounted aiming after the vanilla crosshair. */
+    public static void reticle(GuiGraphicsExtractor g) {
         Minecraft minecraft = Minecraft.getInstance();
         if (RiderAttacks.mount(minecraft) == null || minecraft.gui.hud.isHidden() || minecraft.options.getCameraType().isFirstPerson()) return;
         g.blitSprite(net.minecraft.client.renderer.RenderPipelines.CROSSHAIR, CROSSHAIR, (g.guiWidth() - 15) / 2, (g.guiHeight() - 15) / 2, 15, 15);
@@ -385,7 +381,7 @@ public final class RiderControls {
      * (vanilla's ten ticks a tick, full in 3 s instead of 30), so the fog opens out as soon as the mount dives.
      */
     private static void seaSight(Minecraft minecraft, DigimonEntity mount) {
-        if (mount == null || !mount.canSwim() || !(minecraft.player instanceof com.digicube.fabric.mixin.LocalPlayerAccessor eyes)
+        if (mount == null || !mount.canSwim() || !(minecraft.player instanceof com.digicube.mixin.LocalPlayerAccessor eyes)
                 || !minecraft.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return;
         eyes.digicube$setWaterVisionTime(Math.min(SEA_SIGHT_FULL, eyes.digicube$waterVisionTime() + SEA_SIGHT_RATE));
     }

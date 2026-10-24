@@ -20,16 +20,11 @@ import com.digicube.party.PartyMemberView;
 import com.digicube.party.PartySnapshotPayload;
 import com.digicube.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
 /**
- * Client receiver, party keys and HUD registration, feeding the {@link PartySession} the party screens read. State is
+ * Client receiver, party keys and HUD drawing, feeding the {@link PartySession} the party screens read. State is
  * connection-scoped and reset on disconnect. One party slot is <em>selected</em>: the arrow keys move the selection
  * through the filled slots, the Digivolve key acts on the selected partner and holding the
  * command wheel key opens {@link CommandWheelScreen} for it. A deployed partner under the
@@ -46,71 +41,76 @@ public final class PartyClient extends PartySession {
     private KeyMapping previousKey;
     private KeyMapping nextKey;
 
-    public void init() {
+    /** Create and register the party keys in their category, in display order. */
+    public KeyMapping.Category initKeys(java.util.function.UnaryOperator<KeyMapping> register) {
         KeyMapping.Category category = KeyMapping.Category.register(Constants.id("party"));
-        evolveKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.evolve", InputConstants.KEY_V, category));
-        previousKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.party_previous", InputConstants.KEY_UP, category));
-        nextKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.party_next", InputConstants.KEY_DOWN, category));
-        wheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.digicube.command_wheel", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category));
-        RiderControls.init(category);
-        ClientLifecycleEvents.CLIENT_STARTED.register(this::movePickBlock);
-        ClientTickEvents.END_CLIENT_TICK.register(this::handleKeys);
-        ClientPlayNetworking.registerGlobalReceiver(PartySnapshotPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> {
-                    snapshot = payload;
-                    snapshotAge = 0;
-                    scanNews.update(payload.scan());
-                    selected = PartyHudReadout.normalizeSelection(filled(), selected);
-                    // An attack order the server turned down: its reason on the partner's card, or the wheel's caption.
-                    if (ordered != null && payload.message().startsWith(REFUSED)) {
-                        // a gauge still charging reads out its share, as the partner shows it here
-                        boolean charging = payload.message().equals(REFUSED + "charging");
-                        var partner = charging ? partner(ordered) : null;
-                        var reason = !charging ? net.minecraft.network.chat.Component.translatable(payload.message())
-                                : net.minecraft.network.chat.Component.translatable(payload.message(), partner == null ? "?" : CommandWheelReadout.percent(partner.shownGauge()));
-                        hud.notice(ordered, reason.getString(), NOTICE_TICKS);
-                        ordered = null;
-                    }
-                    if (payload.openScreen() && !(context.client().gui.screen() instanceof DigiviceScreen)) {
-                        context.client().gui.setScreen(new DigiviceScreen(this));
-                    } else if (context.client().gui.screen() instanceof DigiviceScreen screen) {
-                        screen.receive(payload);
-                    }
-                }));
-        ClientPlayNetworking.registerGlobalReceiver(PartyHealthPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> {
-                    snapshot = payload.apply(snapshot);
-                    if (context.client().gui.screen() instanceof DigiviceScreen screen) {
-                        screen.receiveHealth(snapshot, payload);
-                    }
-                }));
-        ClientPlayNetworking.registerGlobalReceiver(AnalyzerDiscoveryPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> discovered(context.client(), payload)));
-        ClientPlayNetworking.registerGlobalReceiver(com.digicube.scan.ScanToastPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> com.digicube.fabric.client.digivice.ScanToast.show(context.client(), payload)));
-        ClientPlayNetworking.registerGlobalReceiver(DigiCubeModePayload.TYPE, (payload, context) ->
-                context.client().execute(() -> mode = payload.mode()));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            snapshot = empty();
-            mode = DigiCubeMode.UNSET;
-            selected = 0;
-            aimed = null;
-            sighted = null;
+        evolveKey = register.apply(new KeyMapping("key.digicube.evolve", InputConstants.KEY_V, category));
+        previousKey = register.apply(new KeyMapping("key.digicube.party_previous", InputConstants.KEY_UP, category));
+        nextKey = register.apply(new KeyMapping("key.digicube.party_next", InputConstants.KEY_DOWN, category));
+        wheelKey = register.apply(new KeyMapping("key.digicube.command_wheel", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category));
+        return category;
+    }
+
+    /** Apply a full party snapshot on the client thread. */
+    public void receiveSnapshot(Minecraft client, PartySnapshotPayload payload) {
+        snapshot = payload;
+        snapshotAge = 0;
+        scanNews.update(payload.scan());
+        selected = PartyHudReadout.normalizeSelection(filled(), selected);
+        // An attack order the server turned down: its reason on the partner's card, or the wheel's caption.
+        if (ordered != null && payload.message().startsWith(REFUSED)) {
+            // a gauge still charging reads out its share, as the partner shows it here
+            boolean charging = payload.message().equals(REFUSED + "charging");
+            var partner = charging ? partner(ordered) : null;
+            var reason = !charging ? net.minecraft.network.chat.Component.translatable(payload.message())
+                    : net.minecraft.network.chat.Component.translatable(payload.message(), partner == null ? "?" : CommandWheelReadout.percent(partner.shownGauge()));
+            hud.notice(ordered, reason.getString(), NOTICE_TICKS);
             ordered = null;
-            pendingTree = null;
-            pendingEgg = null;
-            news.clear();
-            scanNews.clear();
-        });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            snapshotAge++;
-            pendingAge++;
-            hud.tick(snapshot);
-        });
-        com.digicube.fabric.client.FabricHud.replace(com.digicube.client.HudPlacements.Anchor.MOUNT_HEALTH, vanilla ->
-                (graphics, delta) -> RiderAttacks.hud(graphics, delta, () -> vanilla.extractRenderState(graphics, delta)));
-        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("party"),
-                (graphics, delta) -> hud.draw(graphics, delta, snapshot, snapshotAge, selected, evolveKey, mode.digisoul()));
+        }
+        if (payload.openScreen() && !(client.gui.screen() instanceof DigiviceScreen)) {
+            client.gui.setScreen(new DigiviceScreen(this));
+        } else if (client.gui.screen() instanceof DigiviceScreen screen) {
+            screen.receive(payload);
+        }
+    }
+
+    /** Apply a health update on the client thread. */
+    public void receiveHealth(Minecraft client, PartyHealthPayload payload) {
+        snapshot = payload.apply(snapshot);
+        if (client.gui.screen() instanceof DigiviceScreen screen) {
+            screen.receiveHealth(snapshot, payload);
+        }
+    }
+
+    /** Apply the world mode on the client thread. */
+    public void receiveMode(DigiCubeModePayload payload) {
+        mode = payload.mode();
+    }
+
+    /** Reset connection-scoped state on disconnect. */
+    public void clear() {
+        snapshot = empty();
+        mode = DigiCubeMode.UNSET;
+        selected = 0;
+        aimed = null;
+        sighted = null;
+        ordered = null;
+        pendingTree = null;
+        pendingEgg = null;
+        news.clear();
+        scanNews.clear();
+    }
+
+    /** Advance the party readout at the end of a client tick. */
+    public void tick(Minecraft client) {
+        snapshotAge++;
+        pendingAge++;
+        hud.tick(snapshot);
+    }
+
+    /** Draw the party strip after the hotbar. */
+    public void draw(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta) {
+        hud.draw(graphics, delta, snapshot, snapshotAge, selected, evolveKey, mode.digisoul());
     }
 
     /**
@@ -118,10 +118,10 @@ public final class PartyClient extends PartySession {
      * a pick block still sharing the wheel's key (a fresh install, or options saved before this) is rebound once.
      * A player who binds either elsewhere is left alone.
      */
-    private void movePickBlock(Minecraft client) {
+    public void movePickBlock(Minecraft client) {
         KeyMapping pick = client.options.keyPickItem;
         InputConstants.Key b = InputConstants.Type.KEYSYM.getOrCreate(InputConstants.KEY_B);
-        ((com.digicube.fabric.mixin.KeyMappingAccessor) pick).digicube$setDefaultKey(b);
+        ((com.digicube.mixin.KeyMappingAccessor) pick).digicube$setDefaultKey(b);
         if (!pick.same(wheelKey)) return;
         pick.setKey(b);
         KeyMapping.resetMapping();
@@ -129,7 +129,7 @@ public final class PartyClient extends PartySession {
     }
 
     /** Arrow keys move the selection; the Digivolve key asks the server to evolve the selected resting partner. */
-    private void handleKeys(Minecraft client) {
+    public void handleKeys(Minecraft client) {
         boolean inWorld = client.player != null && client.gui.screen() == null;
         // The wheel keeps what it was opened on; any other screen, the saddle or a hidden HUD drops the aim.
         if (inWorld) aimed = client.gui.hud.isHidden() ? null : aim(client);
@@ -174,7 +174,7 @@ public final class PartyClient extends PartySession {
      * The Analyzer recorded something: it is news until opened, and a toast says so. Not in creative, where the
      * Analyzer shows every entry anyway; the tag waits for survival.
      */
-    private void discovered(Minecraft client, AnalyzerDiscoveryPayload payload) {
+    public void discovered(Minecraft client, AnalyzerDiscoveryPayload payload) {
         CombatMark mark = payload.combatMark();
         if (payload.mark() && mark == null) return;
         DiscoveryToast toast = mark != null ? DiscoveryToast.of(mark) : DiscoveryToast.of(payload.id());

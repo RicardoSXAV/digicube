@@ -43,7 +43,7 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(breathAudio::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> breathAudio.clear(client));
         PartyClient party = new PartyClient();
-        party.init();
+        com.digicube.fabric.client.party.FabricPartyClient.init(party);
         new StarterClient().init();
         com.digicube.fabric.client.mode.ModeSection.init();
         com.digicube.fabric.client.mode.ModeScreenShots.init();
@@ -52,7 +52,9 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         com.digicube.fabric.client.digivice.DigitamaVisuals.init(party::openEgg);
         com.digicube.fabric.client.digivice.DigiviceCursor.init();
         new DevClient().init();
-        new AerialMountClient().init();
+        var aerialMount = new AerialMountClient();
+        ClientTickEvents.START_CLIENT_TICK.register(aerialMount::tick);
+        FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("aerial_mount"), aerialMount::draw);
         ClientTickEvents.END_CLIENT_TICK.register(FlightFeel::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FlightFeel.clear(client));
         FabricClientRegistrations.particleProviders(PixelPlaneParticle.providers());
