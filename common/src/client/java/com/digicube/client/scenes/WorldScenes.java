@@ -37,18 +37,19 @@ import java.util.function.Supplier;
  * Group {@code world}: every species standing in the frozen scenes world ({@link SceneWorld}), seen from the fixed
  * camera with the HUD shown, so its lit body, its shadow (a serpent's along its body), its glow parts and the wild
  * nameplate are drawn as play draws them: {@code world/<id>.png}. Then a still pool dug in front of the camera,
- * {@code world/water.png}, where the species that swim stand on the floor in the pose they hold at rest in the water
- * and a body of fire ({@code glow} in the model catalog) stands on an island, water behind and around it:
- * {@code world/water_<id>.png}. The last image, {@code world/restored.png}, is the bare world again, the same pixels as
- * {@code world_base/hud_shown}. A species added as data adds its images.
+ * {@code world/water.png}, where each species that swims stands on the floor in the pose it holds at rest in the water,
+ * side on, and each body of fire ({@code glow} in the model catalog) stands on an island raised for it, water behind
+ * and around it: {@code world/water_<id>.png}. The last image, {@code world/restored.png}, is the bare world again, the
+ * same pixels as {@code world_base/hud_shown}. A species added as data adds its images.
  *
  * <p>Each body is a wild Digimon of level {@link #LEVEL} spawned on the integrated server with no AI, a UUID and a
- * network id fixed by its scene, facing {@link #YAW} with its feet on the middle of a block straight ahead of the
- * camera, as far off as it needs to be seen whole with its nameplate. A body on land is never ticked: it is drawn as it
- * arrived. The pool's bodies are spawned hidden with the pool, stepped {@link #SWIM_TICKS} ticks together in the first
- * body's scene, and each shown in turn; the particles the step left are cleared and the animated sprites held on their
- * first frame ({@link AnimatedSprites}). A hidden body is out of a tamer's sight and a shown one is gone well before
- * the Analyzer would record it; the last scene fails the run if the tamer's Analyzer record changed.
+ * network id fixed by its scene, with its feet on the middle of a block straight ahead of the camera, as far off as it
+ * needs to be seen whole with its nameplate. A body standing on land or an island is never ticked: it is drawn as it
+ * arrived. The swimmers are spawned with the pool under vanilla's invisibility, stepped {@link #SWIM_TICKS} ticks
+ * together in the first one's scene, once they and the water are on the client, and shown in turn; the particles the
+ * step left are cleared and the animated sprites held on their first frame ({@link AnimatedSprites}). A hidden body
+ * is out of a tamer's sight and a shown one is gone well before the Analyzer would record it; the last scene fails the
+ * run if the tamer's Analyzer record changed.
  *
  * <p>The group needs the world as {@code world_base} leaves it, with no Digimon in it, and leaves it so: it runs before
  * any group that puts a tamer's partners out.
@@ -58,12 +59,17 @@ final class WorldScenes {
     private static final String GROUP = "world";
     /** The level every body stands at, shown on its wild nameplate. */
     private static final int LEVEL = 10;
-    /** Facing the camera turned 45 degrees to its right: a three-quarter view, a whole step of the angle packets carry. */
+    /**
+     * A standing body faces the camera turned 45 degrees to its right (a three-quarter view), a swimmer faces the
+     * camera's right a little toward it (side on, its stretched pose and a serpent's trail across the frame): whole
+     * steps of the angle packets carry.
+     */
     private static final float YAW = 135.0F;
+    private static final float SWIM_YAW = 112.5F;
     /** The first network id the group's bodies take, one each in scene order, far above any the game hands out. */
     private static final int FIRST_ID = 1_000_000;
     private static final int SETTLE_TICKS = 2;
-    /** Ticks the pool's bodies are stepped: a swimmer's pose reaches its full water pose in 13. */
+    /** Ticks the swimmers are stepped: a swimmer reaches its full water pose in 13. */
     private static final int SWIM_TICKS = 20;
     /** Ticks the client must stay with the blocks changed, every section drawn and no light left to spread. */
     private static final int DRAWN_TICKS = 10;
@@ -98,22 +104,25 @@ final class WorldScenes {
         List<Scene> scenes = new ArrayList<>();
         int id = FIRST_ID;
         for (DigimonSpecies kind : species) {
-            Body body = new Body(kind.id(), "world/" + kind.id().getPath(), id++, false);
+            Body body = new Body(kind.id(), "world/" + kind.id().getPath(), id++);
             scenes.add(Scene.world(GROUP, kind.id().getPath(), SETTLE_TICKS, context -> run.land(context, body)));
         }
-        List<Body> pool = new ArrayList<>();
+        List<Body> swimmers = new ArrayList<>();
+        List<Body> fire = new ArrayList<>();
         for (DigimonSpecies kind : species) {
-            boolean swims = kind.locomotion().canSwim();
             NativeGroundModel.Definition model = NativeGroundModel.definitions().get(kind.id());
-            if (!swims && (model == null || !model.glow())) continue;
-            pool.add(new Body(kind.id(), "world/water_" + kind.id().getPath(), id++, !swims));
+            if (kind.locomotion().canSwim()) swimmers.add(new Body(kind.id(), "world/water_" + kind.id().getPath(), id++));
+            else if (model != null && model.glow()) fire.add(new Body(kind.id(), "world/water_" + kind.id().getPath(), id++));
         }
-        scenes.add(Scene.world(GROUP, "water", SETTLE_TICKS, context -> run.pool(context, pool)));
-        for (int i = 0; i < pool.size(); i++) {
-            Body body = pool.get(i);
+        scenes.add(Scene.world(GROUP, "water", SETTLE_TICKS, context -> run.pool(context, swimmers)));
+        for (int i = 0; i < swimmers.size(); i++) {
+            Body body = swimmers.get(i);
             boolean first = i == 0;
             scenes.add(Scene.world(GROUP, "water_" + body.species().getPath(), SETTLE_TICKS,
-                    context -> run.show(context, pool, body, first)));
+                    context -> run.swim(context, swimmers, body, first)));
+        }
+        for (Body body : fire) {
+            scenes.add(Scene.world(GROUP, "water_" + body.species().getPath(), SETTLE_TICKS, context -> run.island(context, body)));
         }
         scenes.add(Scene.world(GROUP, "restored", SETTLE_TICKS, run::restore));
         return scenes;
@@ -122,11 +131,10 @@ final class WorldScenes {
     /**
      * One body of the group.
      *
-     * @param scene  the scene it belongs to, which fixes its UUID
-     * @param id     its network id
-     * @param island whether, in the pool, it stands on an island (a body of fire) rather than the pool's floor
+     * @param scene the scene it belongs to, which fixes its UUID
+     * @param id    its network id
      */
-    private record Body(Identifier species, String scene, int id, boolean island) {
+    private record Body(Identifier species, String scene, int id) {
 
         UUID uuid() {
             return UUID.nameUUIDFromBytes(("digicube_scenes/" + scene).getBytes(StandardCharsets.UTF_8));
@@ -141,8 +149,8 @@ final class WorldScenes {
         /** Server thread: the tamer's Analyzer record before the first body, to compare at the end. */
         private List<Identifier> recordedSpecies;
         private String recordedMarks;
-        /** Server thread: the island columns under the bodies of fire. */
-        private final List<BlockPos> islands = new ArrayList<>();
+        /** Server thread: the island standing in the pool, if one does. */
+        private BlockPos island;
 
         /** A body on land, never ticked. */
         void land(SceneContext context, Body body) {
@@ -151,42 +159,33 @@ final class WorldScenes {
                 if (recordedSpecies == null) remember(server);
                 clear();
                 DigimonEntity entity = create(server, body);
-                place(entity, distance(entity, tamer(server), 0), 0);
+                place(entity, distance(entity, tamer(server), 0), 0, YAW);
                 add(server, entity);
             });
             context.until(present(Map.of(body.id(), true)));
         }
 
-        /** The bare pool: dug, its islands raised, and every body that stands in it spawned hidden. */
-        void pool(SceneContext context, List<Body> bodies) {
+        /** The bare pool, dug with every swimmer in it spawned hidden. */
+        void pool(SceneContext context, List<Body> swimmers) {
             showHud(context.minecraft());
             Map<Integer, Boolean> hidden = new HashMap<>();
-            BlockPos[] probe = new BlockPos[1];
+            for (Body body : swimmers) hidden.put(body.id(), false);
+            BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
                 clear();
                 ServerPlayer tamer = tamer(server);
-                List<DigimonEntity> entities = new ArrayList<>();
-                for (Body body : bodies) {
+                ServerLevel level = server.overworld();
+                for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
+                    for (int z = POOL_MIN_Z; z <= POOL_MAX_Z; z++) column(level, x, z, true);
+                }
+                for (Body body : swimmers) {
                     DigimonEntity entity = create(server, body);
                     hide(entity, true);
-                    if (body.island()) {
-                        place(entity, distance(entity, tamer, 0), 0);
-                        islands.add(BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ()));
-                    } else {
-                        place(entity, distance(entity, tamer, -DEPTH), -DEPTH);
-                    }
-                    entities.add(entity);
+                    place(entity, distance(entity, tamer, -DEPTH), -DEPTH, SWIM_YAW);
+                    add(server, entity);
                 }
-                for (DigimonEntity entity : entities) {
-                    if (entity.getY() < SceneWorld.Y && islands.contains(BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ()))) {
-                        throw new IllegalStateException(entity.getSpeciesId() + " would stand inside an island");
-                    }
-                }
-                probe[0] = dig(server.overworld(), true);
-                for (DigimonEntity entity : entities) add(server, entity);
             });
-            for (Body body : bodies) hidden.put(body.id(), false);
-            context.until(drawn(() -> probe[0], Blocks.WATER));
+            context.until(drawn(() -> probe, Blocks.WATER));
             context.until(present(hidden));
             context.until(minecraft -> {
                 AnimatedSprites.firstFrame(minecraft);
@@ -195,13 +194,13 @@ final class WorldScenes {
         }
 
         /**
-         * One of the pool's bodies shown, the one before hidden. The first scene steps them all, now that they and the
-         * water are on the client, so each ticks the same number of times on both sides.
+         * One swimmer shown, the one before hidden. The first scene steps them all, now that they and the water are on
+         * the client, so each ticks the same number of times on both sides.
          */
-        void show(SceneContext context, List<Body> bodies, Body body, boolean first) {
+        void swim(SceneContext context, List<Body> swimmers, Body body, boolean first) {
             showHud(context.minecraft());
             Map<Integer, Boolean> shown = new HashMap<>();
-            for (Body other : bodies) shown.put(other.id(), other == body);
+            for (Body other : swimmers) shown.put(other.id(), other == body);
             if (first) context.step(SWIM_TICKS);
             context.until(minecraft -> {
                 if (first) {
@@ -218,21 +217,43 @@ final class WorldScenes {
             context.until(present(shown));
         }
 
-        /** The pool filled back in and every body gone: the world as the group found it. */
-        void restore(SceneContext context) {
+        /** A body of fire on an island raised under it in the pool (the last one's sunk again), never ticked. */
+        void island(SceneContext context, Body body) {
             showHud(context.minecraft());
             BlockPos[] probe = new BlockPos[1];
             context.onServer(server -> {
                 clear();
-                probe[0] = dig(server.overworld(), false);
-                islands.clear();
+                ServerLevel level = server.overworld();
+                if (island != null) column(level, island.getX(), island.getZ(), true);
+                DigimonEntity entity = create(server, body);
+                place(entity, distance(entity, tamer(server), 0), 0, YAW);
+                island = BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ());
+                column(level, island.getX(), island.getZ(), false);
+                probe[0] = island;
+                add(server, entity);
+            });
+            context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
+            context.until(present(Map.of(body.id(), true)));
+        }
+
+        /** The pool filled back in and every body gone: the world as the group found it. */
+        void restore(SceneContext context) {
+            showHud(context.minecraft());
+            BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
+            context.onServer(server -> {
+                clear();
+                ServerLevel level = server.overworld();
+                for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
+                    for (int z = POOL_MIN_Z; z <= POOL_MAX_Z; z++) column(level, x, z, false);
+                }
+                island = null;
                 AnalyzerRecord record = AnalyzerSavedData.get(server).record(tamer(server).getUUID());
                 if (!species(record).equals(recordedSpecies) || !marks(record).equals(recordedMarks)) {
                     throw new IllegalStateException("the tamer's Analyzer record changed during the group: "
                             + recordedSpecies + " " + recordedMarks + " -> " + species(record) + " " + marks(record));
                 }
             });
-            context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
+            context.until(drawn(() -> probe, Blocks.GRASS_BLOCK));
             context.until(present(Map.of()));
         }
 
@@ -251,26 +272,18 @@ final class WorldScenes {
             if (!server.overworld().addFreshEntity(entity)) throw new IllegalStateException("could not add " + entity);
             out.add(entity);
         }
+    }
 
-        /**
-         * Digs the pool (water from the bedrock up to the grass's level, the islands left standing) or fills it back in
-         * (dirt under grass), telling clients only: no neighbour updates, no flow.
-         *
-         * @return a block of the pool, to see the change arrive on the client
-         */
-        private BlockPos dig(ServerLevel level, boolean water) {
-            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-            for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
-                for (int z = POOL_MIN_Z; z <= POOL_MAX_Z; z++) {
-                    if (water && islands.contains(new BlockPos(x, GROUND_Y, z))) continue;
-                    for (int y = GROUND_Y - DEPTH + 1; y <= GROUND_Y; y++) {
-                        BlockState state = water ? Blocks.WATER.defaultBlockState()
-                                : y == GROUND_Y ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState();
-                        level.setBlock(at.set(x, y, z), state, Block.UPDATE_CLIENTS);
-                    }
-                }
-            }
-            return new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
+    /**
+     * Server thread: the pool's column at ({@code x}, {@code z}) from the grass's level down to the bedrock, water or
+     * the ground again (dirt under grass), telling clients only: no neighbour updates, no flow.
+     */
+    private static void column(ServerLevel level, int x, int z, boolean water) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = GROUND_Y - DEPTH + 1; y <= GROUND_Y; y++) {
+            BlockState state = water ? Blocks.WATER.defaultBlockState()
+                    : y == GROUND_Y ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+            level.setBlock(at.set(x, y, z), state, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -315,12 +328,12 @@ final class WorldScenes {
 
     /**
      * Server thread: the body's feet on the middle of a block {@code distance} blocks straight ahead of the camera and
-     * {@code feet} blocks above its feet, facing {@link #YAW}.
+     * {@code feet} blocks above its feet, facing {@code yaw}.
      */
-    private static void place(DigimonEntity entity, int distance, int feet) {
-        entity.snapTo(SceneWorld.X, SceneWorld.Y + feet, SceneWorld.Z + distance, YAW, 0.0F);
-        entity.setYHeadRot(YAW);
-        entity.setYBodyRot(YAW);
+    private static void place(DigimonEntity entity, int distance, int feet, float yaw) {
+        entity.snapTo(SceneWorld.X, SceneWorld.Y + feet, SceneWorld.Z + distance, yaw, 0.0F);
+        entity.setYHeadRot(yaw);
+        entity.setYBodyRot(yaw);
     }
 
     private static ServerPlayer tamer(MinecraftServer server) {
