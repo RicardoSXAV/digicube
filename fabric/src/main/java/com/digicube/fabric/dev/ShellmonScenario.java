@@ -15,10 +15,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -67,7 +69,7 @@ public final class ShellmonScenario {
     private static int jetTicks, jetOn;
     private static float jetDamage;
     private static boolean jetStarted, jetFinished, jetSupported;
-    private static final List<BlockPos> support = new ArrayList<>();
+    private static final Map<BlockPos, BlockState> support = new LinkedHashMap<>();
     private static int passed, total;
     private static final List<String> failures = new ArrayList<>();
 
@@ -300,8 +302,8 @@ public final class ShellmonScenario {
             // could rescue the aggregate, making this an accidental test of the AI's route around that cover.
             for (int x = WILD - 2; x <= WILD + 2; x++) for (int ahead = z; ahead <= FAR; ahead++) for (int y = 0; y < up; y++) {
                 var block = new BlockPos(x, FLOOR + y, ahead);
+                support.put(block, mount.level().getBlockState(block));
                 mount.level().setBlock(block, Blocks.STONE.defaultBlockState(), 2);
-                support.add(block);
             }
             dummy(new Vec3(WILD + .5, FLOOR + up, z + .5));
         }, t -> {
@@ -375,7 +377,8 @@ public final class ShellmonScenario {
         jetDamage = 0;
         jetStarted = jetFinished = false;
         jetSupported = true;
-        for (var block : support) mount.level().setBlock(block, Blocks.AIR.defaultBlockState(), 2);
+        // Restore the original arena, including any wall blocks crossed by the temporary lane.
+        support.forEach((block, state) -> mount.level().setBlock(block, state, 2));
         support.clear();
         for (var dummy : dummies) dummy.discard();
         dummies.clear();
