@@ -1,6 +1,8 @@
 package com.digicube.dev;
 
 import com.digicube.Constants;
+import com.digicube.entity.CombatMarkState;
+import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.Packet;
@@ -40,15 +42,16 @@ public final class MarkTrackerScenario {
         if (done) return;
         done = true;
         int passed = 0;
-        if (measure(level, "unmarked", null)) passed++;
-        if (measure(level, "inked", DCEffects.INKED)) passed++;
-        if (measure(level, "exposed", DCEffects.EXPOSED)) passed++;
-        Constants.LOG.info("[scenario] {} mark_tracker_checks cases=3 passed={} failed={}",
-                passed == 3 ? "PASS" : "FAIL", passed, 3 - passed);
+        if (measure(level, "unmarked", null, false)) passed++;
+        if (measure(level, "inked", DCEffects.INKED, false)) passed++;
+        if (measure(level, "exposed", DCEffects.EXPOSED, false)) passed++;
+        if (measure(level, "transient_pairing", null, true)) passed++;
+        Constants.LOG.info("[scenario] {} mark_tracker_checks cases=4 passed={} failed={}",
+                passed == 4 ? "PASS" : "FAIL", passed, 4 - passed);
         level.getServer().halt(false);
     }
 
-    private static boolean measure(ServerLevel level, String name, Holder<MobEffect> effect) {
+    private static boolean measure(ServerLevel level, String name, Holder<MobEffect> effect, boolean transientPairing) {
         Mob body = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
         if (body == null) throw new IllegalStateException("no cow");
         body.setNoAi(true);
@@ -64,9 +67,23 @@ public final class MarkTrackerScenario {
             body.tick();
             tracker.sendChanges();
         }
+        boolean transientSeen = false, transientCleared = false;
         for (int tick = 1; tick <= TICKS; tick++) {
             body.setDeltaMovement(Vec3.ZERO);
             body.tick();
+            if (transientPairing && tick == 2) {
+                // Both packed words change and return to their sent value before the next ordinary tracker send.
+                CombatMarkState marks = (CombatMarkState) body;
+                marks.digicube$chill();
+                marks.digicube$freezeGauge(1);
+                body.tick();
+                transientSeen = marks.digicube$marks() != 0 && marks.digicube$marks2() != 0;
+                marks.digicube$thaw();
+                body.tick();
+                transientCleared = marks.digicube$marks() == 0 && marks.digicube$marks2() == 0;
+                // Pairing sends current data but does not consume the pending ordinary tracker update.
+                tracker.sendPairingData(Services.PLATFORM.standInPlayer(level), packet -> {});
+            }
             body.setPos(tick * 0.125, CombatScenario.FLOOR_Y + 1, 0);
             body.setYRot(tick * 11F);
             body.setXRot(tick * 2F);
@@ -75,12 +92,15 @@ public final class MarkTrackerScenario {
             sink.tick = tick;
             tracker.sendChanges();
         }
-        List<Integer> expected = effect == null ? INTERVAL_TICKS : EVERY_TICK;
+        List<Integer> expected = transientPairing ? List.of(1, 2, 4, 7, 10)
+                : effect == null ? INTERVAL_TICKS : EVERY_TICK;
         boolean pass = interval == 3 && sink.moves.equals(expected) && sink.heads.equals(expected)
-                && sink.velocities.isEmpty();
+                && sink.velocities.isEmpty() && (!transientPairing || transientSeen && transientCleared);
         Constants.LOG.info("[mark-tracker] {} {} interval={} moveTicks={} headTicks={} velocityTicks={}",
                 pass ? "PASS" : "FAIL", name, interval, sink.moves, sink.heads, sink.velocities);
         Constants.LOG.info("[mark-tracker] {} packets={}", name, sink.packets);
+        if (transientPairing) Constants.LOG.info("[mark-tracker] transient_pairing seen={} cleared={}",
+                transientSeen, transientCleared);
         body.discard();
         return pass;
     }
