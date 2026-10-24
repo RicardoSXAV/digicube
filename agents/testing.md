@@ -58,6 +58,11 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 sprint or the first case. Setup has its own 30-second bound; every attack input, case timeout and assertion stays
 the same on a fresh world and a repeat. `DIGICUBE_RIDER_TRACE=true` logs fixture readiness and entity/case ticks.
 
+`recall_checks` retains its initial 20-tick wait, then requires loaded, ticking entities in both existing source
+chunks (3,0), in the Overworld and Nether, before running cases and preparing the disk reload. An independent
+30-second setup bound fails if either stays unready. `DIGICUBE_RECALL_TRACE=true` logs readiness and source visibility;
+case inputs, cooldowns and the independent-process `recall_checks_reload` contract are unchanged.
+
 ## Balance runs
 
 **Balance runs** (`common/.../dev/BalanceScenario`) answer a different question: not "does the move work" but

@@ -36,9 +36,10 @@ import java.util.UUID;
 public final class RecallScenario {
     private static final UUID DISK_OWNER=UUID.fromString("72a520da-9f31-47d1-9420-653da169b3db");
     private static final boolean TRACE=Boolean.parseBoolean(System.getenv("DIGICUBE_RECALL_TRACE"));
+    private static final int SETUP_LIMIT=600;
     private ServerPlayer diskPlayer;
     private UUID diskEntity;
-    private int tick, checks;
+    private int tick, checks, setupTicks;
     private boolean done;
     public void tick(ServerLevel level) {
         String scenario=System.getenv("DIGICUBE_SCENARIO");
@@ -52,8 +53,15 @@ public final class RecallScenario {
                 var nether=level.getServer().getLevel(Level.NETHER);
                 nether.setChunkForced(3,0,true);nether.getChunkAt(new BlockPos(55,100,3));return;
             }
-            if(TRACE)traceSetup(level);
             if(tick<20)return;
+            var sourceChunk=new net.minecraft.world.level.ChunkPos(3,0);
+            boolean ready=level.areEntitiesActuallyLoadedAndTicking(sourceChunk)
+                    && level.getServer().getLevel(Level.NETHER).areEntitiesActuallyLoadedAndTicking(sourceChunk);
+            if(TRACE && (setupTicks%20==0 || ready))traceSetup(level);
+            if(!ready) {
+                if(++setupTicks>=SETUP_LIMIT)throw new IllegalStateException("recall source chunks did not become entity-ready within 30 seconds");
+                return;
+            }
             run(level);prepareDisk(level);done=true;
             Constants.LOG.info("[recall] RESULT {} checks passed",checks);
             Constants.LOG.info("[scenario] PASS {} cases={}",scenario,checks);
@@ -67,8 +75,8 @@ public final class RecallScenario {
         var chunk=new net.minecraft.world.level.ChunkPos(3,0);
         for(var source:List.of(level,level.getServer().getLevel(Level.NETHER))) {
             var position=new BlockPos(55,source.dimension()==Level.NETHER?100:300,3);
-            Constants.LOG.info("[recall-ready] setup_tick={} dimension={} chunk_present={} entities_loaded={} entity_ticking={} ready={}",
-                    tick,source.dimension().identifier(),source.getChunkSource().hasChunk(3,0),source.areEntitiesLoaded(chunk.pack()),
+            Constants.LOG.info("[recall-ready] setup_tick={} readiness_wait={} dimension={} chunk_present={} entities_loaded={} entity_ticking={} ready={}",
+                    tick,setupTicks,source.dimension().identifier(),source.getChunkSource().hasChunk(3,0),source.areEntitiesLoaded(chunk.pack()),
                     source.isPositionEntityTicking(position),source.areEntitiesActuallyLoadedAndTicking(chunk));
         }
     }
