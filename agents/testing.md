@@ -142,14 +142,12 @@ and network id fixed by its scene) straight ahead of the camera, as far off as i
 and its wild nameplate shown (`world/<id>.png`); then a still pool three deep dug in front of the camera
 (`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
 invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
-on their first frame by `AnimatedSprites`, then shown one at a time). A stationary serpent starts a fresh cached
-presentation through `DigimonRenderer.resetSerpentPresentation` once the client renderer reports frozen partial tick
-1: its first view uses the fixed age 21, independent of the frames drawn during the water transition. This resets the
-whole serpent state, including its wave and easing history, through the normal next extraction. Bodies of fire
+on their first frame by `AnimatedSprites`, then shown one at a time). At frozen partial tick 1,
+`DigimonRenderer.resetSerpentPresentation` clears a serpent's cached trail, wave and easing history; normal extraction
+then starts at age 21, independent of the frames drawn during the water transition. Bodies of fire
 (`glow` in the model catalog) stand on an island, never ticked; last `world/restored.png` fills the pool in, matching
-`world_base/hud_shown`. Its stages wait on the client with `SceneContext.until`. A Digimon from outside the group fails
-it, so a group that puts a tamer's partners out runs later; a shown body leaves the tamer's sight before the Analyzer
-would record it, and a changed Analyzer record fails the run. `DIGICUBE_SCENES_GC=true` collects the garbage before
+`world_base/hud_shown`. An outside Digimon or changed Analyzer record fails
+the group: tamer partners run later, and shown bodies leave sight before being recorded. `DIGICUBE_SCENES_GC=true` collects the garbage before
 each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
 equality is its id, and no id of the group is reused in a run.
 
@@ -158,11 +156,9 @@ hooks enroll it in a real party and the normal snapshot reaches the client; `Min
 must confirm the aim before capture. Creative permits direct Champions. `SceneContext.camera` holds a fixed heading
 toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
 hotbar and hand, which remain active for normal aim. Model culling margins keep long snouts and tails inside the crop.
-Temporary party, Digivice, Analyzer and scan registries preserve the
-originals. `world/owned_restored` restores them, survival and the empty inventory before the pool and later tamer;
-the connection's snapshot baseline is reset so the empty party is sent again, and the hand's original view
-interpolation is restored after aiming. Both restored world images are checked
-pixel for pixel against `world_base/hud_shown` and fail on any difference.
+`world/owned_restored` restores the original party, Digivice, Analyzer and scan registries, survival, empty inventory
+and hand interpolation. Resetting the connection's snapshot baseline resends the empty party. Both restored images
+must match `world_base/hud_shown` pixel for pixel.
 
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
