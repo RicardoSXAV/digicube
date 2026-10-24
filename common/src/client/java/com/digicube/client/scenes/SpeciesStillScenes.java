@@ -11,16 +11,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Group {@code species}: every species the registry holds, drawn through {@link DigimonPreview} as a screen draws it,
  * from the front, three-quarter, side and back at two ticks of its idle, on a flat backdrop, each image cropped to the
  * viewport: {@code species/<id>_<view>_<tick>.png}. A species added as data adds its images.
  *
- * <p>Each image has a preview of its own, made fresh with one fixed entity id and drawn at partial tick 0 on every
- * frame: its chained parts (cloth, ropes, tails, a serpent's spine) start anew and move only as the clock moves, which
- * it does not, and its id-seeded mouth is the same on every run whatever previews other screens made before.
+ * <p>Each image has a preview of its own, made fresh and drawn at partial tick 0 on every frame, with an entity id of
+ * its own taken from its name ({@link #previewId}). The renderer keeps a body's cloth, ropes and tails by entity, and
+ * entities are equal by id, so a shared id would hand an image the chain state of an earlier one until that one's
+ * entity is collected; with its own id each image's chains start anew and move only as the clock moves, which it does
+ * not. The id also seeds the mouth, the same on every run whatever previews other screens made before.
  */
 final class SpeciesStillScenes {
 
@@ -28,8 +32,9 @@ final class SpeciesStillScenes {
     /** The idle's ticks drawn: its first, and a second in, short of the shortest idle loop (40 ticks). */
     private static final int[] TICKS = {0, 20};
     private static final int SETTLE_TICKS = 1;
-    /** The entity id of every preview drawn here. */
-    private static final int PREVIEW_ID = -1000;
+    /** Preview ids lie in [ID_BASE - ID_SPREAD + 1, ID_BASE]: far below the screens' run from -1000 and every level entity. */
+    private static final int ID_BASE = -(1 << 24);
+    private static final int ID_SPREAD = 1 << 25;
     /** The viewport, a square of GUI pixels in the middle of the frame, and the row the feet stand on. */
     private static final int VIEWPORT = 200;
     private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - VIEWPORT) / 2;
@@ -57,22 +62,31 @@ final class SpeciesStillScenes {
         List<Identifier> species = DigimonSpeciesRegistry.all().stream().map(DigimonSpecies::id).sorted().toList();
         int count = species.size() * View.values().length * TICKS.length;
         List<Scene> scenes = new ArrayList<>();
+        Map<Integer, String> ids = new HashMap<>();
         for (Identifier id : species) {
             for (View view : View.values()) {
                 for (int tick : TICKS) {
+                    String name = id.getPath() + "_" + view.id + "_" + tick;
+                    int previewId = previewId(name);
+                    String other = ids.put(previewId, name);
+                    if (other != null) throw new IllegalStateException(other + " and " + name + " share preview id " + previewId);
                     boolean last = scenes.size() == count - 1;
-                    scenes.add(Scene.world(GROUP, id.getPath() + "_" + view.id + "_" + tick, SETTLE_TICKS,
-                            context -> stage(context, id, view.yaw, tick, last)));
+                    scenes.add(Scene.world(GROUP, name, SETTLE_TICKS, context -> stage(context, id, previewId, view.yaw, tick, last)));
                 }
             }
         }
         return scenes;
     }
 
+    /** The entity id of the image {@code name}'s preview: from the name alone, so adding a species moves no other's. */
+    static int previewId(String name) {
+        return ID_BASE - Math.floorMod(name.hashCode(), ID_SPREAD);
+    }
+
     /** Opens the screen on a fresh preview at {@code tick}; after the group's last image it closes, leaving the bare world. */
-    private static void stage(SceneContext context, Identifier species, float yaw, int tick, boolean last) {
+    private static void stage(SceneContext context, Identifier species, int previewId, float yaw, int tick, boolean last) {
         Minecraft minecraft = context.minecraft();
-        DigimonPreview preview = DigimonPreview.create(minecraft, species, PREVIEW_ID);
+        DigimonPreview preview = DigimonPreview.create(minecraft, species, previewId);
         if (preview == null) throw new IllegalStateException("no preview of " + species);
         for (int i = 0; i < tick; i++) preview.tick();
         minecraft.gui.setScreen(new StillScreen(preview, yaw));
