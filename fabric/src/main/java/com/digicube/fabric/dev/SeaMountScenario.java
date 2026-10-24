@@ -33,7 +33,8 @@ import java.util.function.Supplier;
  * getRiddenInput, tickRidden and getRiddenSpeed that a rider's client runs. It checks cruise and surge pace, a dive along
  * the view, the climb that holds at the surface, the rise and dive keys, a breach, hauling out onto a quay one block above
  * the water, the walk on land and back into the water, and then the rider's attacks afloat: a shot at prey on the pool
- * floor far below, a strike at depth. The verdict line starts with {@code [sea] RESULT}.
+ * floor far below, a strike at depth. The verdict line starts with {@code [sea] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL sea_mount_checks}.
  */
 public final class SeaMountScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -41,6 +42,11 @@ public final class SeaMountScenario {
     private static final int FLOOR = 283, SURFACE = 300, QUAY = 10, HALF_X = 9, BACK = -40, FAR = 44, TOP = 312;
     /** Where the swimming checks set off: at the far end of the pool, so none of them reaches the quay. */
     private static final double START = BACK + 3;
+    /**
+     * Ticks the surface check gives a body that holds the surface past its own climb to its float line (at its swim pace
+     * up the 60-degree view): to get under way and ease onto the line, then the last 20 judged there.
+     */
+    private static final int LEVEL_OFF = 40;
     /** The attacks are tried on a lane of their own, clear of the one the swimming checks use. */
     private static final int LANE = 5;
 
@@ -195,8 +201,11 @@ public final class SeaMountScenario {
             double down = (track.get(15).y - track.get(29).y) / 14, ahead = pace(15, 29), want = swim * Math.sin(Math.PI / 4);
             return verdict(down >= .6 * want && ahead >= .6 * want, "looking 45 degrees down it sinks %.3f and goes %.3f a tick (%.3f each along the view)", down, ahead, want);
         }));
-        // A body that holds the surface swims on level at its full pace once there: a shorter climb keeps it off the quay.
-        int climb = m.sea().surfaceDive() > 0 ? 70 : 110;
+        // A body that holds the surface swims on level at its full pace once there: a shorter climb keeps it off the quay,
+        // yet a slow, tall one (Shellmon) is still easing onto its float line at 50 ticks, so it gets its own climb's time.
+        double climbHeight = SURFACE - floats * h - (FLOOR + 2);
+        int climb = m.sea().surfaceDive() > 0
+                ? Math.max(70, (int) Math.ceil(climbHeight / (swim * Math.sin(Math.PI / 3))) + LEVEL_OFF) : 110;
         plan.add(new Step("surface", climb, () -> place(0, FLOOR + 2, START, 0), t -> keys(1, 0, false, false, false, -60, 0), () -> {
             double end = depth.get(depth.size() - 1) / h;
             double lo = 1e9, hi = -1e9;
@@ -395,6 +404,7 @@ public final class SeaMountScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[sea] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} sea_mount_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
