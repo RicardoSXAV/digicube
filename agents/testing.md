@@ -119,6 +119,7 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
 (real-time clocks, block-light flicker). Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
-development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow` and
-`MixinLibrary` sets the OpenAL listener's gain to zero, so a run never takes the focus, the mouse or the speakers, while
-frames still render off screen and every sound still plays inside the engine.
+development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
+`MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
+frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,
+while frames still render off screen and every sound still plays inside the engine.
