@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonAttack;
@@ -6,7 +6,6 @@ import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,8 +30,9 @@ import java.util.function.Supplier;
  * the run's pace (the air keeping {@code leap_carry} of it a tick). Great Antler: a charge at a small foe ahead, one
  * aimed up at a foe on a pillar, one from the run (no crouch, its pace kept into the charge) and one from a leap. Mega Flame: standing (struck, alight), on the run (the legs
  * keep running), from the top of a leap, and its burst catching a second foe beside the one it strikes. Then Greymon wild:
- * a charge at prey close by, and the fireball at prey further out. The verdict line starts with {@code [greymon] RESULT};
- * {@code DIGICUBE_GREYMON_ONLY=<prefix>} runs the checks named so.
+ * a charge at prey close by, and the fireball at prey further out. The verdict line starts with {@code [greymon] RESULT}
+ * and the run ends with {@code [scenario] PASS|FAIL greymon_checks}; {@code DIGICUBE_GREYMON_ONLY=<prefix>} runs the
+ * checks named so.
  */
 public final class GreymonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -68,7 +68,7 @@ public final class GreymonScenario {
                 mount = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("greymon")), 20, new Vec3(.5, FLOOR, -20));
                 mount.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
                 mount.setHealth(mount.getMaxHealth());
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "FlameRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "FlameRider"));
                 mount.seatScenarioRider(rider);
                 seat(rider, mount);
                 mount.driveScenarioRider(true, false);
@@ -453,6 +453,7 @@ public final class GreymonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[greymon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} greymon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
