@@ -129,4 +129,6 @@ on their first frame by `AnimatedSprites`, then shown one at a time) and each bo
 catalog) on an island raised for it, never ticked; last `world/restored.png`, the pool filled in, the same pixels as
 `world_base/hud_shown`. Its stages wait on the client with `SceneContext.until`. A Digimon from outside the group fails
 it, so a group that puts a tamer's partners out runs later; a shown body leaves the tamer's sight before the Analyzer
-would record it, and a changed Analyzer record fails the run.
+would record it, and a changed Analyzer record fails the run. `DIGICUBE_SCENES_GC=true` collects the garbage before
+each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
+equality is its id, and no id of the group is reused in a run.

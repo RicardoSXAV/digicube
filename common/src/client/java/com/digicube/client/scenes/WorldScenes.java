@@ -75,6 +75,12 @@ final class WorldScenes {
     private static final int DRAWN_TICKS = 10;
     /** A wait that lasts this many ticks says in the log what it still waits for. */
     private static final int REPORT_TICKS = 100;
+    /**
+     * {@code DIGICUBE_SCENES_GC=true}: a garbage collection before each capture. The renderer keeps a body's chained
+     * parts in maps weakly keyed by the entity, whose equality is its id; the bodies' ids are never reused in a run, so
+     * a run with it gives the same images as one without.
+     */
+    private static final boolean COLLECT = "true".equals(System.getenv("DIGICUBE_SCENES_GC"));
 
     /** How much taller than its box a body may be drawn, and the nameplate's room above it, in blocks. */
     private static final double MODEL_MARGIN = 1.1;
@@ -357,7 +363,8 @@ final class WorldScenes {
 
     /**
      * The client holds exactly the group's bodies named, each shown or hidden as given, and none of the group's
-     * others. A Digimon that is not the group's fails the scene: another group left it in the world.
+     * others. A Digimon that is not the group's fails the scene: another group left it in the world. With
+     * {@link #COLLECT} the garbage is collected the moment they are, before the scene settles and is captured.
      */
     private static Predicate<Minecraft> present(Map<Integer, Boolean> shown) {
         return waiting("bodies", minecraft -> {
@@ -373,7 +380,9 @@ final class WorldScenes {
                 if (digimon.isInvisible() == visible) return "body " + digimon.getId() + " not yet " + (visible ? "shown" : "hidden");
                 found++;
             }
-            return found == shown.size() ? null : found + " of " + shown.size() + " bodies arrived";
+            if (found != shown.size()) return found + " of " + shown.size() + " bodies arrived";
+            if (COLLECT) System.gc();
+            return null;
         });
     }
 
