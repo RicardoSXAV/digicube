@@ -1,0 +1,19 @@
+package com.digicube.client.scenes;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Every group of scenes, in the order the run takes them; title scenes run before the world ones whatever their
+ * place. A new group is a class whose scenes are added here, one line; the runner ({@link ClientScenes}) stays as it is.
+ */
+final class SceneGroups {
+
+    private SceneGroups() {}
+
+    static List<Scene> all() {
+        List<Scene> scenes = new ArrayList<>();
+        scenes.addAll(WorldBaseScenes.scenes());
+        return scenes;
+    }
+}

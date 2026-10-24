@@ -19,7 +19,7 @@ Every world plays one DigiCube Mode, TAMER or CLASSIC, chosen once by its creato
 - **The lock**: any change to the rule (`/gamerule`, the in-world Game Rules screen) reaches
   `DigiCubeModes.ruleChanged` through `GameRuleEvents.changeCallback`, which sets the rule straight back and tells the
   operators online (`chat.digicube.mode.locked`), queued so it follows the line `/gamerule` prints.
-- **Players**: on joining, `DigiCubeModePayload` gives the client the mode (`PartyClient.mode()`); the first join in a
+- **Players**: on joining, `DigiCubeModePayload` gives the client the mode (`PartySession.mode()`); the first join in a
   world prints `chat.digicube.mode.joined`. The Digivice's tab strip ends in TAMER MODE (cyan) or CLASSIC MODE (amber).
 - **The world list**: a world's third line starts with its mode's badge and word ("Tamer, Survival Mode, ..."; the
   narrator reads "Tamer mode, ..."), read from the saved data's file without loading the world
@@ -32,10 +32,11 @@ Every world plays one DigiCube Mode, TAMER or CLASSIC, chosen once by its creato
 
 ## Create World's DigiCube Mode section
 
-`MixinCreateWorldGameTab` (the one mixin: no event reaches a vanilla tab's layout) adds `client/mode/ModeSection`
-under the Game tab's last row: the label "DigiCube Mode" with `InfoKey` five units after it, the note "Can't be changed
-after creation." three under it, and two `ModeButton`s (Classic, Tamer; 101 x 20, eight apart) six under that, none
-picked at first. The rest is Fabric's screen events, wired on every init of `CreateWorldScreen`:
+`MixinCreateWorldGameTab` (the one mixin: no event reaches a vanilla tab's layout) adds `client/mode/ModeSection` (its
+widgets and pick in `ModePicker`) under the Game tab's last row: the label "DigiCube Mode" with `InfoKey` five units
+after it, the note "Can't be changed after creation." three under it, and two `ModeButton`s (Classic, Tamer; 101 x 20,
+eight apart) six under that, none picked at first. The rest is Fabric's screen events, wired on every init of
+`CreateWorldScreen`:
 
 - **A pick** writes `digicube:mode` into the screen's `WorldCreationUiState` game rules; the buttons read it back each
   frame, so the More tab's Game Rules screen and the section always agree. The picked button shows a check before its
@@ -88,7 +89,7 @@ digivolves into. Several signals count together; today two, the foes it beats an
   `gui.digicube.evolution.grows`).
 - **The Champion**: the tamer still digivolves it (V, the wheel, the tree), on DigiSoul; no form is named
   (`EvolutionController.evolve` refuses any other with `raised`), and the first commit binds the raising's pick.
-- **The client**: the V key and the wheel never open the tree for a choice (`PartyClient.picksForm`); the wheel says
+- **The client**: the V key and the wheel never open the tree for a choice (`PartySession.picksForm`); the wheel says
   ITS RAISING DECIDES. The tree names no branch ahead of the partner (`EvolutionTree.hidden`: a blank "?" plate, no
   silhouette, attacks or NEW tag), asks nothing, gives a Baby II no key and a Rookie a DIGIVOLVE that names no form,
   and words its sentences for CLASSIC (`*_classic` keys).

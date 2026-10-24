@@ -114,7 +114,7 @@ Lion Sword draws it and strikes the ordered target; on Beast King Fist it is ref
 
 ## Checks
 
-- `leomon_checks` ([testing.md](../testing.md#index-of-checks)): the stance's clock (draw 15, hold 100, sheathe 15, the
+- `leomon_checks` ([checks.md](../checks.md)): the stance's clock (draw 15, hold 100, sheathe 15, the
   sword out from tick 4 to 125, the cooldown after it), the slash combo against short prey (an Agumon) and tall prey (a
   Garurumon): only while the sword holds, its forms in order, chained, +25 a hit; the stab from a run (no gather, +35) and
   from the air, a leap at prey on a ledge, the fist refused until full, the gauge kept through a save, the punch spending

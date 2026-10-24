@@ -58,9 +58,8 @@ read it from there.
    one. When the docs and reality disagree, **the decompiled Minecraft source in the IDE is the truth.**
 5. **`common/` must never import a loader.** No `net.fabricmc.*`, no `net.neoforged.*`. See
    [agents/architecture.md](agents/architecture.md).
-6. **Client code must never run on a dedicated server.** See
-   [agents/architecture.md](agents/architecture.md#client--server-side-safety). This is the single most common way
-   to crash a modded server.
+6. **Client code must never run on a dedicated server.** Client code with no loader API is shared in
+   `common/src/client`; see [agents/architecture.md](agents/architecture.md#client--server-side-safety).
 7. **The build must pass before you say you are done.** `./gradlew build`. Not "it should compile". On Windows use
    `gradlew.bat`; the rest of the commands are in [agents/build-and-run.md](agents/build-and-run.md).
 8. **Content is data, code is mechanics.** Adding a new Digimon should not require new Java. If it does, the system
@@ -80,7 +79,8 @@ read it from there.
 | [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, `runs/` folders, crash logs |
 | [agents/releasing.md](agents/releasing.md) | a release: version numbers, tags and their changelog, the CurseForge upload, the jar |
 | [agents/branches.md](agents/branches.md) | work for a later release (`update/` branches, worktrees), merging into `main`, agents sharing a checkout |
-| [agents/testing.md](agents/testing.md) | verifying server behaviour: `DIGICUBE_SCENARIO` runs, balance runs, gait checks, the index of every check |
+| [agents/testing.md](agents/testing.md) | verifying server behaviour: `DIGICUBE_SCENARIO` runs, balance runs, gait checks |
+| [agents/checks.md](agents/checks.md) | the index of every named check and regression task |
 | [agents/domain.md](agents/domain.md) | species sheets (`DigimonSpecies`), evolution and growth, ownership, the first partner (`StarterFlow`), levels and XP (`Progression`), defeat, healing and food, drops (`DigimonDrops`, Digimeat), creative play, the scan and Digitama (`Scan`, `DigitamaItem`), spawning and its regions, whom wild Digimon fight (`WildGrudge`) |
 | [agents/combat.md](agents/combat.md) | crits (`CriticalHits`), combat marks (`CombatMarkState`, `FreezeMark`), attacks as data (`DigimonAttack`, `IceCombo`, `PounceAttacks`, `BreathAttacks`), tactics (`DigimonTactics`) and matchup balance, wraps (`ConstrictionCoil`), ink, projectiles |
 | [agents/authored-attacks.md](agents/authored-attacks.md) | a move in `authored_attacks.json` (`AuthoredVolumeAttack`): bursts at the target, travelling sweeps and dashes, leaps, discharges (`ArcDischarge`), whole turns in a clip, particle styles, sound cues, stacked uses, volleys |
@@ -89,8 +89,8 @@ read it from there.
 | [agents/locomotion.md](agents/locomotion.md) | speeds and strides (`DigimonGait`), gait clips (`GaitDriver`), gait changes, pivots, turning (`SteadyBodyControl`), the head (`GlanceGoal`), strolls, following (`FollowOwnerGoal`), swimming on a path, ice (`IceSlip`), stepping down, hovering, `travel_facing`, pathing |
 | [agents/agility.md](agents/agility.md) | a body's own leap, crouch, roll and tuck (`body.leap`, `body.crouch`, `_crouch` twins), the AI's duck/roll/leap clear, blows' `launch`, shots' `falloff` |
 | [agents/mounts.md](agents/mounts.md) | anything a rider does (`RiderAttack`, `RiderControls`, attack tiles): getting on, pose, water and sea mounts, pace, leaps, charges, flying mounts |
-| [agents/flight.md](agents/flight.md) | flying under a rider (`AerialRiding`, `AerialHandling`): agile flight (dive, boost, slide, barrel roll, skim), the flight reserve's costs (`FlightReserve`), attacks on the wing (pounce wing forms), the catalog's `flight` (`FlightPose`, `FlightLook`), `FlightFeel` |
-| [agents/effects.md](agents/effects.md) | glows over water (`AfterWaterEffects`), shader packs (`ShaderPacks`), particles (`DCParticles`), shot styles (`ShotStyle`), breaths of puffs (`FrostBreathRenderer`, water jets `WaterJetRenderer`, `WetSurfaces`), bodies of fire (`glow`), burning bodies (`BurnedVisuals`, `BurningFlames`), bolts (`ArcRenderer`), texture expressions (`expressions`), mouths (`mouth`), voices (`voices.json`) |
+| [agents/flight.md](agents/flight.md) | flying under a rider (`AerialRiding`, `AerialHandling`): agile flight (dive, boost, slide, barrel roll, skim), the reserve's costs (`FlightReserve`), attacks on the wing (pounce wing forms), the catalog's `flight` (`FlightPose`, `FlightLook`), `FlightFeel` |
+| [agents/effects.md](agents/effects.md) | glows over water (`AfterWaterEffects`), `ShaderPacks`, `DCParticles`, `ShotStyle`, breaths of puffs (`FrostBreathRenderer`, water jets `WaterJetRenderer`, `WetSurfaces`), bodies of fire (`glow`), burning bodies (`BurnedVisuals`, `BurningFlames`), bolts (`ArcRenderer`), texture `expressions`, `mouth`, `voices.json` |
 | [agents/digivice-item.md](agents/digivice-item.md) | the Digivice item (`Digivices`, `DroppedDigivice`): handing out, binding, storage, drops, the locator, the recall chip (`RecallChip`) |
 | [agents/screens.md](agents/screens.md) | a screen: the GUI language (`DigiTheme`, `DigiPanels`), the Digivice screen (`DigiviceScreen`: Analyzer with its marks guide, record (`AnalyzerWitness`) and SCAN page (`ScanPage`), Digispace, the DIGIVOLUTION tree and its choice (`EvolutionSheet`, `EvolutionTree`)) |
 | [agents/command-wheel.md](agents/command-wheel.md) | the command wheel (`CommandWheelScreen`, `CommandWheelReadout`): its orders, layout, pointing and cursor; universal control: AUTO per attack (`ManualAttacks`) and attack orders (`DigimonEntity.orderAttack`, `AttackOrders`) |

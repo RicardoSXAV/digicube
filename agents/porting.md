@@ -25,7 +25,10 @@ The layout already anticipates this, so no rewrite is required:
    and reads them there, never in `init`.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
-   `common/`.**
+   `common/`.** The same holds for client code: `multiloader-loader` already compiles the
+   shared client code in `common/src/client` into the new loader. Rather than copy a client
+   class from `fabric/`, put its Fabric API calls behind a seam and move it there
+   ([architecture.md](architecture.md#shared-client-code)).
 
 `neoforge_version` is already pinned in `gradle.properties`.
 

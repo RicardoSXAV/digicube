@@ -1,0 +1,34 @@
+package com.digicube.mixin;
+
+import com.digicube.Constants;
+import com.digicube.client.ClientDumpScenario;
+import com.digicube.client.scenes.ClientScenes;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
+ * ({@link ClientDumpScenario}, {@link ClientScenes}), run at the end of each client tick with no loader event. It lives
+ * in the shared client code so it reaches both the dump in {@code common}'s main and the scenes runner beside it.
+ *
+ * <p>A mixin edits a vanilla class at load time. Reach for one only when there is
+ * no event or API that does the job -- they break on every Minecraft update and
+ * conflict with other mods.
+ */
+@Mixin(Minecraft.class)
+public class MixinMinecraft {
+
+    @Inject(at = @At("TAIL"), method = "<init>")
+    private void digicube$onClientInit(CallbackInfo info) {
+        Constants.LOG.info("DigiCube mixins are applying.");
+    }
+
+    @Inject(at = @At("TAIL"), method = "tick")
+    private void digicube$onClientTick(CallbackInfo info) {
+        ClientDumpScenario.tick((Minecraft) (Object) this);
+        ClientScenes.tick((Minecraft) (Object) this);
+    }
+}

@@ -19,6 +19,7 @@ digicube/
 │       └── multiloader-loader.gradle   <- applied to loader modules only
 │
 ├── common/                 <- 90%+ of the mod lives here. No loader imports.
+│   ├── src/client/java/    <- shared client code: every loader compiles it in; main cannot see it (below)
 │   └── src/main/
 │       ├── java/com/digicube/
 │       │   ├── Constants.java          <- MOD_ID, LOG, id() helper
@@ -46,23 +47,22 @@ digicube/
         ├── java/com/digicube/fabric/
         │   ├── DigiCubeFabric.java              <- main entry point
         │   ├── client/DigiCubeFabricClient.java <- client-only entry point
-        │   ├── client/gui/                      <- the DigiCube GUI language: DigiTheme, DigiPanels, DigimonPreview
-        │   ├── client/starter/                  <- the Partner Link screen and its client gate
-        │   ├── client/digivice/                 <- the Digivice screen: shell, Analyzer and Digispace tabs
-        │   ├── client/dev/                      <- the developer panel, opened from the wheel gear (dev only)
+        │   ├── client/                          <- client code that calls the Fabric API; the rest of
+        │   │                                       each package is in common/src/client
         │   ├── dev/FabricDevNetworking.java     <- developer panel transport
         │   ├── platform/FabricPlatformHelper.java
         │   └── mixin/                           <- Fabric-only mixins
         └── resources/
             ├── fabric.mod.json
             ├── digicube.fabric.mixins.json
-            └── META-INF/services/...            <- wires up the platform helper
+            └── META-INF/services/...            <- wires up the platform helpers
 ```
 
 **How the modules combine:** `fabric/` does not depend on a compiled `common` jar.
 `buildSrc/src/main/groovy/multiloader-loader.gradle` feeds `common`'s *source files*
-into the Fabric compile task, so `fabric/build/libs/digicube-fabric-26.2.jar` is a
-single standalone jar. That is why there is no "common jar" to ship.
+(`commonJava` from `src/main`, `commonClientJava` from `src/client`) into the Fabric
+compile task, so `fabric/build/libs/digicube-fabric-26.2.jar` is a single standalone
+jar. That is why there is no "common jar" to ship.
 
 ## The module boundary — the most important rule
 
@@ -93,6 +93,34 @@ differ per loader.
 | Item / block / entity classes and registration | Fabric API event subscriptions |
 | Recipes, loot tables, tags, lang, models, textures | Renderer and model-layer registration |
 | Anything using only `net.minecraft.*` | Networking channel setup |
+| Renderers, models, screens with no loader API (`src/client`) | Client code that needs the Fabric API |
+
+### Shared client code
+
+`common/src/client/java` is a source set of its own for client code that needs no loader API: renderers, models,
+screens, the GUI language. It compiles against `common`'s main and plain Minecraft (`:common:clientClasses`, part
+of `check`), so a loader import or a reference to a `fabric/` class fails the build there, and `common`'s main
+cannot see it. Every loader compiles it into its own jar beside the main sources. Its classes keep the
+`com.digicube.fabric.client.*` packages they share with `fabric/`'s client code, so one package can sit in both
+trees: the shared half never names the `fabric/` half, the other way round is fine. A client class belongs here
+once it and every class it references (javadoc links included) need no loader API; move it with `git mv` and keep
+its package.
+
+A seam makes a class shareable when only part of what it reaches is Fabric's. An accessor or invoker it calls is a
+mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.mixins.json` (`MixinEvolutionRenderType`,
+`MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
+`fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
+`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked).
+State a screen reads from a Fabric client sits in a shared abstract class that client extends, the subclass keeping the
+Fabric registrations and `send`: `PartySession` (`PartyClient`), `DevSession` (`DevClient`), `StarterSession`
+(`StarterClient`). `ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
+`RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
+`Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`; a client-only one through `ClientServices.PLATFORM`
+(`IClientPlatformHelper` in `common/src/client`, implemented by `FabricClientPlatformHelper` and listed in its own
+`META-INF/services/` file), as `CommandWheelScreen` asks the wheel key's `boundKey`. A handler for a loader event is a
+plain public method the loader's client entry point registers, where the class used to register it, so each event runs
+its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
+`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
 
 ## Assets vs data
 
@@ -108,13 +136,19 @@ Putting a file in the wrong tree means it is silently ignored — with no error 
 ## Client / server side safety
 
 Minecraft runs as two logical sides. A dedicated server jar does not contain
-`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`.
+`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`,
+the single most common way to crash a modded server.
 
 Rules:
 
-- **Never** reference `net.minecraft.client.*` from `common/`, except inside a mixin that
-  is listed under `"client"` in the mixin config, and in `com.digicube.client`, whose classes
-  only such a mixin reaches (`MixinMinecraft` runs the client dump, `ClientDumpScenario`).
+- **Never** reference `net.minecraft.client.*` from `common/src/main`, except inside a mixin
+  that is listed under `"client"` in the mixin config, and in `com.digicube.client`, whose
+  classes only client code reaches (the client dump, `ClientDumpScenario`). A client mixin
+  that calls shared client code sits in `common/src/client`, in the same mixin package and
+  config: `MixinMinecraft` runs the dump and the scenes runner (`ClientScenes`) from there.
+- The shared client code in `common/src/client` ships in the jar a dedicated server loads,
+  so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
+  another client class. Nothing on the server's path names one of its classes.
 - Client-only registration — renderers, screens, key binds, model layers — goes in
   `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`.
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**

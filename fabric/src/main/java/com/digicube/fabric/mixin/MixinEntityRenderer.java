@@ -30,7 +30,7 @@ public class MixinEntityRenderer {
         // A Burned body glows and burns in its own flames (BurnedVisuals, MixinEntityRenderDispatcher), never under
         // vanilla's sheet of fire.
         float burn = entity instanceof LivingEntity living ? com.digicube.fabric.client.render.BurnedVisuals.burn(living) : 0;
-        extra.setData(com.digicube.fabric.client.render.BurnedVisuals.BURNING, burn <= 0 ? null : new com.digicube.fabric.client.render.BurnedVisuals.Burning(
+        extra.setData(com.digicube.fabric.client.render.BurnedVisuals.BURNING, burn <= 0 ? null : new com.digicube.fabric.client.render.BurningFlames.Burning(
                 com.digicube.fabric.client.render.BurnedVisuals.heat(burn, entity.tickCount + partialTick, entity.getId()), burn, entity.getId()));
         if (burn > 0) state.displayFireAnimation = false;
         // A body an electric shot shocked crackles with lightning for a moment (ShockedBodies, MixinEntityRenderDispatcher).
