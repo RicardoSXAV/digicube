@@ -2,8 +2,10 @@ package com.digicube.mixin;
 
 import com.digicube.Constants;
 import com.digicube.client.ClientDumpScenario;
+import com.digicube.client.ClientScenarioRun;
 import com.digicube.client.scenes.ClientScenes;
 import com.digicube.client.scenes.MarksScenario;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,5 +40,16 @@ public class MixinMinecraft {
     @Inject(at = @At("HEAD"), method = "renderFrame")
     private void digicube$onFrame(boolean advanceGameTime, CallbackInfo info) {
         MarksScenario.frame((Minecraft) (Object) this);
+    }
+
+    /**
+     * A client scenario's window is never shown: the game creates it hidden and shows it at the end of its
+     * constructor, so skipping that call keeps an unattended run from taking the focus and the mouse while frames
+     * still render off screen. Only an unattended scenario run ({@link ClientScenarioRun}) skips it.
+     */
+    @WrapWithCondition(method = "<init>",
+            at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwShowWindow(J)V"))
+    private static boolean digicube$showWindow(long window) {
+        return !ClientScenarioRun.active();
     }
 }
