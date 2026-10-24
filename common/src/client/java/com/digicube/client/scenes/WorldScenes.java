@@ -14,6 +14,7 @@ import com.digicube.party.PartySavedData;
 import com.digicube.registry.DCEntityTypes;
 import com.digicube.registry.DCItems;
 import com.digicube.scan.ScanSavedData;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.core.BlockPos;
@@ -31,7 +32,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -45,7 +48,7 @@ import java.util.function.Supplier;
  * Group {@code world}: every species standing in the frozen scenes world ({@link SceneWorld}), seen from the fixed
  * camera with the HUD shown, so its lit body, its shadow (a serpent's along its body), its glow parts and the wild
  * nameplate are drawn as play draws them: {@code world/<id>.png}. Owned views ({@code world/owned_<id>.png}) use the
- * normal roster, snapshot and crosshair outline, with the camera aimed at the body's centre. Their 192x200 GUI crop
+ * normal roster, snapshot and crosshair outline, with the camera aimed at the body's centre. Their 192x180 GUI crop
  * keeps the body and shadow while leaving the live party strip and hotbar outside it. The player is in creative for
  * these views, where a Champion may be deployed directly; temporary party, device, Analyzer and scan registries are
  * restored afterward, along with survival and the empty inventory ({@code world/owned_restored.png}). Then a still
@@ -200,7 +203,7 @@ final class WorldScenes {
         void owned(SceneContext context, Body body) {
             showHud(context.minecraft());
             // The live HUD is needed for partner aim. Keep its animated strip and hotbar outside this body view.
-            context.crop(118, 0, 192, 200);
+            context.crop(118, 0, 192, 180);
             context.onServer(server -> {
                 clear();
                 ServerPlayer player = tamer(server);
@@ -228,7 +231,12 @@ final class WorldScenes {
                 staged.session(player.getUUID()).creative = true;
                 DigimonEntity entity = create(server, body);
                 entity.setOwner(player);
-                place(entity, distance(entity, player, 0), 0, YAW);
+                NativeGroundModel.Definition model = NativeGroundModel.definitions().get(body.species());
+                double margin = model == null ? 0 : model.cullingMargin() * entity.getBody().modelScale();
+                // The culling extent includes long snouts and tails; stay inside the ordinary 24-block aim reach.
+                int framed = Math.max(distance(entity, player, 0),
+                        (int) Math.ceil(Math.min(22, entity.getBbWidth() + 2 * margin)));
+                place(entity, framed, 0, YAW);
                 add(server, entity);
                 var member = staged.roster().get(body.uuid());
                 if (member == null || member.slot() != 0 || PartyManager.live(staged, member) != entity) {
@@ -252,6 +260,7 @@ final class WorldScenes {
         void endOwned(SceneContext context) {
             showHud(context.minecraft());
             context.camera(SceneWorld.YAW, SceneWorld.PITCH);
+            requireRestored(context);
             context.onServer(server -> {
                 clear();
                 ServerPlayer player = tamer(server);
@@ -263,7 +272,8 @@ final class WorldScenes {
                 storage.set(ScanSavedData.TYPE, scan);
                 storage.set(DigiviceSavedData.TYPE, devices);
                 player.setGameMode(gameType);
-                parties.session(player.getUUID()).sync.invalidate();
+                // The original connection baseline remembers the empty party and would deduplicate its restoration.
+                parties.forgetSession(player.getUUID());
             });
             context.until(present(Map.of()));
             context.until(minecraft -> minecraft.player.getInventory().isEmpty()
@@ -344,6 +354,7 @@ final class WorldScenes {
         /** The pool filled back in and every body gone: the world as the group found it. */
         void restore(SceneContext context) {
             showHud(context.minecraft());
+            requireRestored(context);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
                 clear();
@@ -458,6 +469,26 @@ final class WorldScenes {
     private static void showHud(Minecraft minecraft) {
         Hud hud = minecraft.gui.hud;
         if (hud.isHidden()) hud.toggle();
+    }
+
+    /** Both cleanups must return the exact starting frame, including the connection's HUD state. */
+    private static void requireRestored(SceneContext context) {
+        var reference = context.minecraft().gameDirectory.toPath().resolve(ClientScenes.FOLDER)
+                .resolve("world_base/hud_shown.png");
+        context.check(image -> {
+            try (var input = Files.newInputStream(reference); NativeImage before = NativeImage.read(input)) {
+                if (image.getWidth() != before.getWidth() || image.getHeight() != before.getHeight()) {
+                    return "restored frame size differs from world_base/hud_shown";
+                }
+                int changed = 0;
+                for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
+                    if (image.getPixel(x, y) != before.getPixel(x, y)) changed++;
+                }
+                return changed == 0 ? null : "restored frame differs from world_base/hud_shown at " + changed + " pixels";
+            } catch (IOException failure) {
+                throw new IllegalStateException("could not read world_base/hud_shown", failure);
+            }
+        });
     }
 
     /**
