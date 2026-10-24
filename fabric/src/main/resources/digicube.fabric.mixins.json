@@ -19,9 +19,7 @@
     "MixinGuiGraphicsExtractor",
     "MixinHud",
     "MixinCreateWorldGameTab",
-    "MixinWorldListEntry",
-    "KeyMappingAccessor",
-    "LocalPlayerAccessor"
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
