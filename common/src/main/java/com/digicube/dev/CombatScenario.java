@@ -102,6 +102,7 @@ public final class CombatScenario {
         if (NAME.equals("tamer_checks")) { com.digicube.party.TamerScenario.tick(level); return; }
         if (NAME.equals("spawn_checks")) { com.digicube.spawn.SpawnScenario.tick(level); return; }
         if (NAME.equals("dump")) { DumpScenario.tick(level); return; }
+        if (NAME.equals("mark_tracker_checks")) { MarkTrackerScenario.tick(level); return; }
         if (NAME.startsWith("balance:")) { BalanceScenario.tick(level, NAME.substring(8)); return; }
         try {
             if (!started) start(level);

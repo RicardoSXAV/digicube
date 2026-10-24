@@ -47,6 +47,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](testing.md#registry-dump) |
 | `scenes` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | fixed images of the game | [Client scenes](testing.md#client-scenes) |
 | `marks` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | combat marks as a client reads them, frame by frame: a Burn ends with its fire, emblems show and clear | [Client marks](testing.md#client-marks) |
+| `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](testing.md#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 

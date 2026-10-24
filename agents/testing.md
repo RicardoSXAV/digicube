@@ -138,3 +138,9 @@ water, one put out as a dousing shot does, the tamer itself (its view's fire), a
 emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
 Burn with no fire. Each case logs `[client-marks] PASS|FAIL <case>` with its frame counts; the run quits with
 `[client-scenario] PASS|FAIL marks cases=5 failed=<n>`.
+
+`DIGICUBE_SCENARIO=mark_tracker_checks` (`MarkTrackerScenario`) records a real vanilla `ServerEntity` tracker's
+movement, head and velocity packets for a moving, turning cow outside the level's entity list. The unmarked control
+updates at its three-tick interval; draining Inked and Exposed readouts each keep intermediate movement updates.
+Velocity tracking is disabled in the probe: changing a mark must not force velocity packets. Each case logs its
+packet ticks and payloads, followed by `[scenario] PASS|FAIL mark_tracker_checks`.
