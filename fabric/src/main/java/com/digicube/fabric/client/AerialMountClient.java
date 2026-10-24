@@ -4,8 +4,8 @@ import com.digicube.Constants;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.ai.AerialInput;
 import com.digicube.entity.ai.AerialInputPayload;
+import com.digicube.platform.ClientServices;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 
@@ -38,7 +38,7 @@ public final class AerialMountClient {
                     active && client.options.keySprint.isDown(), active && DigimonEntity.localRiderDives);
             mount.aerialRiding().accept(input);
             if (mount.getId() != lastEntity || input.bits() != lastButtons || ++ticks >= 4) {
-                ClientPlayNetworking.send(new AerialInputPayload(mount.getId(), input.bits()));
+                ClientServices.PLATFORM.sendToServer(new AerialInputPayload(mount.getId(), input.bits()));
                 lastEntity = mount.getId();
                 lastButtons = input.bits();
                 ticks = 0;

@@ -34,8 +34,8 @@ import java.util.function.Supplier;
  * tap (it sets off weakly as soon as it is in its shell, and the reins are back once it is out) and a full spin-up into
  * a dummy (struck, thrown); a full spin follows a swung view far less than a weak one (harder to control fast); a spin
  * into a wall comes back off it. Then Shellmon wild at a dummy: it spins at it and plays its jet on it. Each step waits
- * for the last move to end. The verdict line starts with {@code [shellmon] RESULT}; {@code DIGICUBE_SHELLMON_ONLY=<prefix>}
- * runs the steps named so.
+ * for the last move to end. The verdict line starts with {@code [shellmon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL shellmon_checks}; {@code DIGICUBE_SHELLMON_ONLY=<prefix>} runs the steps named so.
  */
 public final class ShellmonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -479,6 +479,7 @@ public final class ShellmonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[shellmon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} shellmon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

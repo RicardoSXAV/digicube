@@ -28,21 +28,21 @@ final class BattleTestingBody implements DevBody {
     private static final int LEVEL_JUMP = 10, COUNT_JUMP = 5;
     private static final String SIDE_A = "a", SIDE_B = "b";
 
-    private final DevClient client;
+    private final DevSession client;
 
-    BattleTestingBody(DevClient client) { this.client = client; }
+    BattleTestingBody(DevSession client) { this.client = client; }
 
     @Override public int height() { return side(client.sideA) + VS_HEIGHT + side(client.sideB); }
 
-    private static int side(List<DevClient.Fighter> fighters) { return SIDE_HEADER + fighters.size() * ROW + SIDE_PAD; }
+    private static int side(List<DevSession.Fighter> fighters) { return SIDE_HEADER + fighters.size() * ROW + SIDE_PAD; }
 
     @Override public String summary() {
         return (summary(client.sideA) + " VS " + summary(client.sideB)).toUpperCase(Locale.ROOT);
     }
 
-    private static String summary(List<DevClient.Fighter> side) {
+    private static String summary(List<DevSession.Fighter> side) {
         if (side.size() != 1) return total(side) + " DIGIMON";
-        DevClient.Fighter only = side.getFirst();
+        DevSession.Fighter only = side.getFirst();
         return (only.count > 1 ? only.count + " " : "") + name(only.species) + " " + only.level;
     }
 
@@ -69,7 +69,7 @@ final class BattleTestingBody implements DevBody {
         DigiPanels.bevel(g, sx, sy, sw, 12, 2, hover ? DigiTheme.AMBER : DigiTheme.EDGE_LIGHT, DigiTheme.SHADOW);
         g.text(font, "SWAP", sx + (sw - font.width("SWAP")) / 2, sy + 2, hover ? DigiTheme.AMBER : DigiTheme.WHITE, false);
         canvas.click(sx, sy, sw, 12, () -> {
-            List<DevClient.Fighter> a = new ArrayList<>(client.sideA);
+            List<DevSession.Fighter> a = new ArrayList<>(client.sideA);
             client.sideA.clear();
             client.sideA.addAll(client.sideB);
             client.sideB.clear();
@@ -81,7 +81,7 @@ final class BattleTestingBody implements DevBody {
         GuiGraphicsExtractor g = canvas.graphics();
         Font font = canvas.font();
         boolean a = key.equals(SIDE_A);
-        List<DevClient.Fighter> side = a ? client.sideA : client.sideB;
+        List<DevSession.Fighter> side = a ? client.sideA : client.sideB;
         int stripe = a ? DigiTheme.TEAL : DigiTheme.RED, h = side(side);
 
         DigiPanels.frame(g, x - 1, y - 1, w + 2, h + 2, 0, DigiTheme.withAlpha(DigiTheme.VOID, 0xB0), 3);
@@ -105,7 +105,7 @@ final class BattleTestingBody implements DevBody {
         g.outline(ax, ay, aw, 11, addHover ? DigiTheme.AMBER : room ? DigiTheme.EDGE_LIGHT : DigiTheme.EDGE_DIM);
         g.text(font, add, ax + 5, ay + 2, addHover ? DigiTheme.AMBER : room ? DigiTheme.WHITE : DigiTheme.MUTED, false);
         if (room) canvas.click(ax, ay, aw, 11, () -> {
-            DevClient.Fighter fighter = new DevClient.Fighter(null);
+            DevSession.Fighter fighter = new DevSession.Fighter(null);
             if (!side.isEmpty()) fighter.level = side.getLast().level;
             side.add(fighter);
             int index = side.size() - 1;
@@ -115,10 +115,10 @@ final class BattleTestingBody implements DevBody {
         for (int i = 0; i < side.size(); i++) row(canvas, key, side, i, x, y + SIDE_HEADER + i * ROW, w);
     }
 
-    private void row(DevCanvas canvas, String key, List<DevClient.Fighter> side, int index, int x, int y, int w) {
+    private void row(DevCanvas canvas, String key, List<DevSession.Fighter> side, int index, int x, int y, int w) {
         GuiGraphicsExtractor g = canvas.graphics();
         Font font = canvas.font();
-        DevClient.Fighter fighter = side.get(index);
+        DevSession.Fighter fighter = side.get(index);
         DigimonSpecies species = fighter.species == null ? null : DigimonSpeciesRegistry.get(fighter.species).orElse(null);
         boolean open = canvas.picking(key + index);
         if (index > 0) g.fill(x + 8, y, x + w - 4, y + 1, DigiTheme.withAlpha(DigiTheme.EDGE_DIM, 0x80));
@@ -181,25 +181,25 @@ final class BattleTestingBody implements DevBody {
         canvas.click(x, y, STEP, 12, action);
     }
 
-    private void pick(DevCanvas canvas, String key, List<DevClient.Fighter> side, DevClient.Fighter fighter, int index, int x, int y) {
+    private void pick(DevCanvas canvas, String key, List<DevSession.Fighter> side, DevSession.Fighter fighter, int index, int x, int y) {
         canvas.pickSpecies(key + index, x, y, ROW, fighter.species, picked -> {
             if (side.contains(fighter)) fighter.species = picked;
         });
     }
 
-    private static void level(DevClient.Fighter fighter, int direction) {
+    private static void level(DevSession.Fighter fighter, int direction) {
         int step = Minecraft.getInstance().hasShiftDown() ? LEVEL_JUMP : 1;
         fighter.level = Progression.clampLevel(fighter.level + direction * step);
     }
 
     /** Steps a kind's count, keeping it within one kind's cap and the side within its own. */
-    private static void count(List<DevClient.Fighter> side, DevClient.Fighter fighter, int direction) {
+    private static void count(List<DevSession.Fighter> side, DevSession.Fighter fighter, int direction) {
         int step = Minecraft.getInstance().hasShiftDown() ? COUNT_JUMP : 1;
         int others = total(side) - fighter.count;
         fighter.count = Math.clamp(fighter.count + (long) direction * step, 1, Math.min(BattleRoster.MAX_COUNT, BattleRoster.MAX_SIDE - others));
     }
 
-    private static int total(List<DevClient.Fighter> side) {
+    private static int total(List<DevSession.Fighter> side) {
         return side.stream().mapToInt(fighter -> fighter.count).sum();
     }
 

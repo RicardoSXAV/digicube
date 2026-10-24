@@ -88,7 +88,9 @@ Five sounds in `assets/digicube/sounds/ikkakumon/`, named in `voices.json` and t
 - `gait_checks:ikkakumon`: walk, panic and run all planted.
 - `sea_mount_checks`:
   - cruise, surge, dive, the surface at its float line, the keys and a breach;
-  - the surface: it climbs 70 ticks, not 110 (once afloat it swims on level at full pace and would reach the quay);
+  - the surface: it climbs 70 ticks, not 110 (once afloat it swims on level at full pace and would reach the quay), or
+    longer for a slower surface holder: its own climb to its float line at its swim pace up the view and `LEVEL_OFF` 40
+    more (Shellmon 85), so the last 20 ticks judge it settled, not still arriving;
   - `surface surge`: 45 ticks along the surface looking 70 % of `surface_dive` down, within 0.25 blocks of the float
     line at 80 % of the surge;
   - `surface dive`: 15 degrees past `surface_dive`, it sinks over 1.2 blocks in 30 ticks;

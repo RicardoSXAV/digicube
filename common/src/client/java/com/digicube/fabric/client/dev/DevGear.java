@@ -21,7 +21,7 @@ public final class DevGear {
     private DevGear() {}
 
     /** Whether the wheel shows the gear at all. */
-    public static boolean available() { return DevClient.get() != null; }
+    public static boolean available() { return DevSession.get() != null; }
 
     public static boolean over(double mouseX, double mouseY, int screenWidth, int screenHeight) {
         int x = screenWidth - MARGIN - SIZE - SLACK, y = screenHeight - MARGIN - SIZE - SLACK;
@@ -29,7 +29,7 @@ public final class DevGear {
     }
 
     public static void open() {
-        DevClient client = DevClient.get();
+        DevSession client = DevSession.get();
         if (client != null) Minecraft.getInstance().gui.setScreen(new DevPanelScreen(client));
     }
 

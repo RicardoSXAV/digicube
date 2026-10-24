@@ -33,8 +33,8 @@ Without a pack, the shape shaders draw as before.
 A kinetic shot may have a `shot_style` (`ShotStyle`, `cannon` for the Hunting Cannon): the report and the
 burst are server-sent sounds and particles, the trail is strewn by each client along the stretch the bolt
 flew. The particles are `DCParticles`, flat pixel planes that tumble in 3D, drawn by
-`fabric/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are original
-cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
+`common/src/client/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are
+original cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
 [species/ganimon.md](species/ganimon.md), the `magma` style (Monochromon's Volcano Strike) in
 [species/monochromon.md](species/monochromon.md#volcano-strike), the `fire` style (Greymon's Mega Flame, which bursts in a
 blast) in [species/greymon.md](species/greymon.md#mega-flame), the `electric` style (Kabuterimon's Mega Blaster: its
