@@ -15,6 +15,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Block;
@@ -166,7 +168,7 @@ final class WorldScenes {
                 List<DigimonEntity> entities = new ArrayList<>();
                 for (Body body : bodies) {
                     DigimonEntity entity = create(server, body);
-                    entity.setInvisible(true);
+                    hide(entity, true);
                     if (body.island()) {
                         place(entity, distance(entity, tamer, 0), 0);
                         islands.add(BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ()));
@@ -209,7 +211,7 @@ final class WorldScenes {
                 MinecraftServer server = minecraft.getSingleplayerServer();
                 if (server == null) throw new IllegalStateException("no integrated server");
                 server.execute(() -> {
-                    for (DigimonEntity entity : out) entity.setInvisible(entity.getId() != body.id());
+                    for (DigimonEntity entity : out) hide(entity, entity.getId() != body.id());
                 });
                 return true;
             });
@@ -270,6 +272,16 @@ final class WorldScenes {
             }
             return new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
         }
+    }
+
+    /**
+     * Server thread: hides a body under vanilla's invisibility, or shows it. The effect, not the bare flag: each sync
+     * sets the flag from the effects, and a step ticks them.
+     */
+    private static void hide(DigimonEntity entity, boolean hidden) {
+        if (hidden) entity.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+        else entity.removeEffect(MobEffects.INVISIBILITY);
+        entity.setInvisible(hidden);
     }
 
     /** Server thread: a wild body of the species, no AI, its UUID and network id fixed, not yet in the level. */
