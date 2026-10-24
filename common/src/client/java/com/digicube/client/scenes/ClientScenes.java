@@ -137,7 +137,8 @@ public final class ClientScenes {
             if (!asked[0]) {
                 asked[0] = true;
                 if (scene.inWorld()) SceneWorld.pinCamera(minecraft);
-                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), image -> taken[0] = image);
+                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), context[0].clockHeld(),
+                        image -> taken[0] = image);
                 return false;
             }
             if (taken[0] == null) return false;
