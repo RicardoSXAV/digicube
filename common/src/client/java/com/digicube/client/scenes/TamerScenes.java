@@ -9,6 +9,9 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
@@ -70,7 +73,7 @@ final class TamerScenes {
             Screen screen = client.gui.screen();
             if (!titled(screen, PARTNER_LINK)) return false;
             trace(client, "before pick");
-            SceneInput.click(client, FIRST_TILE_X, FIRST_TILE_Y);
+            click(screen, FIRST_TILE_X, FIRST_TILE_Y);
             trace(client, "after pick");
             if (screen.children().stream().noneMatch(child -> says(child, LINK_READY))) {
                 throw new IllegalStateException("the click on the first tile picked no starter");
@@ -138,8 +141,14 @@ final class TamerScenes {
     private static void escape(Minecraft minecraft, String title) {
         Screen screen = minecraft.gui.screen();
         if (!titled(screen, title)) throw new IllegalStateException("expected " + title + " open, found " + name(screen));
-        SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
+        screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
         if (minecraft.gui.screen() == screen) throw new IllegalStateException(title + " stayed open after Esc");
+    }
+
+    private static void click(Screen screen, int x, int y) {
+        MouseButtonEvent event = new MouseButtonEvent(x + 0.5, y + 0.5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
     }
 
     static void trace(Minecraft minecraft, String phase) {
