@@ -25,7 +25,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Actual dedicated-server lifecycle tests, including a second-process disk reload. No client input. */
+/**
+ * Actual dedicated-server lifecycle tests, including a second-process disk reload. No client input. The run ends with
+ * {@code [scenario] PASS|FAIL digivice_checks} (or {@code digivice_checks_reload}) and the cases passed.
+ */
 public final class DigiviceScenario {
     private static final UUID DISK_OWNER = UUID.fromString("6af0d9cd-dbf2-4e83-a1df-1e753111c189");
     private final List<DroppedDigivice> drops = new ArrayList<>();
@@ -91,6 +94,7 @@ public final class DigiviceScenario {
         } catch (Exception error) {
             done = true;
             Constants.LOG.error("[digivice] FAIL after {} cases", passed, error);
+            Constants.LOG.error("[scenario] FAIL {} cases={}", name, passed);
             level.getServer().halt(false);
         }
     }
@@ -176,11 +180,11 @@ public final class DigiviceScenario {
         var address = DigiviceSavedData.get(level.getServer()).device(owner.getUUID()).drop().orElseThrow();
         device = (DroppedDigivice) level.getEntity(address.entity()); drops.add(device);
         check(device != null && count(owner)==0, "death inventory drop retains owner and unique device");
-        var ownerView = com.digicube.fabric.digivice.FabricDigivices.snapshot(owner);
+        var ownerView = Digivices.locatorSnapshot(owner);
         check(ownerView.markers().stream().anyMatch(m -> m.entity().equals(device.getUUID()) && m.owned()), "locator identifies the owner's dropped device");
-        check(com.digicube.fabric.digivice.FabricDigivices.snapshot(stranger).markers().stream().noneMatch(DigiviceLocatorPayload.Marker::owned), "other players' devices do not get an owned HUD marker");
+        check(Digivices.locatorSnapshot(stranger).markers().stream().noneMatch(DigiviceLocatorPayload.Marker::owned), "other players' devices do not get an owned HUD marker");
         Vec3 original = owner.position(); owner.setPos(2000,301,3);
-        check(com.digicube.fabric.digivice.FabricDigivices.snapshot(owner).markers().stream().anyMatch(DigiviceLocatorPayload.Marker::owned), "owner's direction marker persists beyond the beam's range");
+        check(Digivices.locatorSnapshot(owner).markers().stream().anyMatch(DigiviceLocatorPayload.Marker::owned), "owner's direction marker persists beyond the beam's range");
         owner.setPos(original);
         replacements(level);
         for(var damage : List.of(level.damageSources().lava(),level.damageSources().cactus(),level.damageSources().explosion(null,null),level.damageSources().genericKill(),level.damageSources().fellOutOfWorld()))
@@ -255,6 +259,7 @@ public final class DigiviceScenario {
     }
     private void finish(ServerLevel level) {
         done=true; Constants.LOG.info("[digivice] RESULT {} cases passed",passed);
+        Constants.LOG.info("[scenario] PASS {} cases={}", System.getenv("DIGICUBE_SCENARIO"), passed);
         for(int x=3;x<=4;x++)level.setChunkForced(x,0,false);
         level.getServer().halt(false);
     }

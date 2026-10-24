@@ -18,6 +18,7 @@ import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyHealthPayload;
 import com.digicube.party.PartyMemberView;
 import com.digicube.party.PartySnapshotPayload;
+import com.digicube.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -206,6 +207,6 @@ public final class PartyClient extends PartySession {
 
     @Override
     public void send(PartyActionPayload payload) {
-        if (ClientPlayNetworking.canSend(PartyActionPayload.TYPE)) ClientPlayNetworking.send(payload);
+        if (ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE)) ClientServices.PLATFORM.sendToServer(payload);
     }
 }

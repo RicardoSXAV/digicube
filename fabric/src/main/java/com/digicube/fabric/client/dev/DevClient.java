@@ -6,6 +6,7 @@ import com.digicube.dev.DevActionPayload;
 import com.digicube.dev.DevStatePayload;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
+import com.digicube.platform.ClientServices;
 import com.digicube.platform.Services;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -64,6 +65,6 @@ public final class DevClient extends DevSession {
 
     @Override
     void send(String action, CompoundTag args) {
-        if (ClientPlayNetworking.canSend(DevActionPayload.TYPE)) ClientPlayNetworking.send(new DevActionPayload(action, args));
+        if (ClientServices.PLATFORM.canSendToServer(DevActionPayload.TYPE)) ClientServices.PLATFORM.sendToServer(new DevActionPayload(action, args));
     }
 }
