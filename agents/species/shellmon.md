@@ -89,7 +89,7 @@ where the drawn neck carries the crown ([effects.md](../effects.md#breaths-and-p
   own movement, as their client last told it), so a fighter walking into the jet is held back rather than flung, and
   the build drains twice as fast out of the jet, forgotten after 40 ticks.
 - `douse`: a burning body it strikes is put out (with the extinguish hiss), and fire blocks (with `mobGriefing`).
-- `wet`: every client wets the block faces the jet strikes (`fabric/.../render/WetSurfaces`): 4 x 4 cells a face, the
+- `wet`: every client wets the block faces the jet strikes (`common/src/client/.../render/WetSurfaces`): 4 x 4 cells a face, the
   struck cell's neighbours within the water's spread, drying over about twelve seconds edges first, a puddle's sheen on
   floors, drips under soaked walls and ceilings, at most 1200 faces (the oldest go first).
 - Drawn by `common/src/client/.../render/WaterJetRenderer` from `hydro_pressure_fx`: one translucent tube through the puffs, sorted
@@ -156,6 +156,10 @@ spin-up).
   and spun up into a dummy (struck, thrown); a weak spin following a swung view far sooner than a full one; a spin off a
   wall; the wild jet's aim (Drill Shell on manual) from 5, 10 and 14 blocks and at a dummy 3 up a pillar: its water on
   the dummy through more than 70 % of the jet; wild, both moves at prey.
+- `sea_mount_checks` ([mounts.md](../mounts.md#sea-mounts)): its swim, surge, dive, keys, breach, surface, haul-out and
+  walk. Climbing at 60 degrees it rises about 0.29 blocks a tick and eases onto its float line from 0.86 below at most
+  0.08 a tick, so it settles about 65 ticks in, never bobbing; its surface climb lasts 85 ticks, not Ikkakumon's 70
+  ([ikkakumon.md](ikkakumon.md#checks)).
 - `:fabric:nativeShellmonTest`: the rider's slots, the crawl's and the heave's pads planted (within three quarters of a
   model pixel), walk and run a walk cycle long, the seat on land, under water and afloat, the jet leaving the drawn
   crown at any aim through the whole jet, standing and over the gait (at rest and crawling, the neck twisted 40 degrees

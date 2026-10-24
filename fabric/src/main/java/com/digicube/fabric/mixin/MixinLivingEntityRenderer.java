@@ -1,8 +1,8 @@
 package com.digicube.fabric.mixin;
 
 import com.digicube.fabric.client.render.InkedVisuals;
+import com.digicube.platform.ClientServices;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
@@ -30,7 +30,7 @@ public class MixinLivingEntityRenderer {
             at = @At("TAIL"))
     private void digicube$turnWithSeat(net.minecraft.world.entity.LivingEntity entity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState state,
                                        float partialTick, CallbackInfo ci) {
-        Float yaw = ((FabricRenderState) state).getData(com.digicube.fabric.client.render.RiderVisuals.YAW);
+        Float yaw = com.digicube.fabric.client.render.RiderVisuals.YAW.get(state);
         if (yaw == null) return;
         state.bodyRot += yaw;
         state.yRot = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(state.yRot - yaw), -85, 85);
@@ -45,7 +45,7 @@ public class MixinLivingEntityRenderer {
             at = @At("TAIL"))
     private void digicube$lookPastLean(net.minecraft.world.entity.LivingEntity entity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState state,
                                        float partialTick, CallbackInfo ci) {
-        float[] lean = ((FabricRenderState) state).getData(com.digicube.fabric.client.render.RiderVisuals.LEAN);
+        float[] lean = com.digicube.fabric.client.render.RiderVisuals.LEAN.get(state);
         if (lean == null) return;
         state.xRot = net.minecraft.util.Mth.clamp(state.xRot - lean[0], -85, 85);
     }
@@ -59,7 +59,7 @@ public class MixinLivingEntityRenderer {
             at = @At("TAIL"))
     private void digicube$leanWithSeat(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale,
                                        CallbackInfo ci) {
-        float[] lean = ((FabricRenderState) state).getData(com.digicube.fabric.client.render.RiderVisuals.LEAN);
+        float[] lean = com.digicube.fabric.client.render.RiderVisuals.LEAN.get(state);
         if (lean == null) return;
         float seat = .6F * scale;
         pose.translate(0, seat, 0);
@@ -73,9 +73,9 @@ public class MixinLivingEntityRenderer {
             index = 6)
     private int digicube$inkStain(Model<?> model, Object state, PoseStack pose, RenderType type, int light, int overlay, int tint,
                                   TextureAtlasSprite sprite, int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
-        if (!(state instanceof FabricRenderState extra)) return tint;
-        var burning = extra.getData(com.digicube.fabric.client.render.BurnedVisuals.BURNING);
-        Float ink = extra.getData(InkedVisuals.INK);
+        if (!ClientServices.PLATFORM.carriesRenderData(state)) return tint;
+        var burning = com.digicube.fabric.client.render.BurnedVisuals.BURNING.get(state);
+        Float ink = InkedVisuals.INK.get(state);
         if (burning != null) tint = com.digicube.fabric.client.render.BurnedVisuals.tint(tint, burning.heat());
         return ink == null || ink <= 0 ? tint : InkedVisuals.tint(tint, ink);
     }

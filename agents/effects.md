@@ -33,8 +33,8 @@ Without a pack, the shape shaders draw as before.
 A kinetic shot may have a `shot_style` (`ShotStyle`, `cannon` for the Hunting Cannon): the report and the
 burst are server-sent sounds and particles, the trail is strewn by each client along the stretch the bolt
 flew. The particles are `DCParticles`, flat pixel planes that tumble in 3D, drawn by
-`fabric/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are original
-cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
+`common/src/client/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are
+original cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
 [species/ganimon.md](species/ganimon.md), the `magma` style (Monochromon's Volcano Strike) in
 [species/monochromon.md](species/monochromon.md#volcano-strike), the `fire` style (Greymon's Mega Flame, which bursts in a
 blast) in [species/greymon.md](species/greymon.md#mega-flame), the `electric` style (Kabuterimon's Mega Blaster: its
@@ -76,7 +76,7 @@ solid blocks, snow and ice where one strikes), and the jaws of a pounce under wa
 (`pounceTrail`); a pounce's bite bursts its `impact` effect model where the jaws met. A fire breath (`mark` `burn`) strews
 fire instead (`fireParticles`: flames on its skin, smoke off its end, flames, smoke and embers where it strikes). The flame is pinned by
 `:fabric:nativeGarurumonTest` ([species/garurumon.md](species/garurumon.md#checks)). A breath's sounds are its sheet's
-`sounds` (start, loop, end), played by each client from the breaths it flies (`fabric/.../render/BreathAudio`): the
+`sounds` (start, loop, end), played by each client from the breaths it flies (`common/src/client/.../render/BreathAudio`): the
 start as the mouth begins shedding, the loop from the mouth while it sheds (fading in under the start between ticks 2
 and 9), and the end as it stops, the loop fading out under it over three ticks.
 

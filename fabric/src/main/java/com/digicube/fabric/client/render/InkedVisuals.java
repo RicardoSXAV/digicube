@@ -2,9 +2,10 @@ package com.digicube.fabric.client.render;
 
 import com.digicube.Constants;
 import com.digicube.entity.CombatMarkState;
+import com.digicube.platform.ClientServices;
+import com.digicube.platform.services.RenderDataKey;
 import com.digicube.registry.DCParticles;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -30,7 +31,7 @@ public final class InkedVisuals {
     private InkedVisuals() {}
 
     /** How inked the entity drawn is, 0 to 1; absent when it is not. */
-    public static final RenderStateDataKey<Float> INK = RenderStateDataKey.create();
+    public static final RenderDataKey<Float> INK = ClientServices.PLATFORM.renderDataKey();
     private static final Identifier SPLATTER = Constants.id("textures/gui/ink_splatter.png");
     /** The ink's colour at full strength, as a tint multiplier (dark, toward violet). */
     private static final int STAIN = 0xFF4A3C5C;
