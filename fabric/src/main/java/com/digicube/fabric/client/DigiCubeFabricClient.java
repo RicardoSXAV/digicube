@@ -2,6 +2,7 @@ package com.digicube.fabric.client;
 
 import com.digicube.Constants;
 import com.digicube.fabric.client.dev.DevClient;
+import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.fabric.client.starter.StarterClient;
 import com.digicube.fabric.client.model.GabumonModel;
@@ -15,15 +16,27 @@ import com.digicube.fabric.client.model.BlueBlasterModel;
 import com.digicube.fabric.client.render.BubbleBlowRenderer;
 import com.digicube.fabric.client.render.DigimonRenderer;
 import com.digicube.fabric.client.render.PepperBreathRenderer;
+import com.digicube.fabric.client.render.BreathAudio;
+import com.digicube.fabric.client.render.HoofBeats;
+import com.digicube.fabric.client.render.PawFalls;
+import com.digicube.fabric.client.render.ShotAudio;
+import com.digicube.fabric.client.render.SpinAudio;
+import com.digicube.fabric.client.render.Stomps;
+import com.digicube.fabric.client.render.SwimWake;
+import com.digicube.fabric.client.render.WetSurfaces;
 import com.digicube.registry.DCEntityTypes;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 /**
- * Fabric client-only entry point. Renderers, key bindings, screens and model
- * layers are registered here -- never from {@link com.digicube.fabric.DigiCubeFabric},
- * which also runs on dedicated servers where client classes do not exist.
+ * Fabric client-only entry point. Renderers, key bindings, screens, model layers and
+ * the shared client code's event handlers are registered here -- never from
+ * {@link com.digicube.fabric.DigiCubeFabric}, which also runs on dedicated servers
+ * where client classes do not exist.
  */
 public class DigiCubeFabricClient implements ClientModInitializer {
 
@@ -31,8 +44,12 @@ public class DigiCubeFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         com.digicube.fabric.client.evolution.EvolutionRenderType.GRID.pipeline();
         com.digicube.fabric.client.render.SolidGlow.pipeline();
-        new com.digicube.fabric.client.evolution.EvolutionAudio().init();
-        new com.digicube.fabric.client.render.BreathAudio().init();
+        var evolutionAudio = new EvolutionAudio();
+        ClientTickEvents.END_CLIENT_TICK.register(evolutionAudio::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> evolutionAudio.clear(client));
+        var breathAudio = new BreathAudio();
+        ClientTickEvents.END_CLIENT_TICK.register(breathAudio::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> breathAudio.clear(client));
         PartyClient party = new PartyClient();
         party.init();
         new StarterClient().init();
@@ -44,14 +61,17 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         com.digicube.fabric.client.digivice.DigiviceCursor.init();
         new DevClient().init();
         new AerialMountClient().init();
-        FlightFeel.init();
+        ClientTickEvents.END_CLIENT_TICK.register(FlightFeel::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FlightFeel.clear(client));
         com.digicube.fabric.client.render.PixelPlaneParticle.register();
         com.digicube.fabric.client.render.InkParticle.register();
         com.digicube.fabric.client.render.InkedVisuals.init();
         com.digicube.fabric.client.render.BurnParticle.register();
         com.digicube.fabric.client.render.BurnedVisuals.init();
         com.digicube.fabric.client.render.ShockedBodies.init();
-        new com.digicube.fabric.client.render.ShotAudio().init();
+        var shotAudio = new ShotAudio();
+        ClientTickEvents.END_CLIENT_TICK.register(shotAudio::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> shotAudio.clear(client));
         for (var definition : com.digicube.fabric.client.model.NativeGroundModel.definitions().values()) {
             ModelLayerRegistry.registerModelLayer(definition.layer(), definition::createLayer);
         }
@@ -65,12 +85,15 @@ public class DigiCubeFabricClient implements ClientModInitializer {
             }
         }
         com.digicube.fabric.client.render.CombatMarkBadges.init();
-        com.digicube.fabric.client.render.HoofBeats.init();
-        com.digicube.fabric.client.render.Stomps.init();
-        com.digicube.fabric.client.render.PawFalls.init();
-        com.digicube.fabric.client.render.SwimWake.init();
-        com.digicube.fabric.client.render.WetSurfaces.init();
-        com.digicube.fabric.client.render.SpinAudio.init();
+        ClientTickEvents.END_CLIENT_TICK.register(HoofBeats::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Stomps::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(PawFalls::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(SwimWake::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(WetSurfaces::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> WetSurfaces.submit(context.poseStack(), context.submitNodeCollector(),
+                context.levelState().cameraRenderState));
+        ClientTickEvents.END_CLIENT_TICK.register(SpinAudio::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SpinAudio.clear(client));
         ModelLayerRegistry.registerModelLayer(GabumonModel.LAYER, GabumonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(GomamonModel.LAYER, GomamonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(KoromonModel.LAYER, KoromonModel::createBodyLayer);

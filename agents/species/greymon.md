@@ -107,7 +107,7 @@ The ball leaves from the jaws' middle as the standing clip has it.
 
 ## Checks
 
-- `greymon_checks` ([testing.md](../testing.md#index-of-checks)): ridden walk and run, turning on the spot no faster than
+- `greymon_checks` ([checks.md](../checks.md)): ridden walk and run, turning on the spot no faster than
   its pivot, turning as it walks (its travel along its heading), a leap at the run that keeps its pace; Great Antler at a
   small foe ahead, aimed up at one on a pillar, from the run (no gather, its pace kept) and from a leap; Mega Flame
   standing (alight), on the run (the legs running on), from a leap and its burst catching a second foe; wild, a charge

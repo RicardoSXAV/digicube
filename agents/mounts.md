@@ -3,7 +3,7 @@
 Read this before touching anything a rider does: rider attacks and their tiles, controls, getting on, the
 rider's pose, water and sea mounts, the wrap as a rider move, mount pace, sprinting and leaps, four-legged
 mounts, charges and drawn shots, and flying mounts (flight itself: [flight.md](flight.md)). Check with `rider_checks` and `sea_mount_checks`
-([testing.md](testing.md#index-of-checks)).
+([checks.md](checks.md)).
 
 ## Rider attacks
 

@@ -1,7 +1,7 @@
 package com.digicube.fabric.client.model;
 
 /**
- * A baked cube that can carry an authored native face; {@code MixinModelPartCube} gives the interface to every
+ * A baked cube that can carry an authored native face; a client mixin gives the interface to every
  * {@code ModelPart.Cube}. A marked cube draws its own polygons, so a renderer that rebuilds cubes from their
  * constructor box (Sodium's entity path) cannot swap the face for the placeholder box's top.
  */

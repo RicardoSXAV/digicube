@@ -106,6 +106,16 @@ trees: the shared half never names the `fabric/` half, the other way round is fi
 once it and every class it references (javadoc links included) need no loader API; move it with `git mv` and keep
 its package.
 
+A seam makes a class shareable when only part of what it reaches is Fabric's. An accessor or invoker it calls is a
+mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.mixins.json` (`MixinEvolutionRenderType`,
+`MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
+`fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
+`BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked). A
+loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`. A handler for a loader
+event is a plain public method the loader's client entry point registers, where the class used to register it, so
+each event runs its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
+`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
+
 ## Assets vs data
 
 | `assets/digicube/` — client | `data/digicube/` — server |
@@ -127,8 +137,9 @@ Rules:
 
 - **Never** reference `net.minecraft.client.*` from `common/src/main`, except inside a mixin
   that is listed under `"client"` in the mixin config, and in `com.digicube.client`, whose
-  classes only such a mixin reaches (`MixinMinecraft` runs the client dump,
-  `ClientDumpScenario`). That package stays in main because the mixin that reaches it does.
+  classes only client code reaches (the client dump, `ClientDumpScenario`). A client mixin
+  that calls shared client code sits in `common/src/client`, in the same mixin package and
+  config: `MixinMinecraft` runs the dump and the scenes runner (`ClientScenes`) from there.
 - The shared client code in `common/src/client` ships in the jar a dedicated server loads,
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
   another client class. Nothing on the server's path names one of its classes.
