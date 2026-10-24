@@ -141,18 +141,28 @@ public final class ClientScenes {
                 return false;
             }
             if (taken[0] == null) return false;
-            try (NativeImage image = taken[0]) {
-                write(minecraft, scene, image);
+            try (NativeImage frame = taken[0]) {
+                write(minecraft, scene, frame, context[0]);
             }
+            context[0].captured();
             return true;
         });
     }
 
-    private void write(Minecraft minecraft, Scene scene, NativeImage image) throws IOException {
-        if (image.getWidth() != SceneFrame.WIDTH || image.getHeight() != SceneFrame.HEIGHT) {
-            throw new IllegalStateException("captured " + image.getWidth() + "x" + image.getHeight() + ", not "
+    private void write(Minecraft minecraft, Scene scene, NativeImage frame, SceneContext context) throws IOException {
+        if (frame.getWidth() != SceneFrame.WIDTH || frame.getHeight() != SceneFrame.HEIGHT) {
+            throw new IllegalStateException("captured " + frame.getWidth() + "x" + frame.getHeight() + ", not "
                     + SceneFrame.WIDTH + "x" + SceneFrame.HEIGHT);
         }
+        NativeImage image = context.kept(frame);
+        try {
+            write(minecraft, scene, image);
+        } finally {
+            if (image != frame) image.close();
+        }
+    }
+
+    private void write(Minecraft minecraft, Scene scene, NativeImage image) throws IOException {
         ByteBuffer pixels = image.getPixelBytes();
         byte[] bytes = new byte[pixels.remaining()];
         pixels.get(bytes);
