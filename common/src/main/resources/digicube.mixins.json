@@ -18,7 +18,8 @@
     "MixinLibrary",
     "MixinMinecraft",
     "MouseHandlerAccessor",
-    "ParticleEngineAccessor"
+    "ParticleEngineAccessor",
+    "UtilAccessor"
   ],
   "server": [],
   "injectors": {

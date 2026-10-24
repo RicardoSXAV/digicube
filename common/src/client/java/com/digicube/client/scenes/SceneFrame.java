@@ -1,6 +1,7 @@
 package com.digicube.client.scenes;
 
 import com.digicube.mixin.MouseHandlerAccessor;
+import com.digicube.mixin.UtilAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -17,7 +18,11 @@ import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.PanoramaRenderState;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.util.TimeSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.ChatVisiblity;
 
@@ -26,7 +31,8 @@ import java.util.function.Consumer;
 /**
  * How every scene frame is made the same: the window held at one framebuffer size and GUI scale, the options that
  * shape a frame pinned, and each capture rendered by the runner itself, as {@code Minecraft.grabPanoramixScreenshot}
- * renders, with a fixed {@link DeltaTracker} and the pointer parked, then read back through
+ * renders, with a fixed {@link DeltaTracker}, the pointer parked, the title panorama behind a screen with no world at
+ * one turn and, for a scene that holds it, the game's clock at {@link #CLOCK_MILLIS}, then read back through
  * {@link Screenshot#takeScreenshot}.
  */
 public final class SceneFrame {
@@ -41,6 +47,13 @@ public final class SceneFrame {
     public static final int POINTER_Y = -100;
     /** The view distance the scenes world is drawn at. */
     public static final int RENDER_DISTANCE = 8;
+    /** The title panorama's turn behind a screen drawn with no world: where vanilla's starts. */
+    public static final float PANORAMA_SPIN = 0.0F;
+    /**
+     * Where the game's clock ({@code Util.getMillis}) stands while a scene that holds it is drawn
+     * ({@link SceneContext#holdClock}): a whole number of ten seconds, the start of whatever loops by the second.
+     */
+    public static final long CLOCK_MILLIS = 1_000_000L;
 
     private SceneFrame() {}
 
@@ -113,30 +126,59 @@ public final class SceneFrame {
     }
 
     /**
-     * Draws one frame at the held size with {@link DeltaTracker#ONE}, the block outline off and the pointer on the GUI
-     * pixel ({@code pointerX}, {@code pointerY}), then asks for it back. The image reaches {@code taken} on the client
-     * thread a frame or more later, once the copy is done; it is opaque and the receiver closes it.
+     * Draws one frame at the held size with {@link DeltaTracker#ONE}, the block outline off, the pointer on the GUI
+     * pixel ({@code pointerX}, {@code pointerY}) and, when {@code clockHeld}, the game's clock at {@link #CLOCK_MILLIS},
+     * then asks for it back. The image reaches {@code taken} on the client thread a frame or more later, once the copy
+     * is done; it is opaque and the receiver closes it.
      */
-    static void capture(Minecraft minecraft, int pointerX, int pointerY, Consumer<NativeImage> taken) {
+    static void capture(Minecraft minecraft, int pointerX, int pointerY, boolean clockHeld, Consumer<NativeImage> taken) {
         hold(minecraft);
-        Window window = minecraft.getWindow();
-        MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
         double x = minecraft.mouseHandler.xpos();
         double y = minecraft.mouseHandler.ypos();
-        // the middle of the GUI pixel, so the scaled position truncates to it
-        pointer.digicube$setXpos((pointerX + 0.5) * window.getScreenWidth() / window.getGuiScaledWidth());
-        pointer.digicube$setYpos((pointerY + 0.5) * window.getScreenHeight() / window.getGuiScaledHeight());
+        pointAt(minecraft, pointerX, pointerY);
         GameRenderer renderer = minecraft.gameRenderer;
         renderer.setRenderBlockOutline(false);
         try {
-            renderer.update(DeltaTracker.ONE);
-            renderer.extract(DeltaTracker.ONE, true);
-            renderer.render(DeltaTracker.ONE, true);
+            if (clockHeld) atClock(() -> draw(renderer));
+            else draw(renderer);
         } finally {
             renderer.setRenderBlockOutline(true);
+            MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
             pointer.digicube$setXpos(x);
             pointer.digicube$setYpos(y);
         }
         Screenshot.takeScreenshot(renderer.mainRenderTarget(), taken);
+    }
+
+    private static void draw(GameRenderer renderer) {
+        renderer.update(DeltaTracker.ONE);
+        renderer.extract(DeltaTracker.ONE, true);
+        // a screen with no world behind it draws the title panorama, which turns with real time from the game's start
+        GuiRenderState gui = renderer.gameRenderState().guiRenderState;
+        if (gui.panoramaRenderState != null) gui.panoramaRenderState = new PanoramaRenderState(PANORAMA_SPIN);
+        renderer.render(DeltaTracker.ONE, true);
+    }
+
+    /** Puts the pointer on the middle of the GUI pixel ({@code guiX}, {@code guiY}), so the scaled position truncates to it. */
+    static void pointAt(Minecraft minecraft, int guiX, int guiY) {
+        Window window = minecraft.getWindow();
+        MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
+        pointer.digicube$setXpos((guiX + 0.5) * window.getScreenWidth() / window.getGuiScaledWidth());
+        pointer.digicube$setYpos((guiY + 0.5) * window.getScreenHeight() / window.getGuiScaledHeight());
+    }
+
+    /**
+     * Runs {@code work} with the game's clock ({@code Util.getMillis}, {@code Util.getNanos}) standing at
+     * {@link #CLOCK_MILLIS}, then gives the game its own clock back. Only drawing and focusing belong under it: the
+     * game loop measures its ticks by this clock.
+     */
+    static void atClock(Runnable work) {
+        TimeSource.NanoTimeSource clock = UtilAccessor.digicube$timeSource();
+        Util.setTimeSource(TimeSource.constant(CLOCK_MILLIS * Util.NANOS_PER_MILLI));
+        try {
+            work.run();
+        } finally {
+            Util.setTimeSource(clock);
+        }
     }
 }
