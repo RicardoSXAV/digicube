@@ -111,7 +111,10 @@ mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.m
 `MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
 `fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
 `BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked). A
-loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`.
+loader question goes through `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")`. A handler for a loader
+event is a plain public method the loader's client entry point registers, where the class used to register it, so
+each event runs its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
+`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
 
 ## Assets vs data
 

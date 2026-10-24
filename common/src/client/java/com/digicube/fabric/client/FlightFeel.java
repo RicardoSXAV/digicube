@@ -2,8 +2,6 @@ package com.digicube.fabric.client;
 
 import com.digicube.entity.DigimonEntity;
 import com.digicube.entity.FlightLook;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -35,12 +33,8 @@ public final class FlightFeel {
     private static float roll, previousRoll, fov, previousFov, shake;
     private static int seenRolls = -1;
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(FlightFeel::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear(client));
-    }
-
-    private static void clear(Minecraft client) {
+    /** On disconnecting: its sounds stop and the level is forgotten. */
+    public static void clear(Minecraft client) {
         for (var w : wings.values()) client.getSoundManager().stop(w);
         wings.clear();
         if (wind != null) client.getSoundManager().stop(wind);
@@ -48,7 +42,8 @@ public final class FlightFeel {
         level = null;
     }
 
-    private static void tick(Minecraft client) {
+    /** At the end of every client tick. */
+    public static void tick(Minecraft client) {
         if (client.level != level) { clear(client); level = client.level; }
         previousRoll = roll;
         previousFov = fov;

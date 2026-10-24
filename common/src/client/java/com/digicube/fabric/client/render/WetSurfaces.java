@@ -4,11 +4,11 @@ import com.digicube.Constants;
 import com.digicube.entity.DigimonEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,22 +55,23 @@ public final class WetSurfaces {
 
     private WetSurfaces() {}
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { if (client.level != null && !client.isPaused()) tick(client.level); });
-        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            if (FACES.isEmpty()) return;
-            var level = Minecraft.getInstance().level;
-            if (level == null) return;
-            var camera = context.levelState().cameraRenderState;
-            var pose = context.poseStack();
-            pose.pushPose();
-            pose.translate(-camera.pos.x, -camera.pos.y, -camera.pos.z);
-            var entries = new ArrayList<>(FACES.entrySet());
-            context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucent(TEXTURE), (matrix, vertices) -> {
-                for (var e : entries) draw(level, e.getKey(), e.getValue(), matrix, vertices);
-            });
-            pose.popPose();
+    /** At the end of every client tick. */
+    public static void tick(Minecraft client) {
+        if (client.level != null && !client.isPaused()) tick(client.level);
+    }
+
+    /** The level's submits: the film over every wet face, placed from the camera. */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (FACES.isEmpty()) return;
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        pose.pushPose();
+        pose.translate(-camera.pos.x, -camera.pos.y, -camera.pos.z);
+        var entries = new ArrayList<>(FACES.entrySet());
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(TEXTURE), (matrix, vertices) -> {
+            for (var e : entries) draw(level, e.getKey(), e.getValue(), matrix, vertices);
         });
+        pose.popPose();
     }
 
     private static void tick(ClientLevel level) {

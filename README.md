@@ -150,11 +150,12 @@ If you get a black-and-purple cube called `item.digicube.digivice`, a texture, m
 lang file is missing — see the item checklist in [agents/conventions.md](agents/conventions.md#checklist-adding-an-item).
 
 The **DigiCube** tab is the consistent home for the mod's growing item collection.
-Add future player-facing items to its ordered `displayItems` list in
-`fabric/.../registry/DCCreativeTabs.java`, alongside entries in suitable vanilla
-categories. It uses Fabric's
+Add future player-facing items to its ordered `mainStacks` list, and their entries in
+suitable vanilla categories to `placements`, both in
+`common/.../registry/DCCreativeTabEntries.java`. On Fabric,
+`fabric/.../registry/DCCreativeTabs.java` registers the tab with Fabric's
 [custom tab builder](https://docs.fabricmc.net/develop/items/custom-creative-tabs)
-and [category event](https://docs.fabricmc.net/develop/items/first-item#adding-the-item-to-a-creative-tab),
+and runs the placements through its [category event](https://docs.fabricmc.net/develop/items/first-item#adding-the-item-to-a-creative-tab),
 initialized after the shared item registry on both client and dedicated server.
 Tab contents include items in Creative search and are built without a tick handler.
 
