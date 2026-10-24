@@ -2,8 +2,8 @@ package com.digicube.client.scenes;
 
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
-import com.digicube.fabric.client.gui.DigiTheme;
 import com.digicube.fabric.client.gui.DigimonPreview;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +18,8 @@ import java.util.Map;
 /**
  * Group {@code species}: every species the registry holds, drawn through {@link DigimonPreview} as a screen draws it,
  * from the front, three-quarter, side and back at two ticks of its idle, on a flat backdrop, each image cropped to the
- * viewport: {@code species/<id>_<view>_<tick>.png}. A species added as data adds its images.
+ * viewport: {@code species/<id>_<view>_<tick>.png}. A species added as data adds its images; a body that reaches the
+ * viewport's edge fails its scene.
  *
  * <p>Each image has a preview of its own, made fresh and drawn at partial tick 0 on every frame, with an entity id of
  * its own taken from its name ({@link #previewId}). The renderer keeps a body's cloth, ropes and tails by entity, and
@@ -35,11 +36,17 @@ final class SpeciesStillScenes {
     /** Preview ids lie in [ID_BASE - ID_SPREAD + 1, ID_BASE]: far below the screens' run from -1000 and every level entity. */
     private static final int ID_BASE = -(1 << 24);
     private static final int ID_SPREAD = 1 << 25;
-    /** The viewport, a square of GUI pixels in the middle of the frame, and the row the feet stand on. */
-    private static final int VIEWPORT = 200;
-    private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - VIEWPORT) / 2;
-    private static final int Y = (SceneFrame.HEIGHT / SceneFrame.GUI_SCALE - VIEWPORT) / 2;
-    private static final int FOOT_Y = Y + Math.round(VIEWPORT * DigiTheme.PREVIEW_FOOT_LINE);
+    /**
+     * The viewport in GUI pixels, centred in the frame, and the share of its height above the row the feet stand on. The
+     * preview scales a body from the viewport's height alone, so the width only makes room for long bodies; the feet
+     * stand low so tall wings and horns fit above them.
+     */
+    private static final int VIEW_WIDTH = 420;
+    private static final int VIEW_HEIGHT = 200;
+    private static final float FOOT_LINE = 0.92F;
+    private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - VIEW_WIDTH) / 2;
+    private static final int Y = (SceneFrame.HEIGHT / SceneFrame.GUI_SCALE - VIEW_HEIGHT) / 2;
+    private static final int FOOT_Y = Y + Math.round(VIEW_HEIGHT * FOOT_LINE);
     /** The flat backdrop: a neutral grey, under light and dark bodies alike. */
     private static final int BACKDROP = 0xFF808080;
 
@@ -90,8 +97,24 @@ final class SpeciesStillScenes {
         if (preview == null) throw new IllegalStateException("no preview of " + species);
         for (int i = 0; i < tick; i++) preview.tick();
         minecraft.gui.setScreen(new StillScreen(preview, yaw));
-        context.crop(X, Y, VIEWPORT, VIEWPORT);
+        context.crop(X, Y, VIEW_WIDTH, VIEW_HEIGHT);
+        context.check(SpeciesStillScenes::edge);
         if (last) context.afterCapture(() -> minecraft.gui.setScreen(null));
+    }
+
+    /** Where the body reaches the image's edge, or null when the edge is all backdrop. */
+    private static String edge(NativeImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        for (int x = 0; x < width; x++) {
+            if (image.getPixel(x, 0) != BACKDROP) return "the body reaches the viewport's top edge at x " + x;
+            if (image.getPixel(x, height - 1) != BACKDROP) return "the body reaches the viewport's bottom edge at x " + x;
+        }
+        for (int y = 0; y < height; y++) {
+            if (image.getPixel(0, y) != BACKDROP) return "the body reaches the viewport's left edge at y " + y;
+            if (image.getPixel(width - 1, y) != BACKDROP) return "the body reaches the viewport's right edge at y " + y;
+        }
+        return null;
     }
 
     /** The backdrop over the whole frame and the one preview in the viewport; it never ticks the preview. */
@@ -118,7 +141,7 @@ final class SpeciesStillScenes {
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            preview.draw(graphics, X, Y, X + VIEWPORT, Y + VIEWPORT, FOOT_Y, yaw, 0.0F, 0.0F, 0.0F);
+            preview.draw(graphics, X, Y, X + VIEW_WIDTH, Y + VIEW_HEIGHT, FOOT_Y, yaw, 0.0F, 0.0F, 0.0F);
         }
     }
 }
