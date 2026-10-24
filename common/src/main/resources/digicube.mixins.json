@@ -20,7 +20,8 @@
     "MouseHandlerAccessor",
     "ParticleEngineAccessor",
     "SpriteAnimationStateAccessor",
-    "TextureAtlasAccessor"
+    "TextureAtlasAccessor",
+    "UtilAccessor"
   ],
   "server": [],
   "injectors": {

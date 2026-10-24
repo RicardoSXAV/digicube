@@ -115,15 +115,19 @@ lines>` or `FAIL scenes <scene> <reason>`. Held fixed (`SceneFrame`, `SceneWorld
 2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, vignette, section fade-in and glint
 motion off; en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot
 and facing, the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with
-`DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
-ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
-(`step`), wait on a client condition (`until`), move the pointer, keep a GUI rectangle of the frame (`crop`: the image and its hash), fail on what it finds
-in the written image (`check`) or undo what it opened once captured (`afterCapture`). Two runs of one build on the same
-graphics device and driver give the same hashes; a group pins or records the noise it meets (real-time clocks,
-block-light flicker). The runner logs `scenes graphics`
+`DeltaTracker.ONE`, the pointer parked and the title panorama behind a screen with no world at one turn. A group is a
+class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to `SceneGroups`; a stage may queue
+server work (`SceneContext.onServer`), step the frozen level (`step`), wait on the client (`until`), move the pointer,
+keep a GUI rectangle of the frame (`crop`: the image and its hash), fail on what it finds in the written image
+(`check`) or undo what it opened once captured (`afterCapture`). It may also hold the game clock for its frame
+(`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
+pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
+clicks), so loader hooks on the keyboard and mouse run. Two runs of one build on the same graphics device and driver
+give the same hashes; a group pins or records the noise it meets (block-light flicker). The runner logs `scenes graphics`
 with the backend, vendor, device and driver before staging: compare these fingerprints before attributing changed
 pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed build on the same
-fingerprint; a hardware change does not establish an image tolerance.
+fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
+[game-modes.md](game-modes.md#checks).
 
 Group `world` (`WorldScenes`), run right after `world_base`: every species as a wild Digimon of level 10 (no AI, UUID
 and network id fixed by its scene) straight ahead of the camera, as far off as its size needs, never ticked, the HUD

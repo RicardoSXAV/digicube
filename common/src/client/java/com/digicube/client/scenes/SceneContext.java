@@ -15,8 +15,9 @@ import java.util.function.Predicate;
 
 /**
  * What a scene's stage may do beyond the client ({@link Scene.Stage}), and what the runner waits for before the scene
- * settles: work queued on the integrated server's thread, ticks stepped in the frozen level, and waits on the client.
- * The pointer can move for one scene, the image can be cropped and checked, and work can run once it is written.
+ * settles: work queued on the integrated server's thread, ticks stepped in the frozen level, and waits on the client
+ * (a screen the server opens, an item arriving in the hand). A capture may hold the clock, move the pointer, crop and
+ * check the image, and run cleanup once it is written.
  */
 public final class SceneContext {
 
@@ -28,6 +29,7 @@ public final class SceneContext {
     private final Deque<Predicate<Minecraft>> waits = new ArrayDeque<>();
     private int stepTicks;
     private int quietTicks;
+    private boolean clockHeld;
     private CompletableFuture<Boolean> serverStepping;
     private boolean serverStepped;
     private int pointerX = SceneFrame.POINTER_X;
@@ -43,6 +45,28 @@ public final class SceneContext {
 
     public Minecraft minecraft() {
         return minecraft;
+    }
+
+    /**
+     * Draws this scene's frame with the game's clock ({@code Util.getMillis}) standing at {@link SceneFrame#CLOCK_MILLIS},
+     * so what a screen times by the real clock (a text cursor's blink, a picture that changes every second) is drawn at
+     * the same moment on every run.
+     */
+    public void holdClock() {
+        clockHeld = true;
+    }
+
+    /**
+     * {@link #holdClock()}, and runs {@code work} now with the clock standing there too: a text box focused under it
+     * starts its cursor's blink at that moment, so the frame shows the cursor.
+     */
+    public void holdClock(Runnable work) {
+        holdClock();
+        SceneFrame.atClock(work);
+    }
+
+    boolean clockHeld() {
+        return clockHeld;
     }
 
     /** Runs {@code work} on the integrated server's thread, in the order queued; the scene settles once it has run. */
