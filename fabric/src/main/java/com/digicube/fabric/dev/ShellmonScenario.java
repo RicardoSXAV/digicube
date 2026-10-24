@@ -39,6 +39,7 @@ import java.util.function.Supplier;
  */
 public final class ShellmonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_SHELLMON_TRACE"));
     private static final int FLOOR = 300, HALF = 24, BACK = -50, FAR = 60, WILD = 14, POOL_X = -18, POOL_Z = 20;
     /** Ticks after it sets off over which a spin's answer to a swung view is judged. */
     private static final int STEER_WINDOW = 16;
@@ -307,10 +308,30 @@ public final class ShellmonScenario {
                 var breath = hunter.serverBreath();
                 if (breath != null && breath.touches(dummies.getFirst().getBoundingBox())) jetOn++;
             }
+            if (TRACE) {
+                var dummy = dummies.getFirst();
+                var breath = hunter.serverBreath();
+                Constants.LOG.info("[shellmon-jet] {} step={} attack={} at={} active={} contact={} sampled={}/{} misses={} blocked={} hunter_ticks={} dummy_ticks={} hunter={} dummy={} velocity={}",
+                        name, t, hunter.currentAttackAnimation(), at, hunter.isAttacking(),
+                        breath != null && breath.touches(dummy.getBoundingBox()), jetOn, jetTicks,
+                        jetState("jetMissTicks"), jetState("jetBlockedTicks"), hunter.tickCount, dummy.tickCount,
+                        hunter.position(), dummy.position(), dummy.getDeltaMovement());
+            }
         }, () -> {
             double share = jetTicks == 0 ? 0 : jetOn / (double) jetTicks;
             return verdict(jetTicks >= 30 && share > .7, "its water on the dummy %.0f%% of %d jet ticks, %.1f damage", share * 100, jetTicks, damage(0));
         });
+    }
+
+    /** Reads the existing abort counters only for the opt-in development trace. */
+    private static int jetState(String name) {
+        try {
+            var field = DigimonEntity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(hunter);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot trace jet state " + name, e);
+        }
     }
 
     /** A spin let go at {@code release}, the view then swung 90 degrees to the right over 10 ticks as it sets off. */
