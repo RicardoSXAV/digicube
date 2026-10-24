@@ -119,3 +119,14 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
 (`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
 (real-time clocks, block-light flicker).
+
+Group `world` (`WorldScenes`), run right after `world_base`: every species as a wild Digimon of level 10 (no AI, UUID
+and network id fixed by its scene) straight ahead of the camera, as far off as its size needs, never ticked, the HUD
+and its wild nameplate shown (`world/<id>.png`); then a still pool three deep dug in front of the camera
+(`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
+invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
+on their first frame by `AnimatedSprites`, then shown one at a time) and each body of fire (`glow` in the model
+catalog) on an island raised for it, never ticked; last `world/restored.png`, the pool filled in, the same pixels as
+`world_base/hud_shown`. Its stages wait on the client with `SceneContext.until`. A Digimon from outside the group fails
+it, so a group that puts a tamer's partners out runs later; a shown body leaves the tamer's sight before the Analyzer
+would record it, and a changed Analyzer record fails the run.
