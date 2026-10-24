@@ -8,11 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * What a scene's stage may do beyond the client ({@link Scene.Stage}), and what the runner waits for before the scene
  * settles: work queued on the integrated server's thread, and ticks stepped in the frozen level. The pointer the
- * capture parks can be moved for one scene, the image cropped to a part of the frame, and work run once it is written.
+ * capture parks can be moved for one scene, the image cropped to a part of the frame and checked, and work run once it
+ * is written.
  */
 public final class SceneContext {
 
@@ -30,6 +32,7 @@ public final class SceneContext {
     /** Framebuffer x, y, width and height of the part of the frame kept; null keeps all of it. */
     private int[] crop;
     private Runnable afterCapture = () -> {};
+    private Function<NativeImage, String> check = image -> null;
 
     SceneContext(Minecraft minecraft) {
         this.minecraft = minecraft;
@@ -80,6 +83,19 @@ public final class SceneContext {
     /** Runs {@code work} on the client thread once this scene's image is written: closing what the stage opened, say. */
     public void afterCapture(Runnable work) {
         afterCapture = work;
+    }
+
+    /**
+     * Fails the scene once its image is written when {@code check} finds a problem in it (the image kept, cropped if the
+     * scene crops): the check returns what is wrong, or null.
+     */
+    public void check(Function<NativeImage, String> check) {
+        this.check = check;
+    }
+
+    /** What the scene's check finds wrong with {@code image}, or null. */
+    String problem(NativeImage image) {
+        return check.apply(image);
     }
 
     int pointerX() {

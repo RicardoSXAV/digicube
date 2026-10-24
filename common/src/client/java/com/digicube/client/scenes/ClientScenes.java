@@ -157,6 +157,8 @@ public final class ClientScenes {
         NativeImage image = context.kept(frame);
         try {
             write(minecraft, scene, image);
+            String problem = context.problem(image);
+            if (problem != null) throw new IllegalStateException(problem);
         } finally {
             if (image != frame) image.close();
         }
