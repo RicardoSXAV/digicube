@@ -180,11 +180,11 @@ public final class DigiviceScenario {
         var address = DigiviceSavedData.get(level.getServer()).device(owner.getUUID()).drop().orElseThrow();
         device = (DroppedDigivice) level.getEntity(address.entity()); drops.add(device);
         check(device != null && count(owner)==0, "death inventory drop retains owner and unique device");
-        var ownerView = com.digicube.fabric.digivice.FabricDigivices.snapshot(owner);
+        var ownerView = Digivices.locatorSnapshot(owner);
         check(ownerView.markers().stream().anyMatch(m -> m.entity().equals(device.getUUID()) && m.owned()), "locator identifies the owner's dropped device");
-        check(com.digicube.fabric.digivice.FabricDigivices.snapshot(stranger).markers().stream().noneMatch(DigiviceLocatorPayload.Marker::owned), "other players' devices do not get an owned HUD marker");
+        check(Digivices.locatorSnapshot(stranger).markers().stream().noneMatch(DigiviceLocatorPayload.Marker::owned), "other players' devices do not get an owned HUD marker");
         Vec3 original = owner.position(); owner.setPos(2000,301,3);
-        check(com.digicube.fabric.digivice.FabricDigivices.snapshot(owner).markers().stream().anyMatch(DigiviceLocatorPayload.Marker::owned), "owner's direction marker persists beyond the beam's range");
+        check(Digivices.locatorSnapshot(owner).markers().stream().anyMatch(DigiviceLocatorPayload.Marker::owned), "owner's direction marker persists beyond the beam's range");
         owner.setPos(original);
         replacements(level);
         for(var damage : List.of(level.damageSources().lava(),level.damageSources().cactus(),level.damageSources().explosion(null,null),level.damageSources().genericKill(),level.damageSources().fellOutOfWorld()))
