@@ -67,6 +67,15 @@ public final class DigimonPreview {
         if (!com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
             throw new IllegalStateException("Preview staging is development only");
         work.accept(entity);
+        // A bite's fixed-world burst is born on its contact frame. Replay that extraction once before a later sample,
+        // so the ordinary renderer retains the burst's real origin and age rather than inventing a late impact.
+        int since = entity.ticksSincePounceBite();
+        if (since > 0 && since <= 11) {
+            int tick = entity.tickCount;
+            entity.tickCount -= since;
+            try { minecraft.getEntityRenderDispatcher().getRenderer(entity).createRenderState(entity, 0); }
+            finally { entity.tickCount = tick; }
+        }
     }
 
     /** GUI units per block that fill {@link DigiTheme#PREVIEW_FILL} of the viewport with the larger body side. */

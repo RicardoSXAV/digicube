@@ -15,6 +15,8 @@ Every kit move has start, contact and last-tick samples. Contact comes from the 
 pounce snap. Compound forms and drawn-weapon stances, mirrored attacks, wing/water/run variants, charged throws and
 their catch/pickup stages use their own clocks. The procedural whip has no authored clip: its wind-up, full charge,
 mid-lash and recovery are sampled for both arms. A shell spin samples each phase with a fixed charge and travel history.
+Its free travel ends at the normal stop-speed or maximum-time boundary. Constriction receives the normal captured-coil
+geometry around a player-sized target, including a squeeze sample; the target itself is not spawned.
 The detached preview emits no projectile or world particles; body-attached effects still follow normal renderer
 extraction, including their visibility and contact gates. The legacy babies' bubble-blow face remains procedural.
 
@@ -22,6 +24,8 @@ extraction, including their visibility and contact gates. The legacy babies' bub
 fields or receive the same synchronized codes and animation events as an ordinary client. They never tick the entity,
 run combat, add it to the level, change a model, or select a raw pose. Spin and whip helpers replay only their client
 presentation histories. All other preview users keep the original draw scale and behavior.
+For a pounce sampled after contact, one ordinary extraction at its contact clock initializes the renderer's impact
+origin; the final extraction then reads its real elapsed age. A final-frame impact is never substituted for that history.
 
 Each image gets a fresh preview with an ID derived from its name in a range disjoint from stationary scenes and normal
 screen previews. The three-quarter view, partial tick zero and presentation clocks are fixed on every frame. The gray

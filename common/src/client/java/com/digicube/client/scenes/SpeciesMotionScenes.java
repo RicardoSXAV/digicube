@@ -142,17 +142,30 @@ final class SpeciesMotionScenes {
         }
         var spin = SpinAttacks.get(move);
         if (spin != null) {
+            int stop = 0;
+            float speed = spin.launch(1);
+            while (stop < spin.maxTicks() && speed >= spin.stopBelow()) { speed *= spin.friction(); stop++; }
+            final int spinTicks = stop;
             for (var phase : ShellSpin.Phase.values()) {
                 if (phase == ShellSpin.Phase.NONE) continue;
                 int length = switch (phase) {
-                    case WITHDRAW -> spin.withdraw(); case CHARGE -> spin.charge(); case SPIN -> spin.maxTicks();
+                    case WITHDRAW -> spin.withdraw(); case CHARGE -> spin.charge(); case SPIN -> spinTicks;
                     case WIND_DOWN -> spin.windDown(); case EMERGE -> spin.emerge(); default -> throw new IllegalStateException();
                 };
                 samples(0, length / 2, length - 1, tick -> poses.add(new Pose(species, move.id().getPath() + "_" + phase.name().toLowerCase(Locale.ROOT), tick, entity -> {
                     entity.previewGait("idle", tick, 0);
-                    entity.previewSpin(phase, tick);
+                    entity.previewSpin(phase, tick, spinTicks);
                 })));
             }
+            return;
+        }
+        if (move.kind() == DigimonAttack.Kind.CONSTRICTION) {
+            int bite = (int) ConstrictionCoil.BITE;
+            for (int tick : new int[]{0, bite, bite + ConstrictionCoil.FIRST_SQUEEZE, clips.clock(move.id().getPath()).length() - 1})
+                poses.add(new Pose(species, move.id().getPath(), tick, entity -> {
+                    entity.previewGait("idle", tick, 0);
+                    entity.previewWrap(tick);
+                }));
             return;
         }
         var whip = WhipAttacks.get(move);
@@ -236,7 +249,7 @@ final class SpeciesMotionScenes {
             samples(start, Math.max(start, contact), attack.durationTicks() - 1, tick -> poses.add(new Pose(species, label, tick, entity -> {
                 entity.previewGait(air ? species.locomotion().canFly() ? "fly_hover" : "jump" : water ? "swim_idle" : "idle", tick, 0);
                 if (stanceSlot >= 0) entity.previewStance(stanceSlot, AttackStance.Phase.HOLD, 0);
-                entity.previewAttack(slot, form, mirrored, tick, tick >= contact);
+                entity.previewAttack(slot, form, mirrored, tick, contact);
             })));
         }
     }

@@ -4921,15 +4921,19 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     /** Receives the normal start/contact events, then advances only the animation clock to the requested clip tick. */
-    public void previewAttack(int slot, int form, boolean mirrored, int clipTick, boolean connected) {
+    public void previewAttack(int slot, int form, boolean mirrored, int clipTick, int contactTick) {
         requirePreview();
         var attack = castables().get(slot);
         var pounce = com.digicube.digimon.PounceAttacks.get(attack);
         int lead = pounce == null ? 0 : pounce.forAir(form == 1).startTick(form);
         tickCount = 0;
         handleEntityEvent(DigimonAnimationEvents.start(slot, mirrored, form));
+        if (clipTick >= contactTick) {
+            tickCount = contactTick - lead;
+            handleEntityEvent(DigimonAnimationEvents.CONTACT);
+            if (pounce != null) handleEntityEvent(DigimonAnimationEvents.IMPACT);
+        }
         tickCount = clipTick - lead;
-        if (connected) handleEntityEvent(DigimonAnimationEvents.CONTACT);
     }
 
     /** Receives an existing sustained clip and its charge/carried channels, without running its weapon or projectile. */
@@ -4954,17 +4958,17 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     /** Replays only the client's spin presentation, with a full charge and its normal launch/drag history. */
-    public void previewSpin(ShellSpin.Phase phase, int tick) {
+    public void previewSpin(ShellSpin.Phase phase, int tick, int spinTicks) {
         requirePreview();
         var spec = com.digicube.digimon.SpinAttacks.get(spinMove());
         if (spec == null) throw new IllegalStateException("preview has no spin");
         for (var stage : ShellSpin.Phase.values()) {
             if (stage == ShellSpin.Phase.NONE) continue;
             int length = switch (stage) {
-                case WITHDRAW -> spec.withdraw(); case CHARGE -> spec.charge(); case SPIN -> spec.maxTicks();
+                case WITHDRAW -> spec.withdraw(); case CHARGE -> spec.charge(); case SPIN -> spinTicks;
                 case WIND_DOWN -> spec.windDown(); case EMERGE -> spec.emerge(); default -> 0;
             };
-            int until = stage == phase ? tick : length;
+            int until = stage == phase ? tick : length - 1;
             for (int i = 0; i <= until; i++) {
                 float charge = stage == ShellSpin.Phase.WITHDRAW ? 0 : stage == ShellSpin.Phase.CHARGE ? Math.min(1, i / (float) spec.charge()) : 1;
                 float speed = stage == ShellSpin.Phase.SPIN ? spec.launch(1) * (float) Math.pow(spec.friction(), i) : 0;
@@ -4992,8 +4996,20 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
     }
 
+    /** Receives a capture around a fixed player-sized target; only the synchronized coil geometry is staged. */
+    public void previewWrap(int clipTick) {
+        requirePreview();
+        var shape = com.digicube.digimon.ConstrictionCoil.fit(.6, 1.8, getBody());
+        double reach = com.digicube.digimon.ConstrictionCoil.headDistance(shape, getBody());
+        Vec3 center = position().add(Vec3.directionFromRotation(0, getYRot()).scale(reach));
+        int bite = (int) com.digicube.digimon.ConstrictionCoil.BITE;
+        syncWrap(center, .6F, 1.8F, 1, clipTick < bite ? com.digicube.digimon.ConstrictionCoil.NOT_TAKEN : bite);
+        previewSustained("constriction", clipTick, 0, false);
+    }
+
     private void requirePreview() {
-        if (!guiPreview || !level().isClientSide() || !com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
+        if (!guiPreview || !level().isClientSide() || level().getEntity(getId()) == this
+                || !com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
             throw new IllegalStateException("presentation samples require a detached development preview");
     }
 
