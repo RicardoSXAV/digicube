@@ -148,6 +148,7 @@ public final class ClientScenes {
             if (!asked[0]) {
                 asked[0] = true;
                 if (scene.inWorld()) context[0].pinCamera();
+                Constants.LOG.info("[scene-lightmap] capture {}", scene.id());
                 SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), context[0].clockHeld(),
                         image -> taken[0] = image);
                 return false;

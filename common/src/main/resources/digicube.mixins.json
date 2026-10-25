@@ -12,6 +12,7 @@
   "client": [
     "EntityModelSetAccessor",
     "EntityRenderDispatcherAccessor",
+    "GameRendererAccessor",
     "KeyMappingAccessor",
     "LocalPlayerAccessor",
     "MixinEvolutionPipelines",

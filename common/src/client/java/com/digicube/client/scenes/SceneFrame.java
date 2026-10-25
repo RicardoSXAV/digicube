@@ -1,5 +1,7 @@
 package com.digicube.client.scenes;
 
+import com.digicube.Constants;
+import com.digicube.mixin.GameRendererAccessor;
 import com.digicube.mixin.MouseHandlerAccessor;
 import com.digicube.mixin.UtilAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -18,6 +20,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.PanoramaRenderState;
 import net.minecraft.client.tutorial.TutorialSteps;
@@ -156,7 +159,32 @@ public final class SceneFrame {
         // a screen with no world behind it draws the title panorama, which turns with real time from the game's start
         GuiRenderState gui = renderer.gameRenderState().guiRenderState;
         if (gui.panoramaRenderState != null) gui.panoramaRenderState = new PanoramaRenderState(PANORAMA_SPIN);
-        renderer.render(DeltaTracker.ONE, true);
+        if (Minecraft.getInstance().level == null || Minecraft.getInstance().player == null) {
+            renderer.render(DeltaTracker.ONE, true);
+            return;
+        }
+        // Vanilla adds its random block-light flicker to 1.4. Sample the neutral factor only for this draw.
+        LightmapRenderState light = renderer.gameRenderState().lightmapRenderState;
+        float blockFactor = light.blockFactor;
+        boolean needsUpdate = light.needsUpdate;
+        String probe = System.getenv("DIGICUBE_SCENES_BLOCK_FACTOR");
+        float sampled = probe == null ? 1.4F : Float.parseFloat(probe);
+        Constants.LOG.info("[scene-lightmap] live={} sample={} update={} sky={} brightness={}",
+                blockFactor, sampled, needsUpdate, light.skyFactor, light.brightness);
+        try {
+            light.blockFactor = sampled;
+            light.needsUpdate = true;
+            renderer.render(DeltaTracker.ONE, true);
+        } finally {
+            light.blockFactor = blockFactor;
+            // Restoring the fields alone leaves the sampled GPU texture active until a later light update.
+            light.needsUpdate = true;
+            try {
+                ((GameRendererAccessor) renderer).digicube$lightmap().render(light);
+            } finally {
+                light.needsUpdate = needsUpdate;
+            }
+        }
     }
 
     /** Puts the pointer on the middle of the GUI pixel ({@code guiX}, {@code guiY}), so the scaled position truncates to it. */
