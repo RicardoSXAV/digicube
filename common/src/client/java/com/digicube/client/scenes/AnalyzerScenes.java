@@ -128,7 +128,6 @@ final class AnalyzerScenes {
             if (client.gui.screen() == previous) throw new IllegalStateException("the Digivice did not close");
             if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
             client.gui.toastManager().clear();
-            context.holdClock();
             context.beforeScreenTick(new java.util.function.Predicate<>() {
                 private CompletableFuture<Boolean> prepared;
                 private boolean used;
@@ -182,7 +181,9 @@ final class AnalyzerScenes {
 
     /** Build the actual immediate-mode hit list at this exact age; discard the auxiliary frame after readback. */
     private static void draw(Minecraft client) {
-        SceneFrame.capture(client, SceneFrame.POINTER_X, SceneFrame.POINTER_Y, true, NativeImage::close);
+        // The screen draws from its own tick count. Replacing the global time source here would also change the
+        // integrated server's deadlines while it runs on another thread.
+        SceneFrame.capture(client, SceneFrame.POINTER_X, SceneFrame.POINTER_Y, false, NativeImage::close);
     }
 
     /** Owned by this scene list only; every saved field is read or restored on the integrated server thread. */
