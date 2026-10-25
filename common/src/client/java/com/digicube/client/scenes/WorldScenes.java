@@ -183,6 +183,8 @@ final class WorldScenes {
         /** Server thread: the tamer's Analyzer record before the first body, to compare at the end. */
         private List<Identifier> recordedSpecies;
         private String recordedMarks;
+        private AnalyzerSavedData originalAnalyzer;
+        private AnalyzerRecord originalRecord;
         /** Server thread: the island standing in the pool, if one does. */
         private BlockPos island;
         /** Server thread: the original registries stay untouched while the owned views use temporary ones. */
@@ -199,12 +201,13 @@ final class WorldScenes {
             showHud(context.minecraft());
             context.onServer(server -> {
                 if (recordedSpecies == null) remember(server);
-                clear();
+                clear(server);
                 DigimonEntity entity = create(server, body);
+                hide(entity, true);
                 place(entity, distance(entity, tamer(server), 0), 0, YAW);
                 add(server, entity);
             });
-            context.until(present(Map.of(body.id(), true)));
+            showClient(context, Map.of(body.id(), true));
         }
 
         /** An owned body reached through the real load/roster hooks and aimed at through the ordinary client ray. */
@@ -217,7 +220,7 @@ final class WorldScenes {
             // The live HUD is needed for partner aim. Keep its animated strip and hotbar outside this body view.
             context.crop(118, 0, 192, 180);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer player = tamer(server);
                 var storage = server.overworld().getDataStorage();
                 if (parties == null) {
@@ -278,7 +281,7 @@ final class WorldScenes {
             context.camera(SceneWorld.YAW, SceneWorld.PITCH);
             requireRestored(context);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer player = tamer(server);
                 var storage = server.overworld().getDataStorage();
                 player.getInventory().clearContent();
@@ -287,6 +290,7 @@ final class WorldScenes {
                 storage.set(AnalyzerSavedData.TYPE, analyzer);
                 storage.set(ScanSavedData.TYPE, scan);
                 storage.set(DigiviceSavedData.TYPE, devices);
+                verifyRecord(server);
                 player.setGameMode(gameType);
                 // The original connection baseline remembers the empty party and would deduplicate its restoration.
                 parties.forgetSession(player.getUUID());
@@ -310,7 +314,7 @@ final class WorldScenes {
             for (Body body : swimmers) hidden.put(body.id(), false);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer tamer = tamer(server);
                 ServerLevel level = server.overworld();
                 for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
@@ -345,14 +349,9 @@ final class WorldScenes {
                     minecraft.particleEngine.clearParticles();
                     AnimatedSprites.firstFrame(minecraft);
                 }
-                MinecraftServer server = minecraft.getSingleplayerServer();
-                if (server == null) throw new IllegalStateException("no integrated server");
-                server.execute(() -> {
-                    for (DigimonEntity entity : out) hide(entity, entity.getId() != body.id());
-                });
                 return true;
             });
-            context.until(present(shown));
+            showClient(context, shown);
             context.until(minecraft -> {
                 DigimonEntity entity = (DigimonEntity) minecraft.level.getEntity(body.id());
                 if (entity.getBody().serpent() == null) return true;
@@ -371,10 +370,11 @@ final class WorldScenes {
             showHud(context.minecraft());
             BlockPos[] probe = new BlockPos[1];
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerLevel level = server.overworld();
                 if (island != null) column(level, island.getX(), island.getZ(), true);
                 DigimonEntity entity = create(server, body);
+                hide(entity, true);
                 place(entity, distance(entity, tamer(server), 0), 0, YAW);
                 island = BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ());
                 column(level, island.getX(), island.getZ(), false);
@@ -382,7 +382,7 @@ final class WorldScenes {
                 add(server, entity);
             });
             context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
-            context.until(present(Map.of(body.id(), true)));
+            showClient(context, Map.of(body.id(), true));
             holdWitness(context);
         }
 
@@ -424,29 +424,49 @@ final class WorldScenes {
             requireRestored(context);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerLevel level = server.overworld();
                 for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
                     for (int z = POOL_MIN_Z; z <= POOL_MAX_Z; z++) column(level, x, z, false);
                 }
                 island = null;
-                AnalyzerRecord record = AnalyzerSavedData.get(server).record(tamer(server).getUUID());
-                if (!species(record).equals(recordedSpecies) || !marks(record).equals(recordedMarks)) {
-                    throw new IllegalStateException("the tamer's Analyzer record changed during the group: "
-                            + recordedSpecies + " " + recordedMarks + " -> " + species(record) + " " + marks(record));
-                }
+                verifyRecord(server);
             });
             context.until(drawn(() -> probe, Blocks.GRASS_BLOCK));
             context.until(present(Map.of()));
         }
 
         private void remember(MinecraftServer server) {
-            AnalyzerRecord record = AnalyzerSavedData.get(server).record(tamer(server).getUUID());
+            originalAnalyzer = AnalyzerSavedData.get(server);
+            AnalyzerRecord record = originalRecord = originalAnalyzer.record(tamer(server).getUUID());
+            if (record == null) throw new IllegalStateException("the scenes tamer has no initialized Analyzer record");
             recordedSpecies = species(record);
             recordedMarks = marks(record);
         }
 
-        private void clear() {
+        private void verifyRecord(MinecraftServer server) {
+            AnalyzerSavedData data = AnalyzerSavedData.get(server);
+            AnalyzerRecord record = data.record(tamer(server).getUUID());
+            if (data != originalAnalyzer || record != originalRecord) {
+                throw new IllegalStateException("the tamer's original Analyzer record was replaced during the group");
+            }
+            if (!species(record).equals(recordedSpecies) || !marks(record).equals(recordedMarks)) {
+                throw new IllegalStateException("the tamer's Analyzer record changed during the group: "
+                        + recordedSpecies + " " + recordedMarks + " -> " + species(record) + " " + marks(record));
+            }
+        }
+
+        private void requireHidden(MinecraftServer server, DigimonEntity entity) {
+            if (entity.isOwned()) return;
+            if (!entity.isInvisible() || !entity.hasEffect(MobEffects.INVISIBILITY)
+                    || entity.getEffect(MobEffects.INVISIBILITY).getDuration() != MobEffectInstance.INFINITE_DURATION
+                    || AnalyzerWitness.sees(tamer(server), entity)) {
+                throw new IllegalStateException("wild scene body escaped observation isolation: " + entity.getSpeciesId());
+            }
+        }
+
+        private void clear(MinecraftServer server) {
+            for (DigimonEntity entity : out) requireHidden(server, entity);
             for (DigimonEntity entity : out) entity.discard();
             out.clear();
         }
@@ -454,6 +474,34 @@ final class WorldScenes {
         private void add(MinecraftServer server, DigimonEntity entity) {
             if (!server.overworld().addFreshEntity(entity)) throw new IllegalStateException("could not add " + entity);
             out.add(entity);
+            requireHidden(server, entity);
+        }
+
+        /** Keeps server bodies hidden throughout their lifetime; only the client's selected presentation is shown. */
+        private void showClient(SceneContext context, Map<Integer, Boolean> shown) {
+            context.until(waiting("hidden body effects", client -> {
+                int found = 0;
+                for (Entity entity : client.level.entitiesForRendering()) {
+                    if (!(entity instanceof DigimonEntity body)) continue;
+                    if (!shown.containsKey(body.getId())) return "earlier body " + body.getId() + " still there";
+                    if (!body.hasEffect(MobEffects.INVISIBILITY)) return "effect not yet received for " + body.getId();
+                    found++;
+                }
+                if (found != shown.size()) return found + " of " + shown.size() + " hidden bodies arrived";
+                for (var entry : shown.entrySet()) client.level.getEntity(entry.getKey()).setInvisible(!entry.getValue());
+                return null;
+            }));
+            context.until(present(shown));
+            context.afterCapture(() -> {
+                for (int id : shown.keySet()) {
+                    Entity entity = context.minecraft().level.getEntity(id);
+                    if (!(entity instanceof DigimonEntity body) || !body.hasEffect(MobEffects.INVISIBILITY)) {
+                        throw new IllegalStateException("the hidden client fixture disappeared before cleanup: " + id);
+                    }
+                    body.setInvisible(true);
+                    if (!body.isInvisible()) throw new IllegalStateException("client fixture visibility was not restored: " + id);
+                }
+            });
         }
     }
 
