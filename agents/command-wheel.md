@@ -87,3 +87,11 @@ Every attack is AUTO by default: nothing changes for a tamer who never opens the
   move is never cast (Agumon, Garurumon's pounce, Mojyamon's throws), all manual follows and waits, an order casts,
   walks in from 19 blocks, lapses, is refused cooling and kept near ready, the crosshair picks through the partner
   and not through a wall, the settings survive a save. Verdict: `[order-checks] RESULT 10 of 10 checks passed`.
+  Before each case clock starts, the hunter's AI is held while all 16 forced chunks load and both bodies tick
+  at their exact original placements. `NoAi` also skips travel; grounding follows during the unchanged five
+  settling ticks, after the prior AI flag is restored at a full vanilla
+  goal-selection boundary: `Mob.serverAiStep` selects new goals only on alternate `(tickCount + id)` phases.
+  This keeps the first target at tick 5 on the same scheduling phase regardless of earlier entity allocations;
+  IDs and ages are never rewritten. The order still arrives at tick 20, with every case window and assertion
+  unchanged. Setup has its own 30-second failure bound. `DIGICUBE_ORDER_TRACE=true` records readiness, IDs,
+  ages, goal phase, running goals, paths and placements; the run ends with `[scenario] PASS|FAIL order_checks`.
