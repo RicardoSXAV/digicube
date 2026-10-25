@@ -43,8 +43,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -69,9 +67,9 @@ import java.util.function.Supplier;
  * together in the first one's scene, once they and the water are on the client, and shown in turn. A serpent's cached
  * presentation is initialized again after the renderer reaches its frozen partial tick, so its first still view starts
  * at a fixed age rather than accumulating the setup's frame cadence. The step's particles are cleared and the animated
- * sprites held on their first frame ({@link AnimatedSprites}). A hidden body
- * is out of a tamer's sight and a shown one is gone well before the Analyzer would record it; the last scene fails the
- * run if the tamer's Analyzer record changed.
+ * sprites held on their first frame ({@link AnimatedSprites}). Wild bodies stay invisible on the server, outside the
+ * Analyzer's sight even while its server clock advances. Only synchronous client frame extraction shows a selected
+ * body, restoring its previous visibility in {@code finally}. The last scene fails if the original record changed.
  *
  * <p>The group needs the world as {@code world_base} leaves it, with no Digimon in it, and leaves it so: it runs before
  * any group that puts a tamer's partners out.
@@ -383,49 +381,6 @@ final class WorldScenes {
             });
             context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
             showClient(context, Map.of(body.id(), true));
-            holdWitness(context, body.id());
-        }
-
-        /** A bounded observation control: the level stays frozen while the real server clock runs. */
-        void holdWitness(SceneContext context, int bodyId) {
-            int[] began = {-1};
-            boolean[] clientLogged = {false};
-            AtomicReference<CompletableFuture<Boolean>> asked = new AtomicReference<>();
-            context.until(client -> {
-                DigimonEntity shown = (DigimonEntity) client.level.getEntity(bodyId);
-                if (!clientLogged[0]) {
-                    clientLogged[0] = true;
-                    Constants.LOG.info("[world-witness] client begin hidden={} effect={} frozen={} age={}",
-                            shown.isInvisible(), shown.hasEffect(MobEffects.INVISIBILITY), client.level.tickRateManager().isEntityFrozen(shown), shown.tickCount);
-                }
-                MinecraftServer server = client.getSingleplayerServer();
-                if (asked.get() == null) asked.set(server.submit(() -> {
-                    int tick = server.getTickCount();
-                    ServerPlayer player = tamer(server);
-                    DigimonEntity body = out.getFirst();
-                    AnalyzerRecord record = AnalyzerSavedData.get(server).record(player.getUUID());
-                    if (began[0] < 0) {
-                        began[0] = tick;
-                        Constants.LOG.info("[world-witness] begin server={} level={} frozen={} hidden={} effect={} sees={} record={} species={}",
-                                tick, server.overworld().getGameTime(), server.tickRateManager().isFrozen(), body.isInvisible(),
-                                body.hasEffect(MobEffects.INVISIBILITY), AnalyzerWitness.sees(player, body),
-                                System.identityHashCode(record), species(record));
-                    }
-                    int elapsed = tick - began[0];
-                    if (elapsed > 600) throw new IllegalStateException("world witness control exceeded 600 server ticks");
-                    if (elapsed < 40) return false;
-                    Constants.LOG.info("[world-witness] end elapsed={} server={} level={} frozen={} hidden={} effect={} sees={} record={} species={}",
-                            elapsed, tick, server.overworld().getGameTime(), server.tickRateManager().isFrozen(), body.isInvisible(),
-                            body.hasEffect(MobEffects.INVISIBILITY), AnalyzerWitness.sees(player, body),
-                            System.identityHashCode(record), species(record));
-                    return true;
-                }));
-                if (!asked.get().isDone()) return false;
-                boolean done = asked.getAndSet(null).join();
-                if (done) Constants.LOG.info("[world-witness] client end hidden={} effect={} frozen={} age={}",
-                        shown.isInvisible(), shown.hasEffect(MobEffects.INVISIBILITY), client.level.tickRateManager().isEntityFrozen(shown), shown.tickCount);
-                return done;
-            });
         }
 
         /** The pool filled back in and every body gone: the world as the group found it. */
@@ -509,9 +464,6 @@ final class WorldScenes {
                         if (body.isInvisible() == shown.get(body.getId())) {
                             throw new IllegalStateException("client fixture visibility differs at capture: " + body.getId());
                         }
-                        if (shown.get(body.getId())) Constants.LOG.info("[world-witness] draw id={} hidden={} prior={} effect={} frozen={} age={}",
-                                body.getId(), body.isInvisible(), previous.get(body), body.hasEffect(MobEffects.INVISIBILITY),
-                                context.minecraft().level.tickRateManager().isEntityFrozen(body), body.tickCount);
                     }
                     render.run();
                 } finally {

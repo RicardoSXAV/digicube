@@ -126,8 +126,9 @@ and facing, the Partner Link closed with its Esc), frozen once drawn; each captu
 `DeltaTracker.ONE`, the pointer parked and the title panorama behind a screen with no world at one turn. A group is a
 class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to `SceneGroups`; a stage may queue
 server work (`SceneContext.onServer`), step the frozen level (`step`), wait on the client (`until`), move the pointer,
-keep a GUI rectangle of the frame (`crop`: the image and its hash), fail on what it finds in the written image
-(`check`) or undo what it opened once captured (`afterCapture`). It may also hold the game clock for its frame
+crop the frame (`crop`), check its pixels (`check`) or clean up after capture (`afterCapture`). `renderWith` wraps only
+synchronous client rendering; restore sampled presentation fields in `finally`. `ClientScenes.requirePresentationThread`
+guards active development scenes on the client thread. A stage may hold the game clock for its frame
 (`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
 pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
 clicks), so loader hooks on the keyboard and mouse run. Two runs of one build on the same graphics device and driver
@@ -137,9 +138,9 @@ pixels to code, since shader rounding can differ between GPUs. Repeat the refere
 fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
 [game-modes.md](game-modes.md#checks).
 
-Group `world` (`WorldScenes`), run right after `world_base`: every species as a wild Digimon of level 10 (no AI, UUID
-and network id fixed by its scene) straight ahead of the camera, as far off as its size needs, never ticked, the HUD
-and its wild nameplate shown (`world/<id>.png`); then a still pool three deep dug in front of the camera
+Group `world` (`WorldScenes`) follows `world_base`: every species wild at level 10 (no AI, fixed UUID/network id),
+ahead of the camera, framed by size, never ticked, with HUD and wild nameplate (`world/<id>.png`); then a still pool
+three deep ahead of the camera
 (`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
 invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
 on their first frame by `AnimatedSprites`, then shown one at a time). At frozen partial tick 1,
@@ -147,13 +148,13 @@ on their first frame by `AnimatedSprites`, then shown one at a time). At frozen 
 then starts at age 21, independent of the frames drawn during the water transition. Bodies of fire
 (`glow` in the model catalog) stand on an island, never ticked; last `world/restored.png` fills the pool in, matching
 `world_base/hud_shown`. An outside Digimon or changed Analyzer record fails
-the group: tamer partners run later, and shown bodies leave sight before being recorded. `DIGICUBE_SCENES_GC=true` collects the garbage before
-each of its captures, with the same images: the renderer keeps chained parts in maps weakly keyed by the entity, whose
-equality is its id, and no id of the group is reused in a run.
+the group. Wild bodies retain infinite server invisibility; only synchronous client capture shows them, restoring the
+prior flags in `finally`. Server hidden/effect state and original Analyzer identity are checked. `DIGICUBE_SCENES_GC=true`
+collects before captures with the same images: chained parts use weak entity keys, equal by id; ids are never reused.
 
-Before the pool, `world/owned_<id>.png` shows each owned body with its crosshair outline. Load hooks enroll it and the normal
+Before the pool, `world/owned_<id>.png` shows owned bodies with crosshair outlines. Load hooks enroll them and the normal
 snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` must confirm aim. Its temporary Analyzer already
-knows every fixture species, preventing discovery badges from leaking into later screens. Creative permits Champions. `SceneContext.camera` holds a fixed heading
+knows every fixture species, preventing discovery badges. Creative permits Champions. `SceneContext.camera` fixes the heading
 toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
 hotbar and hand; aim stays active. Culling margins keep snouts and tails inside.
 `world/owned_restored` restores the original party, Digivice, Analyzer and scan registries, survival, empty inventory
