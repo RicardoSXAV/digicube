@@ -7,8 +7,9 @@ described in [testing.md](testing.md); animation rules remain in [animation.md](
 species is enumerated in identifier order. `PoseClips` reads native clip lengths, looping flags and lattice names,
 skipping their tracks; the ordinary model alone evaluates the pose. Gait samples use zero, quarter and half a loop,
 or start, midpoint and last tick of a transition. Gallop samples include every stride column. Crouch twins, directional
-steps, pivots, swimming and flight postures are selected through their normal channels. Landing samples begin at the
-model's touchdown tick; flight rolls use the mount's actual roll length. The four legacy models retain their vanilla
+steps, pivots, swimming and flight postures are selected through their normal channels. Landing samples cover the
+height-derived approach above the flat scene floor and the timed clip from touchdown; flight rolls use the mount's
+actual roll length. The four legacy models retain their vanilla
 walk-clock multipliers. Pukamon's floating walk is its hover locomotion, not an invented flight mode.
 
 Every kit move has start, contact and last-tick samples. Contact comes from the move's hit tick, authored impact or
@@ -24,12 +25,16 @@ extraction, including their visibility and contact gates. The legacy babies' bub
 fields or receive the same synchronized codes and animation events as an ordinary client. They never tick the entity,
 run combat, add it to the level, change a model, or select a raw pose. Spin and whip helpers replay only their client
 presentation histories. All other preview users keep the original draw scale and behavior.
+Both vanilla position histories are initialized together with `setOldPosAndRot`; extraction reads `xOld/yOld/zOld`,
+while movement helpers also read `xo/yo/zo`. Kinetic samples receive their normal saved origin/yaw and translated feet,
+so the ordinary renderer's root offset and turn remain relative to the same captured movement sample.
 For a pounce sampled after contact, one ordinary extraction at its contact clock initializes the renderer's impact
 origin; the final extraction then reads its real elapsed age. A final-frame impact is never substituted for that history.
 
 Each image gets a fresh preview with an ID derived from its name in a range disjoint from stationary scenes and normal
 screen previews. The three-quarter view, partial tick zero and presentation clocks are fixed on every frame. The gray
-420 by 220 GUI-pixel viewport leaves room for limbs and attached effects; a non-background edge pixel fails the scene.
+420 by 220 GUI-pixel viewport leaves room for limbs and attached effects; empty images and non-background edge pixels
+fail the scene. `DIGICUBE_SCENES_GC=true` collects between pose preparations, with the current preview still held.
 Image identity, coverage and duplicate-ID checks fail before capture rather than silently dropping a pose.
 
 Verify the full build, server/client dump hashes, and all earlier scene images on the same GPU/driver fingerprint.

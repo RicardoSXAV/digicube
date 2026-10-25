@@ -18,6 +18,7 @@ import java.util.function.IntConsumer;
 /** Every body's real gait channels and kit presentations, sampled through ordinary preview extraction at fixed clocks. */
 final class SpeciesMotionScenes {
     private static final int WIDTH = 420, HEIGHT = 220, BACKDROP = 0xFF808080;
+    private static final boolean COLLECT = "true".equals(System.getenv("DIGICUBE_SCENES_GC"));
     private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - WIDTH) / 2;
     private static final int Y = (SceneFrame.HEIGHT / SceneFrame.GUI_SCALE - HEIGHT) / 2;
     private static final String[] GAITS = {"walk", "run", "walk_back", "strafe_left", "strafe_right", "pivot_left", "pivot_right",
@@ -54,6 +55,7 @@ final class SpeciesMotionScenes {
                 if (preview == null) throw new IllegalStateException("no pose preview " + name);
                 preview.stage(pose.stage);
                 minecraft.gui.setScreen(new PoseScreen(preview));
+                if (COLLECT) System.gc();
                 context.crop(X, Y, WIDTH, HEIGHT);
                 context.check(SpeciesMotionScenes::edge);
                 if (last) context.afterCapture(() -> minecraft.gui.setScreen(null));
@@ -80,6 +82,13 @@ final class SpeciesMotionScenes {
         if (species.body().mount().map(m -> m.sea().roll() > 0).orElse(false)) {
             samples(0, DigimonEntity.ROLL_TICKS / 2, DigimonEntity.ROLL_TICKS - 1,
                     tick -> poses.add(new Pose(species, "swim_roll", tick, entity -> entity.previewGait("swim_roll", tick, 0))));
+        }
+        if (clips.has("land")) {
+            int contact = clips.landingContact(species.id());
+            samples(0, contact / 2, contact - 1, tick -> poses.add(new Pose(species, "land_approach", tick, entity -> {
+                entity.previewGait("fly_hover", tick, 0);
+                entity.previewApproach(tick / (float) contact);
+            })));
         }
     }
 
@@ -118,6 +127,14 @@ final class SpeciesMotionScenes {
                     samples(0, contact, length - 1, tick -> poses.add(new Pose(species, name, tick, entity -> {
                         entity.previewGait("idle", tick, 0);
                         entity.previewStance(slot, phase, tick);
+                    })));
+                }
+                String running = move.id().getPath() + "_hold_run";
+                if (clips.has(running)) {
+                    int length = clips.clock(running).length();
+                    samples(0, length / 2, length - 1, tick -> poses.add(new Pose(species, running, tick, entity -> {
+                        entity.previewGait("run", tick, tick);
+                        entity.previewStance(slot, AttackStance.Phase.HOLD, tick);
                     })));
                 }
             }
@@ -230,7 +247,9 @@ final class SpeciesMotionScenes {
                     attack(poses, species, clips, move, attack, stance, form, false, false);
                     if (clips.has(attack.id().getPath() + "_water")) attack(poses, species, clips, move, attack, stance, form, false, true);
                 }
-                if (Boolean.TRUE.equals(airOnly) || airOnly == null && WingCasts.allowed(move))
+                boolean riderShot = move.kind() == DigimonAttack.Kind.KINETIC_SHOT
+                        && species.body().mount().map(m -> m.flight() != null && m.flight().agility() != null).orElse(false);
+                if (Boolean.TRUE.equals(airOnly) || airOnly == null && (WingCasts.allowed(move) || riderShot))
                     attack(poses, species, clips, move, attack, stance, form, true, false);
             }
         }

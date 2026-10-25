@@ -393,10 +393,6 @@ public final class SerpentSpine {
         }
         state.serpentLine = joints;
         state.serpentRadius = radii;
-        if (Boolean.getBoolean("digicube.tracePose") && state.wrap.active && state.wrap.since >= 0)
-            com.digicube.Constants.LOG.info("[pose-coil] age={} feet={}/{}/{} yaw={} center={}/{}/{} since={} joints={}",
-                    state.ageInTicks, state.x, state.y, state.z, state.bodyRot, state.wrap.x, state.wrap.y, state.wrap.z,
-                    state.wrap.since, java.util.Arrays.toString(joints));
     }
 
     private static double square(double v) { return v * v; }

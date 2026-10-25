@@ -4876,7 +4876,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         yRotO = yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = 225;
         previousAttackYaw = 225;
         entityData.set(DATA_ATTACK_YAW, 225F);
-        xo = getX(); yo = getY(); zo = getZ();
+        setOldPosAndRot();
         setOnGround(true);
         boolean low = clip.endsWith("_crouch");
         String gait = low ? clip.substring(0, clip.length() - 7) : clip;
@@ -4921,6 +4921,20 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
     }
 
+    /** A fixed descent above the scene floor, using the ordinary approach's height-derived landing progress. */
+    public void previewApproach(float progress) {
+        requirePreview();
+        if (!Float.isFinite(progress) || progress < 0 || progress >= 1) throw new IllegalArgumentException("invalid approach progress");
+        Vec3 floor = position();
+        setPos(floor.add(0, 3, 0));
+        setOldPosAndRot();
+        entityData.set(DATA_FLIGHT_PHASE, FlightPhase.APPROACH.ordinal());
+        landingProgress(0);
+        setPos(floor.add(0, 3 * (1 - progress), 0));
+        setOldPosAndRot();
+        if (Math.abs(landingProgress(0) - progress) > .001F) throw new IllegalStateException("approach preview needs a flat scene floor");
+    }
+
     /** Receives the normal start/contact events, then advances only the animation clock to the requested clip tick. */
     public void previewAttack(int slot, int form, boolean mirrored, int clipTick, int contactTick) {
         requirePreview();
@@ -4961,7 +4975,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 (float) (start.y - origin.getY()), (float) (start.z - origin.getZ())));
         entityData.set(DATA_KINETIC_YAW, getYRot());
         setPos(AttackGeometry.world(start, frame.offset(), getYRot()));
-        xo = getX(); yo = getY(); zo = getZ();
+        setOldPosAndRot();
     }
 
     /** Receives the same stance code as a client watching a drawn weapon. */
