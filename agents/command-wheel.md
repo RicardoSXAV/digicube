@@ -72,7 +72,7 @@ Every attack is AUTO by default: nothing changes for a tamer who never opens the
 
 ## Checks
 
-- `DIGICUBE_SCENARIO=scenes`: the `wheel` group opens the registered command-wheel mapping through
+- `DIGICUBE_CLIENT_SCENARIO=scenes`: the `wheel` group opens the registered command-wheel mapping through
   `KeyMapping.click`, selects and aims through the normal client handler, and captures each screen at age twenty.
   Vanilla clicks and Q/E reach Hold, Follow, both AUTO switches, refused and accepted attack orders, Call off,
   Recall and the aimed Ride offer; server predicates confirm their state before the next view. The temporary

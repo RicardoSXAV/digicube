@@ -27,7 +27,7 @@ survival is where the balance testing happens); `DevActions` is the registry of 
 
 ## Battle testing
 
-`DIGICUBE_SCENARIO=scenes` also captures all seven tabs as `wheel/dev_<tab>.png`. Each panel opens from a
+`DIGICUBE_CLIENT_SCENARIO=scenes` also captures all seven tabs as `wheel/dev_<tab>.png`. Each panel opens from a
 latched command wheel's gear; typing the tab name and Enter uses its normal search before the first screen tick.
 The capture is at age twenty, with no developer action or value changed. Returning to COMBAT must reproduce
 `wheel/dev_combat` exactly before the temporary wheel fixture is restored.
