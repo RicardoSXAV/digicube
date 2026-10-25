@@ -68,6 +68,16 @@ final class PartyHud {
         int hold;
         int level = -1;
         int flash;
+
+        Memory copy() {
+            Memory copy = new Memory();
+            copy.health = health;
+            copy.ghost = ghost;
+            copy.hold = hold;
+            copy.level = level;
+            copy.flash = flash;
+            return copy;
+        }
     }
 
     private final Map<UUID, Memory> memories = new HashMap<>();
@@ -80,20 +90,13 @@ final class PartyHud {
     Runnable rememberPresentation() {
         int savedTick = tick;
         Map<UUID, Memory> savedMemories = new HashMap<>();
-        memories.forEach((id, memory) -> {
-            Memory saved = new Memory();
-            saved.health = memory.health;
-            saved.ghost = memory.ghost;
-            saved.hold = memory.hold;
-            saved.level = memory.level;
-            saved.flash = memory.flash;
-            savedMemories.put(id, saved);
-        });
+        memories.forEach((id, memory) -> savedMemories.put(id, memory.copy()));
         Map<UUID, Notice> savedNotices = new HashMap<>(notices);
         return () -> {
             tick = savedTick;
             memories.clear();
-            memories.putAll(savedMemories);
+            // A checkpoint may be restored repeatedly; later live ticks must not mutate its saved values.
+            savedMemories.forEach((id, memory) -> memories.put(id, memory.copy()));
             notices.clear();
             notices.putAll(savedNotices);
         };
