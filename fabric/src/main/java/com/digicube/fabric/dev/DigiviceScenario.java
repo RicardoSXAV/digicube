@@ -30,8 +30,10 @@ import java.util.UUID;
  * {@code [scenario] PASS|FAIL digivice_checks} (or {@code digivice_checks_reload}) and the cases passed.
  */
 public final class DigiviceScenario {
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_DIGIVICE_TRACE"));
     private static final UUID DISK_OWNER = UUID.fromString("6af0d9cd-dbf2-4e83-a1df-1e753111c189");
     private final List<DroppedDigivice> drops = new ArrayList<>();
+    private final List<DroppedDigivice> tracedDrops = new ArrayList<>();
     private ServerPlayer owner, stranger;
     private DroppedDigivice device, water, lava, abyss;
     private int tick, passed;
@@ -49,10 +51,19 @@ public final class DigiviceScenario {
                 return;
             }
             if (tick++ == 0) {
+                if (TRACE) net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ALLOW_LOAD.register((entity, source, reason, existing) -> {
+                    if (source == level && entity instanceof DroppedDigivice drop) {
+                        tracedDrops.add(drop);
+                        traceDrop(level, "allow_load_before_insert", drop);
+                    }
+                    return true;
+                });
                 for (int x = 3; x <= 4; x++) level.setChunkForced(x, 0, true);
+                trace(level, "forced");
                 return;
             }
-            if (tick == 20) setup(level);
+            if (tick <= 20) trace(level, "before_setup");
+            if (tick == 20) { setup(level); trace(level, "after_setup"); }
             if (tick == 120) interaction(level);
             if (tick < 120 && device != null) {
                 var sample = new com.google.gson.JsonArray(); sample.add(tick-20); sample.add(device.getY()-300); sample.add(device.pitch(1));
@@ -92,11 +103,36 @@ public final class DigiviceScenario {
                 finish(level);
             }
         } catch (Exception error) {
+            trace(level, "failure");
             done = true;
             Constants.LOG.error("[digivice] FAIL after {} cases", passed, error);
             Constants.LOG.error("[scenario] FAIL {} cases={}", name, passed);
             level.getServer().halt(false);
         }
+    }
+    private void trace(ServerLevel level, String phase) {
+        if (!TRACE) return;
+        for (int x = 3; x <= 4; x++) {
+            var chunk = new net.minecraft.world.level.ChunkPos(x, 0);
+            Constants.LOG.info("[digivice-ready] phase={} case_tick={} world={} chunk={},0 chunk_present={} entities_loaded={} entity_ticking={} ready={}",
+                    phase, tick, level.getGameTime(), x, level.getChunkSource().hasChunk(x, 0), level.areEntitiesLoaded(chunk.pack()),
+                    level.isPositionEntityTicking(new BlockPos(x * 16 + 2, 301, 3)), level.areEntitiesActuallyLoadedAndTicking(chunk));
+        }
+        if (owner != null) {
+            var record = DigiviceSavedData.get(level.getServer()).device(owner.getUUID());
+            var address = record == null ? null : record.drop().orElse(null);
+            var resolved = address == null ? null : level.getEntity(address.entity());
+            Constants.LOG.info("[digivice-ready] phase={} case_tick={} owner_pos={} ledger_uuid={} resolved={} stack_count={}",
+                    phase, tick, owner.position(), address == null ? null : address.entity(), resolved == null ? null : resolved.getUUID(),
+                    resolved instanceof DroppedDigivice drop ? drop.stack().getCount() : -1);
+        }
+        for (var drop : tracedDrops) traceDrop(level, phase, drop);
+    }
+    private void traceDrop(ServerLevel level, String phase, DroppedDigivice drop) {
+        Constants.LOG.info("[digivice-ready] phase={} case_tick={} drop={} owner={} pos={} entity_ticks={} removed={} visible={} stack_count={} entity_ticking={} ready={}",
+                phase, tick, drop.getUUID(), Digivices.owner(drop.stack()), drop.position(), drop.tickCount, drop.isRemoved(),
+                level.getEntity(drop.getUUID()) == drop, drop.stack().getCount(), level.isPositionEntityTicking(drop.blockPosition()),
+                level.areEntitiesActuallyLoadedAndTicking(drop.chunkPosition()));
     }
     private void setup(ServerLevel level) {
         for (int x = 48; x <= 70; x++) for (int z = 0; z <= 12; z++) {
@@ -121,7 +157,9 @@ public final class DigiviceScenario {
         Digivices.reconcile(stranger);
         check(count(stranger)==0 && DigiviceSavedData.get(level.getServer()).device(foreignOwner).drop().isPresent(), "foreign container transfer returns the device with its original owner");
         ItemStack carried = owner.getInventory().removeItemNoUpdate(0);
+        trace(level, "before_owner_drop");
         owner.drop(carried, false);
+        trace(level, "after_owner_drop");
         var address = DigiviceSavedData.get(level.getServer()).device(owner.getUUID()).drop().orElseThrow();
         device = (DroppedDigivice) level.getEntity(address.entity()); drops.add(device);
         check(device != null && device.stack().getCount()==1, "ordinary player drop becomes dedicated entity");
