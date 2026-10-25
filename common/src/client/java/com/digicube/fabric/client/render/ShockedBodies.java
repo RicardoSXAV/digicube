@@ -4,7 +4,6 @@ import com.digicube.entity.KineticProjectileEntity;
 import com.digicube.entity.ShotStyle;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.services.RenderDataKey;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -31,11 +30,10 @@ public final class ShockedBodies {
     private static Set<Long> seen = new HashSet<>();
     private static ClientLevel lastLevel;
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(ShockedBodies::tick);
-    }
+    /** Initializes render data before registration; method references alone defer class initialization. */
+    public static void prepare() {}
 
-    private static void tick(Minecraft minecraft) {
+    public static void tick(Minecraft minecraft) {
         ClientLevel level = minecraft.level;
         if (level != lastLevel) { SINCE.clear(); seen.clear(); lastLevel = level; }
         if (level == null || minecraft.isPaused()) return;

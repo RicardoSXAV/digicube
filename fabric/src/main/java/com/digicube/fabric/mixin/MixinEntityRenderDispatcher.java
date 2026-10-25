@@ -1,6 +1,6 @@
 package com.digicube.fabric.mixin;
 
-import com.digicube.fabric.client.render.BurnedVisuals;
+import com.digicube.fabric.client.render.EntityRenderHooks;
 import com.digicube.fabric.client.render.BurningFlames;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -23,9 +23,6 @@ public class MixinEntityRenderDispatcher {
             target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
     private void digicube$burningFlames(EntityRenderState state, CameraRenderState camera, double x, double y, double z, PoseStack pose,
                                         SubmitNodeCollector collector, CallbackInfo ci) {
-        BurningFlames.Burning burning = BurnedVisuals.BURNING.get(state);
-        if (burning != null && !state.isInvisible) BurningFlames.submit(state, burning, pose, collector, camera.orientation);
-        var shocked = com.digicube.fabric.client.render.ShockedBodies.SHOCKED.get(state);
-        if (shocked != null && !state.isInvisible) com.digicube.fabric.client.render.ShockCrackle.submit(state, shocked, pose, collector);
+        EntityRenderHooks.submitBodyEffects(state, camera, pose, collector);
     }
 }

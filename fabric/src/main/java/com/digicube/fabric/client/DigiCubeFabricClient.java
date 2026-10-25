@@ -58,14 +58,14 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FlightFeel.clear(client));
         FabricClientRegistrations.particleProviders(PixelPlaneParticle.providers());
         FabricClientRegistrations.particleProviders(InkParticle.providers());
-        com.digicube.fabric.client.render.InkedVisuals.init();
+        com.digicube.fabric.client.render.FabricBodyVisuals.initInked();
         FabricClientRegistrations.particleProviders(BurnParticle.providers());
-        com.digicube.fabric.client.render.BurnedVisuals.init();
-        com.digicube.fabric.client.render.ShockedBodies.init();
+        com.digicube.fabric.client.render.FabricBodyVisuals.initBurned();
+        com.digicube.fabric.client.render.FabricBodyVisuals.initShocked();
         var shotAudio = new ShotAudio();
         ClientTickEvents.END_CLIENT_TICK.register(shotAudio::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> shotAudio.clear(client));
-        com.digicube.fabric.client.render.CombatMarkBadges.init();
+        com.digicube.fabric.client.render.FabricBodyVisuals.initMarks();
         ClientTickEvents.END_CLIENT_TICK.register(HoofBeats::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Stomps::tick);
         ClientTickEvents.END_CLIENT_TICK.register(PawFalls::tick);
