@@ -1,14 +1,12 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
-import com.digicube.dev.CombatScenario;
 import com.digicube.digimon.DigimonAttack;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.RiderAttack;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -285,7 +283,7 @@ public final class RiderScenario {
             bystanderBefore = bystander.getHealth();
         }
         mount.setYRot(0); mount.yBodyRot = mount.yHeadRot = 0;
-        rider = FakePlayer.get(level);
+        rider = Services.PLATFORM.standInPlayer(level);
         rider.setPos(mount.position());
         mount.seatScenarioRider(rider);
         seat(rider, mount);

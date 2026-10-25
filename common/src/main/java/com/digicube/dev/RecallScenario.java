@@ -34,9 +34,11 @@ import java.util.UUID;
  */
 public final class RecallScenario {
     private static final UUID DISK_OWNER=UUID.fromString("72a520da-9f31-47d1-9420-653da169b3db");
+    private static final boolean TRACE=Boolean.parseBoolean(System.getenv("DIGICUBE_RECALL_TRACE"));
+    private static final int SETUP_LIMIT=600;
     private ServerPlayer diskPlayer;
     private UUID diskEntity;
-    private int tick, checks;
+    private int tick, checks, setupTicks;
     private boolean done;
     public void tick(ServerLevel level) {
         String scenario=System.getenv("DIGICUBE_SCENARIO");
@@ -51,6 +53,14 @@ public final class RecallScenario {
                 nether.setChunkForced(3,0,true);nether.getChunkAt(new BlockPos(55,100,3));return;
             }
             if(tick<20)return;
+            var sourceChunk=new net.minecraft.world.level.ChunkPos(3,0);
+            boolean ready=level.areEntitiesActuallyLoadedAndTicking(sourceChunk)
+                    && level.getServer().getLevel(Level.NETHER).areEntitiesActuallyLoadedAndTicking(sourceChunk);
+            if(TRACE && (setupTicks%20==0 || ready))traceSetup(level);
+            if(!ready) {
+                if(++setupTicks>=SETUP_LIMIT)throw new IllegalStateException("recall source chunks did not become entity-ready within 30 seconds");
+                return;
+            }
             run(level);prepareDisk(level);done=true;
             Constants.LOG.info("[recall] RESULT {} checks passed",checks);
             Constants.LOG.info("[scenario] PASS {} cases={}",scenario,checks);
@@ -58,6 +68,15 @@ public final class RecallScenario {
         } catch(Exception error) {
             done=true;Constants.LOG.error("[recall] FAIL after {} checks",checks,error);
             Constants.LOG.error("[scenario] FAIL {} cases={}",scenario,checks);level.getServer().halt(false);
+        }
+    }
+    private void traceSetup(ServerLevel level) {
+        var chunk=new net.minecraft.world.level.ChunkPos(3,0);
+        for(var source:List.of(level,level.getServer().getLevel(Level.NETHER))) {
+            var position=new BlockPos(55,source.dimension()==Level.NETHER?100:300,3);
+            Constants.LOG.info("[recall-ready] setup_tick={} readiness_wait={} dimension={} chunk_present={} entities_loaded={} entity_ticking={} ready={}",
+                    tick,setupTicks,source.dimension().identifier(),source.getChunkSource().hasChunk(3,0),source.areEntitiesLoaded(chunk.pack()),
+                    source.isPositionEntityTicking(position),source.areEntitiesActuallyLoadedAndTicking(chunk));
         }
     }
     private void run(ServerLevel level) {
@@ -84,6 +103,9 @@ public final class RecallScenario {
             ServerLevel source=kind.equals("nether")?level.getServer().getLevel(Level.NETHER):level;
             var drop=new DroppedDigivice(source,stack,new Vec3(55,kind.equals("nether")?100:300,3),Vec3.ZERO);
             check(source.addFreshEntity(drop),kind+": bound source exists");
+            if(TRACE)Constants.LOG.info("[recall-ready] case={} kind={} entity_ticks={} visible={} entities_loaded={} entity_ticking={}",
+                    checks,kind,drop.tickCount,source.getEntity(drop.getUUID())==drop,source.areEntitiesLoaded(drop.chunkPosition().pack()),
+                    source.isPositionEntityTicking(drop.blockPosition()));
             if(source.getEntity(drop.getUUID())!=drop)throw new IllegalStateException(kind+": test source chunk is not entity-accessible yet");
             if(kind.equals("buried"))source.setBlock(drop.blockPosition(),Blocks.STONE.defaultBlockState(),3);
             if(kind.equals("lava"))source.setBlock(drop.blockPosition(),Blocks.LAVA.defaultBlockState(),3);

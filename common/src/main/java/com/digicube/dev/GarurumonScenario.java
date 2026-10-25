@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonSpeciesRegistry;
@@ -8,7 +8,6 @@ import com.digicube.entity.IceSlip;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,7 +38,8 @@ import java.util.function.Supplier;
  * pivot, and onto a path behind it (stepping round on the spot first, never walking sideways), at a walk and hurried;
  * its AI's pounce up close, a breath at prey off to its side (the body coming round steadily, the neck turning the rest
  * of the way), a breath from further out that freezes its prey and the pounce that shatters it, and a leap onto prey
- * standing on a ledge, pounced on from the air. The verdict line starts with {@code [garurumon] RESULT}.
+ * standing on a ledge, pounced on from the air. The verdict line starts with {@code [garurumon] RESULT} and the run
+ * ends with {@code [scenario] PASS|FAIL garurumon_checks}.
  */
 public final class GarurumonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -90,7 +90,7 @@ public final class GarurumonScenario {
                 mount = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("garurumon")), 20, new Vec3(.5, FLOOR, -20));
                 mount.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
                 mount.setHealth(mount.getMaxHealth());
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "WolfRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "WolfRider"));
                 mount.seatScenarioRider(rider);
                 seat(rider, mount);
                 mount.driveScenarioRider(true, false);
@@ -683,6 +683,7 @@ public final class GarurumonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[garurumon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} garurumon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

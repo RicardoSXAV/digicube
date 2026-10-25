@@ -85,6 +85,12 @@ interface you must add a matching file there**, or the mod crashes on startup wi
 Do not create a service for a one-off. Services are for capabilities that genuinely
 differ per loader.
 
+For development scenarios, `IPlatformHelper.ridingStandInPlayer` and `mortalStandInPlayer` retain the loader's
+specialized passenger and damage behavior for battle and death checks. `beforeItemUse` invokes the loader's actual
+item-use callbacks for the recall refusal check. `CombatScenario.tickItemScenarios` runs Digivice and recall checks
+at their earlier end-of-level-tick slot, before natural spawning; `CombatScenario.tick` dispatches the other scenarios
+after spawning. Both `_reload` variants use the item dispatcher, preserving custody's original callback order.
+
 ### What goes where
 
 | Put it in `common/` | Put it in `fabric/` |
@@ -111,9 +117,10 @@ mixin in `common`'s `com.digicube.mixin`, listed under `"client"` in `digicube.m
 `MixinEvolutionPipelines`). State or drawing it takes from a `fabric/` class moves into a shared class that the
 `fabric/` one writes or calls: `RiderAim` (the hands rule and the aimed spike wave, set by `RiderControls`),
 `BurningFlames.Burning` (the key stays in `BurnedVisuals`), `ShockCrackle` (`ShockedBodies` keeps who is shocked).
-State a screen reads from a Fabric client sits in a shared abstract class that client extends, the subclass keeping the
-Fabric registrations and `send`: `PartySession` (`PartyClient`), `DevSession` (`DevClient`), `StarterSession`
-(`StarterClient`). `ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
+State a screen reads sits in a shared abstract session: `PartySession` (`PartyClient`), `DevSession` (`DevClient`),
+`StarterSession` (`StarterClient`). `PartyClient` and `RiderControls` are shared client code registered by
+`FabricPartyClient`; DevClient and StarterClient still keep their Fabric registrations and `send`.
+`ModePicker` is the mode section's widgets and pick (`ModeSection` keeps the screen hooks), and
 `RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
 `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")` and `RiderControls` the `configDirectory()` its
 settings file sits in; a client-only one through `ClientServices.PLATFORM` (`IClientPlatformHelper` in

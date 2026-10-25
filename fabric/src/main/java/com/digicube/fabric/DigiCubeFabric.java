@@ -37,11 +37,6 @@ public class DigiCubeFabric implements ModInitializer {
         ServerTickEvents.END_LEVEL_TICK.register(WildSpawner::tick);
         // Headless combat rehearsals on a development server (DIGICUBE_SCENARIO); inert otherwise.
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.dev.CombatScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.RiderScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.SeaMountScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.GarurumonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.MonochromonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.GreymonScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.ShellmonScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.DarkTyrannomonScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.KabuterimonScenario::tick);

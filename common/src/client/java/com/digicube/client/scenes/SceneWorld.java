@@ -117,14 +117,18 @@ public final class SceneWorld {
      * does, and must still stand on the spot.
      */
     static void pinCamera(Minecraft minecraft) {
+        pinCamera(minecraft, YAW, PITCH);
+    }
+
+    static void pinCamera(Minecraft minecraft, float yaw, float pitch) {
         LocalPlayer player = minecraft.player;
         if (player == null) throw new IllegalStateException("no tamer in the scenes world");
         if (Math.abs(player.getX() - X) > 1.0E-4 || Math.abs(player.getY() - Y) > 1.0E-4 || Math.abs(player.getZ() - Z) > 1.0E-4) {
             throw new IllegalStateException("the tamer left the camera's spot: " + player.position());
         }
-        player.setYRot(YAW);
-        player.setXRot(PITCH);
-        player.yRotO = YAW;
-        player.xRotO = PITCH;
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.yRotO = yaw;
+        player.xRotO = pitch;
     }
 }
