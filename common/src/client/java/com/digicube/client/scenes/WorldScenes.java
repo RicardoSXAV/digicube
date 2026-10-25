@@ -3,6 +3,7 @@ package com.digicube.client.scenes;
 import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerRecord;
 import com.digicube.analyzer.AnalyzerSavedData;
+import com.digicube.analyzer.AnalyzerWitness;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digivice.DigiviceSavedData;
@@ -42,6 +43,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -380,6 +383,39 @@ final class WorldScenes {
             });
             context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
             context.until(present(Map.of(body.id(), true)));
+            holdWitness(context);
+        }
+
+        /** A bounded observation control: the level stays frozen while the real server clock runs. */
+        void holdWitness(SceneContext context) {
+            int[] began = {-1};
+            AtomicReference<CompletableFuture<Boolean>> asked = new AtomicReference<>();
+            context.until(client -> {
+                MinecraftServer server = client.getSingleplayerServer();
+                if (asked.get() == null) asked.set(server.submit(() -> {
+                    int tick = server.getTickCount();
+                    ServerPlayer player = tamer(server);
+                    DigimonEntity body = out.getFirst();
+                    AnalyzerRecord record = AnalyzerSavedData.get(server).record(player.getUUID());
+                    if (began[0] < 0) {
+                        began[0] = tick;
+                        Constants.LOG.info("[world-witness] begin server={} level={} frozen={} hidden={} effect={} sees={} record={} species={}",
+                                tick, server.overworld().getGameTime(), server.tickRateManager().isFrozen(), body.isInvisible(),
+                                body.hasEffect(MobEffects.INVISIBILITY), AnalyzerWitness.sees(player, body),
+                                System.identityHashCode(record), species(record));
+                    }
+                    int elapsed = tick - began[0];
+                    if (elapsed > 600) throw new IllegalStateException("world witness control exceeded 600 server ticks");
+                    if (elapsed < 40) return false;
+                    Constants.LOG.info("[world-witness] end elapsed={} server={} level={} frozen={} hidden={} effect={} sees={} record={} species={}",
+                            elapsed, tick, server.overworld().getGameTime(), server.tickRateManager().isFrozen(), body.isInvisible(),
+                            body.hasEffect(MobEffects.INVISIBILITY), AnalyzerWitness.sees(player, body),
+                            System.identityHashCode(record), species(record));
+                    return true;
+                }));
+                if (!asked.get().isDone()) return false;
+                return asked.getAndSet(null).join();
+            });
         }
 
         /** The pool filled back in and every body gone: the world as the group found it. */
