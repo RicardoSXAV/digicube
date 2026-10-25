@@ -2,6 +2,7 @@ package com.digicube.fabric.client;
 
 import com.digicube.Constants;
 import com.digicube.fabric.client.dev.DevClient;
+import com.digicube.fabric.client.digivice.FabricDigiviceClient;
 import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.fabric.client.starter.StarterClient;
@@ -47,10 +48,10 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         new StarterClient().init();
         com.digicube.fabric.client.mode.ModeSection.init();
         com.digicube.fabric.client.mode.ModeScreenShots.init();
-        new com.digicube.fabric.client.digivice.DigiviceLocator().init();
-        com.digicube.fabric.client.digivice.RecallVisuals.init();
-        com.digicube.fabric.client.digivice.DigitamaVisuals.init(party::openEgg);
-        com.digicube.fabric.client.digivice.DigiviceCursor.init();
+        FabricDigiviceClient.initLocator();
+        FabricDigiviceClient.initRecall();
+        FabricDigiviceClient.initDigitama(party::openEgg);
+        FabricDigiviceClient.initCursor();
         new DevClient().init();
         var aerialMount = new AerialMountClient();
         ClientTickEvents.START_CLIENT_TICK.register(aerialMount::tick);
