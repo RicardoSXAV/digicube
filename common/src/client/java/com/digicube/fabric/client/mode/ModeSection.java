@@ -1,9 +1,8 @@
 package com.digicube.fabric.client.mode;
 
 import com.digicube.platform.ClientServices;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -38,19 +37,11 @@ public final class ModeSection {
 
     // ---------- the screen's hooks ----------
 
-    /** Wires a Create World screen up each time it is built: the create guard, the Enter guard and the cards. */
-    public static void init() {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (!(screen instanceof CreateWorldScreen create)) return;
-            ScreenEvents.afterTick(create).register(s -> tick(create));
-            ScreenEvents.afterExtract(create).register((s, graphics, mouseX, mouseY, partial) -> {
-                ModePicker section = section(create);
-                if (section != null && section.info.open())
-                    ModeCards.draw(graphics, ClientServices.PLATFORM.font(create), create.width, section.info.getY(), section.picked());
-            });
-            ScreenKeyboardEvents.allowKeyPress(create).register((s, key) -> allowKey(create, key));
-            tick(create);
-        });
+    /** Draws the mode cards after the screen, while its info key is open. */
+    public static void draw(CreateWorldScreen create, GuiGraphicsExtractor graphics) {
+        ModePicker section = section(create);
+        if (section != null && section.info.open())
+            ModeCards.draw(graphics, ClientServices.PLATFORM.font(create), create.width, section.info.getY(), section.picked());
     }
 
     /** The section of the Game tab while it is on screen, found through its widgets; null on another tab. */
@@ -60,7 +51,7 @@ public final class ModeSection {
     }
 
     /** Create New World waits for a mode, and says so; the flash counts down. */
-    private static void tick(CreateWorldScreen screen) {
+    public static void tick(CreateWorldScreen screen) {
         boolean chosen = ModePicker.mode(screen.getUiState()).chosen();
         for (AbstractWidget widget : ClientServices.PLATFORM.widgets(screen)) {
             if (widget instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents text
@@ -77,7 +68,7 @@ public final class ModeSection {
      * Enter that would create the world while no mode is picked (in the name box, on the info key, on an inactive
      * button, on nothing that takes Enter itself) is turned away: the focus goes to Classic and both buttons flash.
      */
-    private static boolean allowKey(CreateWorldScreen screen, KeyEvent key) {
+    public static boolean allowKey(CreateWorldScreen screen, KeyEvent key) {
         if (!key.isConfirmation() || ModePicker.mode(screen.getUiState()).chosen()) return true;
         // an active button takes Enter itself; an inactive one lets it fall through to the screen, which would create
         if (screen.getFocused() instanceof AbstractButton button && button.isActive()) return true;
