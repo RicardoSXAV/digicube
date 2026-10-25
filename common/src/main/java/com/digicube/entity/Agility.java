@@ -386,6 +386,13 @@ public final class Agility {
 
     // --- client: the eased weights the model blends by --------------------------------------------------------------------
 
+    /** A detached client preview's settled crouch or sampled roll, with both interpolation endpoints held. */
+    void preview(boolean low, float at) {
+        crouch = previousCrouch = low ? 1 : 0;
+        roll = previousRoll = at < 0 ? 0 : 1;
+        rollClock = previousRollClock = at;
+    }
+
     void clientTick() {
         previousCrouch = crouch;
         previousRoll = roll;

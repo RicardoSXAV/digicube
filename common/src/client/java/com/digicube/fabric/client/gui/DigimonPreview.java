@@ -62,6 +62,13 @@ public final class DigimonPreview {
         entity.tickCount++;
     }
 
+    /** Stages an unticked development preview through the entity's guarded presentation helpers. */
+    public void stage(java.util.function.Consumer<DigimonEntity> work) {
+        if (!com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
+            throw new IllegalStateException("Preview staging is development only");
+        work.accept(entity);
+    }
+
     /** GUI units per block that fill {@link DigiTheme#PREVIEW_FILL} of the viewport with the larger body side. */
     public int scale(int viewportHeight) {
         float largest = Math.max(entity.getBbHeight(), entity.getBbWidth());
@@ -77,6 +84,13 @@ public final class DigimonPreview {
      */
     public void draw(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int footY,
                      float bodyYaw, float headYaw, float headPitch, float partialTick) {
+        draw(graphics, x1, y1, x2, y2, footY, bodyYaw, headYaw, headPitch, partialTick, 1);
+    }
+
+    /** The ordinary preview with extra framing room for a moving body's limbs and attached effects. */
+    public void draw(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int footY,
+                     float bodyYaw, float headYaw, float headPitch, float partialTick, float size) {
+        if (!Float.isFinite(size) || size <= 0) throw new IllegalArgumentException("preview size must be positive and finite");
         EntityRenderer<? super DigimonEntity, ?> renderer = minecraft.getEntityRenderDispatcher().getRenderer(entity);
         EntityRenderState state = renderer.createRenderState(entity, partialTick);
         state.shadowPieces.clear();
@@ -91,7 +105,7 @@ public final class DigimonPreview {
             living.boundingBoxHeight /= living.scale;
             living.scale = 1.0F;
         }
-        int scale = scale(y2 - y1);
+        int scale = Math.max(1, Math.round(scale(y2 - y1) * size));
         float centerY = (y1 + y2) / 2.0F;
         Vector3f translation = new Vector3f(0.0F, (footY - centerY) / scale, 0.0F);
         Quaternionf camera = new Quaternionf().rotateX(-headPitch * Mth.DEG_TO_RAD);
