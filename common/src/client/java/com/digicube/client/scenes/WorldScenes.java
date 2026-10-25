@@ -383,16 +383,16 @@ final class WorldScenes {
             });
             context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
             showClient(context, Map.of(body.id(), true));
-            holdWitness(context);
+            holdWitness(context, body.id());
         }
 
         /** A bounded observation control: the level stays frozen while the real server clock runs. */
-        void holdWitness(SceneContext context) {
+        void holdWitness(SceneContext context, int bodyId) {
             int[] began = {-1};
             boolean[] clientLogged = {false};
             AtomicReference<CompletableFuture<Boolean>> asked = new AtomicReference<>();
             context.until(client -> {
-                DigimonEntity shown = (DigimonEntity) client.level.getEntity(out.getFirst().getId());
+                DigimonEntity shown = (DigimonEntity) client.level.getEntity(bodyId);
                 if (!clientLogged[0]) {
                     clientLogged[0] = true;
                     Constants.LOG.info("[world-witness] client begin hidden={} effect={} frozen={} age={}",
