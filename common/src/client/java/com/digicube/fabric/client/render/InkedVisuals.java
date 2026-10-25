@@ -5,7 +5,6 @@ import com.digicube.entity.CombatMarkState;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.services.RenderDataKey;
 import com.digicube.registry.DCParticles;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -38,10 +37,8 @@ public final class InkedVisuals {
     /** Blocks from the camera within which inked bodies drip. */
     private static final double DRIP_RANGE = 40;
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(InkedVisuals::tick);
-        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.MISC_OVERLAYS, Constants.id("inked_view"), (graphics, delta) -> screen(graphics, delta));
-    }
+    /** Initializes render data before registration; method references alone defer class initialization. */
+    public static void prepare() {}
 
     /** Inked share of {@code living}: the mark's remaining share, never below a third while it lasts; 0 without the mark. */
     public static float ink(LivingEntity living) {
@@ -55,7 +52,7 @@ public final class InkedVisuals {
         return ARGB.multiply(tint, ARGB.srgbLerp(Mth.clamp(ink, 0, 1) * .85F, 0xFFFFFFFF, STAIN));
     }
 
-    private static void tick(Minecraft minecraft) {
+    public static void tick(Minecraft minecraft) {
         if (minecraft.level == null || minecraft.isPaused()) return;
         var camera = minecraft.gameRenderer.mainCamera().position();
         for (Entity entity : minecraft.level.entitiesForRendering()) {
@@ -86,7 +83,7 @@ public final class InkedVisuals {
     }
 
     /** Splats over the edges of an inked player's view, their places fixed, sliding down and fading with the ink. */
-    private static void screen(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
+    public static void screen(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || !minecraft.options.getCameraType().isFirstPerson()) return;
         float ink = ink(minecraft.player);

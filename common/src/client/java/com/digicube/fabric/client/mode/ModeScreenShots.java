@@ -3,8 +3,6 @@ package com.digicube.fabric.client.mode;
 import com.digicube.Constants;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.platform.ClientServices;
-import com.digicube.platform.Services;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -26,15 +24,9 @@ public final class ModeScreenShots {
     private int step = -1, wait;
     private CreateWorldScreen screen;
 
-    private ModeScreenShots() {}
+    public ModeScreenShots() {}
 
-    public static void init() {
-        if (!"1".equals(System.getenv("DIGICUBE_MODE_SHOTS")) || !Services.PLATFORM.isDevelopmentEnvironment()) return;
-        ModeScreenShots shots = new ModeScreenShots();
-        ClientTickEvents.END_CLIENT_TICK.register(shots::tick);
-    }
-
-    private void tick(Minecraft client) {
+    public void tick(Minecraft client) {
         if (wait-- > 0) return;
         if (step == -1) {
             if (!(client.gui.screen() instanceof TitleScreen) || !client.isGameLoadFinished()) return;

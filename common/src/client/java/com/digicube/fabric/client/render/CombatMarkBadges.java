@@ -7,9 +7,8 @@ import com.digicube.platform.ClientServices;
 import com.digicube.platform.services.RenderDataKey;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -76,112 +75,116 @@ public final class CombatMarkBadges {
         return new Marks(packed, packed2, steps == 0 ? 0 : remaining);
     }
 
-    public static void init() {
-        LevelExtractionEvents.END_EXTRACTION.register(context -> {
-            var rows = new ArrayList<Row>();
-            for (var state : context.levelState().entityRenderStates) {
-                Marks marks = MARKS.get(state);
-                if (marks == null || state.isInvisible || state.distanceToCameraSq > 48 * 48) continue;
-                double height = state.boundingBoxHeight + .48;
-                if (state.nameTag != null && state.nameTagAttachment != null) {
-                    height = Math.max(height, state.nameTagAttachment.y + .65);
-                }
-                rows.add(new Row(state.x, state.y + height, state.z, marks,
-                        state instanceof LivingEntityRenderState living && living.hasRedOverlay));
+    /** Initializes render data before registration; method references alone defer class initialization. */
+    public static void prepare() {}
+
+    /** Snapshots badge rows before vanilla clears the extracted entities. */
+    public static void extractRows(LevelRenderState levelState) {
+        var rows = new ArrayList<Row>();
+        for (var state : levelState.entityRenderStates) {
+            Marks marks = MARKS.get(state);
+            if (marks == null || state.isInvisible || state.distanceToCameraSq > 48 * 48) continue;
+            double height = state.boundingBoxHeight + .48;
+            if (state.nameTag != null && state.nameTagAttachment != null) {
+                height = Math.max(height, state.nameTagAttachment.y + .65);
             }
-            // Vanilla clears entityRenderStates before COLLECT_SUBMITS. Keep value snapshots on this frame.
-            ROWS.set(context.levelState(), List.copyOf(rows));
-        });
-        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            var rows = ROWS.get(context.levelState());
-            if (rows == null) return;
-            var camera = context.levelState().cameraRenderState;
-            var pose = context.poseStack();
-            for (var row : rows) {
-                int packed = row.marks().packed(), packed2 = row.marks().packed2();
-                float charge = CombatMarkState.coldCharge(packed);
-                boolean cold = row.marks().coldRemainingTicks() > 0;
-                // Build-ups first: they are the marks a tamer can still act on.
-                var emblems = new ArrayList<Emblem>();
-                float freeze = CombatMarkState.freezeGauge(packed2), frozen = CombatMarkState.frozenRemaining(packed2);
-                boolean freezeFlash = CombatMarkState.has(packed2, CombatMarkState.FREEZE_FLASH);
-                if (freeze > 0 || frozen > 0 || freezeFlash) emblems.add(Emblem.FREEZE);
-                if (cold || charge > 0) emblems.add(Emblem.COLD);
-                float cracked = CombatMarkState.crackedRemaining(packed), crackCharge = CombatMarkState.crackCharge(packed);
-                if (cracked > 0 || crackCharge > 0) emblems.add(Emblem.CRACK);
-                if (CombatMarkState.has(packed, CombatMarkState.HELD)) emblems.add(Emblem.HELD);
-                if (CombatMarkState.has(packed, CombatMarkState.INKED)) emblems.add(Emblem.INKED);
-                float exposed = CombatMarkState.exposedRemaining(packed2);
-                if (exposed > 0) emblems.add(Emblem.EXPOSED);
-                float burn = CombatMarkState.burnRemaining(packed2);
-                if (burn > 0) emblems.add(Emblem.BURN);
-                int count = Math.min(MAX_EMBLEMS, emblems.size());
-                // A resistance is drawn small beside the row and never counts toward it.
-                boolean resisting = CombatMarkState.has(packed2, CombatMarkState.FROST_RESIST) && freeze <= 0 && frozen <= 0 && !freezeFlash;
-                float step = 2 * HALF + GAP;
-                pose.pushPose();
-                pose.translate(row.x - camera.pos.x, row.y - camera.pos.y, row.z - camera.pos.z);
-                pose.mulPose(camera.orientation);
-                if (resisting) small(context.submitNodeCollector(), pose, FREEZE_RESIST, count == 0 ? 0 : ((count - 1) / 2F) * step + HALF + GAP + HALF / 2);
-                for (int i = 0; i < count; i++) {
-                    float centre = (i - (count - 1) / 2F) * step;
-                    var collector = context.submitNodeCollector();
-                    switch (emblems.get(i)) {
-                        case FREEZE -> {
-                            // A gauge: the snowflake fills from the bottom; full, the ice closes (a white blink) and the
-                            // lit rim drains as it thaws.
-                            if (freezeFlash) full(collector, pose, FREEZE_FLASH, centre, WHITE);
-                            else if (frozen > 0) {
-                                full(collector, pose, FREEZE_SPENT, centre, WHITE);
-                                wedge(collector, pose, FREEZE, centre, frozen);
-                            } else {
-                                full(collector, pose, FREEZE_OFF, centre, WHITE);
-                                risen(collector, pose, FREEZE_SPENT, centre, freeze);
-                            }
+            rows.add(new Row(state.x, state.y + height, state.z, marks,
+                    state instanceof LivingEntityRenderState living && living.hasRedOverlay));
+        }
+        // Vanilla clears entityRenderStates before COLLECT_SUBMITS. Keep value snapshots on this frame.
+        ROWS.set(levelState, List.copyOf(rows));
+    }
+
+    /** Submits the rows saved on this frame after level extraction. */
+    public static void submit(LevelRenderState levelState, PoseStack poseStack, SubmitNodeCollector submits) {
+        var rows = ROWS.get(levelState);
+        if (rows == null) return;
+        var camera = levelState.cameraRenderState;
+        var pose = poseStack;
+        for (var row : rows) {
+            int packed = row.marks().packed(), packed2 = row.marks().packed2();
+            float charge = CombatMarkState.coldCharge(packed);
+            boolean cold = row.marks().coldRemainingTicks() > 0;
+            // Build-ups first: they are the marks a tamer can still act on.
+            var emblems = new ArrayList<Emblem>();
+            float freeze = CombatMarkState.freezeGauge(packed2), frozen = CombatMarkState.frozenRemaining(packed2);
+            boolean freezeFlash = CombatMarkState.has(packed2, CombatMarkState.FREEZE_FLASH);
+            if (freeze > 0 || frozen > 0 || freezeFlash) emblems.add(Emblem.FREEZE);
+            if (cold || charge > 0) emblems.add(Emblem.COLD);
+            float cracked = CombatMarkState.crackedRemaining(packed), crackCharge = CombatMarkState.crackCharge(packed);
+            if (cracked > 0 || crackCharge > 0) emblems.add(Emblem.CRACK);
+            if (CombatMarkState.has(packed, CombatMarkState.HELD)) emblems.add(Emblem.HELD);
+            if (CombatMarkState.has(packed, CombatMarkState.INKED)) emblems.add(Emblem.INKED);
+            float exposed = CombatMarkState.exposedRemaining(packed2);
+            if (exposed > 0) emblems.add(Emblem.EXPOSED);
+            float burn = CombatMarkState.burnRemaining(packed2);
+            if (burn > 0) emblems.add(Emblem.BURN);
+            int count = Math.min(MAX_EMBLEMS, emblems.size());
+            // A resistance is drawn small beside the row and never counts toward it.
+            boolean resisting = CombatMarkState.has(packed2, CombatMarkState.FROST_RESIST) && freeze <= 0 && frozen <= 0 && !freezeFlash;
+            float step = 2 * HALF + GAP;
+            pose.pushPose();
+            pose.translate(row.x - camera.pos.x, row.y - camera.pos.y, row.z - camera.pos.z);
+            pose.mulPose(camera.orientation);
+            if (resisting) small(submits, pose, FREEZE_RESIST, count == 0 ? 0 : ((count - 1) / 2F) * step + HALF + GAP + HALF / 2);
+            for (int i = 0; i < count; i++) {
+                float centre = (i - (count - 1) / 2F) * step;
+                var collector = submits;
+                switch (emblems.get(i)) {
+                    case FREEZE -> {
+                        // A gauge: the snowflake fills from the bottom; full, the ice closes (a white blink) and the
+                        // lit rim drains as it thaws.
+                        if (freezeFlash) full(collector, pose, FREEZE_FLASH, centre, WHITE);
+                        else if (frozen > 0) {
+                            full(collector, pose, FREEZE_SPENT, centre, WHITE);
+                            wedge(collector, pose, FREEZE, centre, frozen);
+                        } else {
+                            full(collector, pose, FREEZE_OFF, centre, WHITE);
+                            risen(collector, pose, FREEZE_SPENT, centre, freeze);
                         }
-                        case HELD -> full(collector, pose, HELD, centre, row.hurt() ? HURT_TINT : WHITE);
-                        case INKED -> {
-                            full(collector, pose, INKED_SPENT, centre, WHITE);
-                            wedge(collector, pose, INKED, centre, CombatMarkState.inkRemaining(packed));
+                    }
+                    case HELD -> full(collector, pose, HELD, centre, row.hurt() ? HURT_TINT : WHITE);
+                    case INKED -> {
+                        full(collector, pose, INKED_SPENT, centre, WHITE);
+                        wedge(collector, pose, INKED, centre, CombatMarkState.inkRemaining(packed));
+                    }
+                    case EXPOSED -> {
+                        // A critical hit on it blinks the whole emblem white for a few ticks.
+                        if (CombatMarkState.has(packed2, CombatMarkState.EXPOSED_FLASH)) {
+                            full(collector, pose, EXPOSED_FLASH, centre, WHITE);
+                        } else {
+                            full(collector, pose, EXPOSED_SPENT, centre, WHITE);
+                            wedge(collector, pose, EXPOSED, centre, exposed);
                         }
-                        case EXPOSED -> {
-                            // A critical hit on it blinks the whole emblem white for a few ticks.
-                            if (CombatMarkState.has(packed2, CombatMarkState.EXPOSED_FLASH)) {
-                                full(collector, pose, EXPOSED_FLASH, centre, WHITE);
-                            } else {
-                                full(collector, pose, EXPOSED_SPENT, centre, WHITE);
-                                wedge(collector, pose, EXPOSED, centre, exposed);
-                            }
+                    }
+                    case BURN -> {
+                        // A status: the rim drains as the fire burns down, and goes out with it.
+                        full(collector, pose, BURN_SPENT, centre, WHITE);
+                        wedge(collector, pose, BURN, centre, burn);
+                    }
+                    case CRACK -> {
+                        // Like Cold: the stone fills charge by charge, then the rim lights and drains with Cracked.
+                        if (cracked > 0) {
+                            full(collector, pose, CRACK_SPENT, centre, WHITE);
+                            wedge(collector, pose, CRACK, centre, cracked);
+                        } else {
+                            full(collector, pose, CRACK_OFF, centre, WHITE);
+                            risen(collector, pose, CRACK_SPENT, centre, crackCharge);
                         }
-                        case BURN -> {
-                            // A status: the rim drains as the fire burns down, and goes out with it.
-                            full(collector, pose, BURN_SPENT, centre, WHITE);
-                            wedge(collector, pose, BURN, centre, burn);
-                        }
-                        case CRACK -> {
-                            // Like Cold: the stone fills charge by charge, then the rim lights and drains with Cracked.
-                            if (cracked > 0) {
-                                full(collector, pose, CRACK_SPENT, centre, WHITE);
-                                wedge(collector, pose, CRACK, centre, cracked);
-                            } else {
-                                full(collector, pose, CRACK_OFF, centre, WHITE);
-                                risen(collector, pose, CRACK_SPENT, centre, crackCharge);
-                            }
-                        }
-                        case COLD -> {
-                            if (cold) {
-                                full(collector, pose, COLD_SPENT, centre, WHITE);
-                                wedge(collector, pose, COLD, centre, row.marks().coldRemainingTicks() / IceCombo.COLD_TICKS);
-                            } else {
-                                full(collector, pose, COLD_OFF, centre, WHITE);
-                                risen(collector, pose, COLD_SPENT, centre, charge);
-                            }
+                    }
+                    case COLD -> {
+                        if (cold) {
+                            full(collector, pose, COLD_SPENT, centre, WHITE);
+                            wedge(collector, pose, COLD, centre, row.marks().coldRemainingTicks() / IceCombo.COLD_TICKS);
+                        } else {
+                            full(collector, pose, COLD_OFF, centre, WHITE);
+                            risen(collector, pose, COLD_SPENT, centre, charge);
                         }
                     }
                 }
-                pose.popPose();
             }
-        });
+            pose.popPose();
+        }
     }
 
     private enum Emblem { FREEZE, COLD, CRACK, HELD, INKED, EXPOSED, BURN }
