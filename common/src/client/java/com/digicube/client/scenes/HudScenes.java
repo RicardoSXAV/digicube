@@ -269,6 +269,8 @@ final class HudScenes {
                 DigimonEntity body = (DigimonEntity) client.player.getVehicle();
                 int age = body.tickCount;
                 Vec3 seated = client.player.position();
+                float yaw = client.player.getYRot(), pitch = client.player.getXRot();
+                float oldYaw = client.player.yRotO, oldPitch = client.player.xRotO;
                 try {
                     // Riding is real; only this frame's camera returns to the common fixed world viewpoint.
                     client.player.setPos(SceneWorld.X, SceneWorld.Y, SceneWorld.Z);
@@ -278,6 +280,10 @@ final class HudScenes {
                 } finally {
                     body.tickCount = age;
                     client.player.setPos(seated);
+                    client.player.setYRot(yaw);
+                    client.player.setXRot(pitch);
+                    client.player.yRotO = oldYaw;
+                    client.player.xRotO = oldPitch;
                     client.options.setCameraType(camera);
                 }
             });
