@@ -88,3 +88,10 @@ puts a white balloon with an amber "!" over the Digimon on the island or its bay
 the PARTY key and the card's DIGIVOLUTION key; opening the tree sends `NOTICE` and tags those forms NEW for that
 look. The rules (layout, readiness, blocking, news, sentences) are `EvolutionTree`, without drawing, and
 `:fabric:digiviceTest` pins them.
+
+`AnalyzerScenes` captures the Analyzer through the held Digivice, server snapshots and vanilla window input:
+known, unseen and NEW entries, a 3D preview, each mark at stated ticks, and all four scan bays plus conversion.
+Every image opens a fresh screen and counts its ticks before vanilla advances it. Clicks extract the actual screen
+at their fixed age to populate its immediate hit list; the 3D switch also constructs its preview before the next
+tick, so render cadence cannot change the preview age. The final scene restores the original record, scan bars and
+inventory, checking the bars exactly. These opt-in scenes do not call a screen implementation directly.
