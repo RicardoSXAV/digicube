@@ -46,8 +46,8 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         PartyClient party = new PartyClient();
         com.digicube.fabric.client.party.FabricPartyClient.init(party);
         new StarterClient().init();
-        com.digicube.fabric.client.mode.ModeSection.init();
-        com.digicube.fabric.client.mode.ModeScreenShots.init();
+        com.digicube.fabric.client.mode.FabricModeClient.initSection();
+        com.digicube.fabric.client.mode.FabricModeClient.initShots();
         FabricDigiviceClient.initLocator();
         FabricDigiviceClient.initRecall();
         FabricDigiviceClient.initDigitama(party::openEgg);
