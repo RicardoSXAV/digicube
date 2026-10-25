@@ -86,7 +86,7 @@ public final class OrderScenario {
             if (preparing) {
                 if (++setupTicks > FIXTURE_TIMEOUT) throw new IllegalStateException("Order fixture did not become ready");
                 trace(level, "prepare");
-                if (!arenaReady(level) || !hunter.onGround() || !prey.onGround()
+                if (!arenaReady(level) || hunter.tickCount == 0 || prey.tickCount == 0
                         || Math.floorMod(hunter.tickCount + hunter.getId(), Mob.UPDATE_GOAL_SELECTOR_EVERY_N_TICKS) != 0) return;
                 if (!hunter.position().equals(hunterPlacement) || !prey.position().equals(preyPlacement))
                     throw new IllegalStateException("Order fixture moved before its case started");
@@ -211,7 +211,7 @@ public final class OrderScenario {
         trace(level, "begin");
     }
 
-    /** The case clock starts only after loaded bodies settle, at a complete vanilla goal-selection boundary. */
+    /** The case clock starts only after loaded bodies tick, at a complete vanilla goal-selection boundary. */
     private static boolean arenaReady(ServerLevel level) {
         for (int cx = -2; cx <= 1; cx++) for (int cz = -2; cz <= 1; cz++)
             if (!level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) return false;
