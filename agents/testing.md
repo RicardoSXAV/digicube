@@ -140,7 +140,7 @@ fingerprint; a hardware change does not establish an image tolerance. Group `mod
 
 Group `world` (`WorldScenes`) follows `world_base`: every species wild at level 10 (no AI, fixed UUID/network id),
 ahead of the camera, framed by size, never ticked, with HUD and wild nameplate (`world/<id>.png`); then a still pool
-three deep ahead of the camera
+three deep
 (`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
 invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
 on their first frame by `AnimatedSprites`, then shown one at a time). At frozen partial tick 1,
@@ -153,7 +153,7 @@ prior flags in `finally`. Server hidden/effect state and original Analyzer ident
 collects before captures with the same images: chained parts use weak entity keys, equal by id; ids are never reused.
 
 Before the pool, `world/owned_<id>.png` shows owned bodies with crosshair outlines. Load hooks enroll them and the normal
-snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` must confirm aim. Its temporary Analyzer already
+snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` confirms aim. Its temporary Analyzer
 knows every fixture species, preventing discovery badges. Creative permits Champions. `SceneContext.camera` fixes the heading
 toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
 hotbar and hand; aim stays active. Culling margins keep snouts and tails inside.
