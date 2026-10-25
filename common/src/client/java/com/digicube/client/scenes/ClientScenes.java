@@ -105,7 +105,7 @@ public final class ClientScenes {
     /** Rejects presentation sampling outside a development scene on the client thread. */
     public static void requirePresentationThread() {
         if (!"scenes".equals(NAME) || !Services.PLATFORM.isDevelopmentEnvironment()
-                || run == null || run.over || run.currentContext == null || !Minecraft.getInstance().isSameThread()) {
+                || run == null || run.over || run.step == null || !Minecraft.getInstance().isSameThread()) {
             throw new IllegalStateException("presentation sampling requires an active development scene on the client thread");
         }
     }
