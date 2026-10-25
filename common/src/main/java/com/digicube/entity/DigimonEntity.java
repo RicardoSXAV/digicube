@@ -4868,6 +4868,184 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         return guiPreview;
     }
 
+    /** Samples a detached development preview through the same presentation fields the client ticks normally fill. */
+    public void previewGait(String clip, int tick, float vanillaPhase) {
+        requirePreview();
+        tickCount = tick;
+        setYRot(225);
+        yRotO = yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = 225;
+        previousAttackYaw = 225;
+        entityData.set(DATA_ATTACK_YAW, 225F);
+        setOldPosAndRot();
+        setOnGround(true);
+        boolean low = clip.endsWith("_crouch");
+        String gait = low ? clip.substring(0, clip.length() - 7) : clip;
+        boolean water = gait.startsWith("swim");
+        boolean flying = gait.startsWith("fly") || gait.equals("takeoff") || gait.equals("land");
+        boolean moving = gait.equals("walk") || gait.equals("walk_back") || gait.startsWith("strafe_") || gait.equals("run")
+                || gait.startsWith("gait_") || gait.startsWith("pivot_");
+        float running = gait.startsWith("gait_") ? Integer.parseInt(gait.substring(5)) / 8F : gait.equals("run") ? 1 : 0;
+        int direction = switch (gait) { case "walk_back" -> 1; case "strafe_left" -> 2; case "strafe_right" -> 3; default -> 0; };
+        float pivot = gait.equals("pivot_left") ? -1 : gait.equals("pivot_right") ? 1 : 0;
+        gaitDriver.preview(tick, moving ? 1 : 0, running, direction, pivot);
+        previousRunAnimationAmount = runAnimationAmount = running;
+        walkAnimation.stop();
+        walkAnimation.update(vanillaPhase, 1, 1);
+        walkAnimation.setSpeed(moving ? 1 : 0);
+        walkAnimation.update(moving ? 1 : 0, 1, 1);
+        wasTouchingWater = water;
+        previousSwimAnimationAmount = swimAnimationAmount = water ? 1 : 0;
+        previousMountWaterAmount = mountWaterAmount = water ? 1 : 0;
+        previousSwimAnimationPhase = swimAnimationPhase = tick;
+        previousSwimMotionAmount = swimMotionAmount = water && !gait.equals("swim_idle") ? 1 : 0;
+        previousSwimDash = swimDash = gait.contains("dash") ? 1 : 0;
+        previousSwimSurface = swimSurface = gait.contains("surface") ? 1 : 0;
+        previousSwimLeap = swimLeap = gait.equals("swim_leap") ? 1 : 0;
+        previousSkid = skid = gait.equals("skid") ? 1 : 0;
+        previousLeapTick = leapTick = gait.equals("jump") ? tick : -1;
+        previousLeapWeight = leapWeight = gait.equals("jump") ? 1 : 0;
+        if (gait.equals("jump")) setOnGround(false);
+        agility().preview(low, gait.equals("roll") ? tick : -1);
+        if (low) setPose(net.minecraft.world.entity.Pose.CROUCHING);
+        if (flying) {
+            var phase = gait.equals("takeoff") ? FlightPhase.TAKEOFF : gait.equals("land") ? FlightPhase.LANDING : FlightPhase.FLYING;
+            entityData.set(DATA_FLIGHT_START, level().getGameTime() - tick);
+            entityData.set(DATA_FLIGHT_LOOP_START, level().getGameTime() - tick);
+            entityData.set(DATA_FLIGHT_PHASE, phase.ordinal());
+            flightLook.preview(gait, tick);
+            setOnGround(gait.equals("land"));
+        }
+        if (gait.equals("fly_roll") || gait.equals("swim_roll")) {
+            startRoll(1);
+            rollStartTick = tickCount - tick;
+        }
+    }
+
+    /** A fixed descent above the scene floor, using the ordinary approach's height-derived landing progress. */
+    public void previewApproach(float progress) {
+        requirePreview();
+        if (!Float.isFinite(progress) || progress < 0 || progress >= 1) throw new IllegalArgumentException("invalid approach progress");
+        Vec3 floor = position();
+        setPos(floor.add(0, 3, 0));
+        setOldPosAndRot();
+        entityData.set(DATA_FLIGHT_PHASE, FlightPhase.APPROACH.ordinal());
+        landingProgress(0);
+        setPos(floor.add(0, 3 * (1 - progress), 0));
+        setOldPosAndRot();
+        if (Math.abs(landingProgress(0) - progress) > .001F) throw new IllegalStateException("approach preview needs a flat scene floor");
+    }
+
+    /** Receives the normal start/contact events, then advances only the animation clock to the requested clip tick. */
+    public void previewAttack(int slot, int form, boolean mirrored, int clipTick, int contactTick) {
+        requirePreview();
+        var attack = castables().get(slot);
+        var pounce = com.digicube.digimon.PounceAttacks.get(attack);
+        int lead = pounce == null ? 0 : pounce.forAir(form == 1).startTick(form);
+        tickCount = 0;
+        handleEntityEvent(DigimonAnimationEvents.start(slot, mirrored, form));
+        if (clipTick >= contactTick) {
+            tickCount = contactTick - lead;
+            handleEntityEvent(DigimonAnimationEvents.CONTACT);
+            if (pounce != null) handleEntityEvent(DigimonAnimationEvents.IMPACT);
+        }
+        tickCount = clipTick - lead;
+        var authored = com.digicube.digimon.AuthoredAttacks.get(getAnimatingAttack());
+        if (authored != null && authored.anchored()) setStrikeAnchor(position());
+        previewKinetic();
+    }
+
+    /** Receives an existing sustained clip and its charge/carried channels, without running its weapon or projectile. */
+    public void previewSustained(String clip, int tick, float charge, boolean carried) {
+        requirePreview();
+        tickCount = tick;
+        syncThrowCharge(charge);
+        syncCarried(carried);
+        showThrowerClip(clip, tick);
+        previewKinetic();
+    }
+
+    /** The same saved origin/yaw and current feet as a client receiving a kinetic movement sample. */
+    private void previewKinetic() {
+        var frame = kineticRenderFrame(0);
+        if (frame == null) return;
+        Vec3 start = position();
+        BlockPos origin = BlockPos.containing(start);
+        entityData.set(DATA_KINETIC_ORIGIN, origin);
+        entityData.set(DATA_KINETIC_FRACTION, new org.joml.Vector3f((float) (start.x - origin.getX()),
+                (float) (start.y - origin.getY()), (float) (start.z - origin.getZ())));
+        entityData.set(DATA_KINETIC_YAW, getYRot());
+        setPos(AttackGeometry.world(start, frame.offset(), getYRot()));
+        setOldPosAndRot();
+    }
+
+    /** Receives the same stance code as a client watching a drawn weapon. */
+    public void previewStance(int slot, AttackStance.Phase phase, int tick) {
+        requirePreview();
+        entityData.set(DATA_STANCE, AttackStance.code(phase, slot, tick));
+    }
+
+    /** Receives the normal rush code; the standing brace and running charge keep their ordinary model layering. */
+    public void previewRush(int tick, boolean standing, boolean blow) {
+        requirePreview();
+        syncRush(tick + 1 | (standing ? BullRush.STANDING : 0) | (blow ? BullRush.BLOW : 0));
+    }
+
+    /** Replays only the client's spin presentation, with a full charge and its normal launch/drag history. */
+    public void previewSpin(ShellSpin.Phase phase, int tick, int spinTicks) {
+        requirePreview();
+        var spec = com.digicube.digimon.SpinAttacks.get(spinMove());
+        if (spec == null) throw new IllegalStateException("preview has no spin");
+        for (var stage : ShellSpin.Phase.values()) {
+            if (stage == ShellSpin.Phase.NONE) continue;
+            int length = switch (stage) {
+                case WITHDRAW -> spec.withdraw(); case CHARGE -> spec.charge(); case SPIN -> spinTicks;
+                case WIND_DOWN -> spec.windDown(); case EMERGE -> spec.emerge(); default -> 0;
+            };
+            int until = stage == phase ? tick : length - 1;
+            for (int i = 0; i <= until; i++) {
+                float charge = stage == ShellSpin.Phase.WITHDRAW ? 0 : stage == ShellSpin.Phase.CHARGE ? Math.min(1, i / (float) spec.charge()) : 1;
+                float speed = stage == ShellSpin.Phase.SPIN ? spec.launch(1) * (float) Math.pow(spec.friction(), i) : 0;
+                syncSpin(ShellSpin.code(stage, i), speed, charge);
+                tickSpinAngle();
+            }
+            if (stage == phase) break;
+        }
+    }
+
+    /** Replays the arm's client-only history from a received wind-up to a received full-charge lash. */
+    public void previewWhip(int side, int elapsed) {
+        requirePreview();
+        var arm = whip();
+        if (arm == null) throw new IllegalStateException("preview has no whip");
+        followWhip(arm);
+        entityData.set(DATA_WHIP, 256 | (side > 0 ? 4 : 0) | WhipArm.Stage.WIND.ordinal());
+        followWhip(arm);
+        for (int i = 0; i < elapsed; i++) {
+            if (i == arm.spec().chargeTicks()) {
+                entityData.set(DATA_WHIP, 256 | 31 << 3 | (side > 0 ? 4 : 0) | WhipArm.Stage.LASH.ordinal());
+                followWhip(arm);
+            }
+            arm.tick(0, 0);
+        }
+    }
+
+    /** Receives a capture around a fixed player-sized target; only the synchronized coil geometry is staged. */
+    public void previewWrap(int clipTick) {
+        requirePreview();
+        var shape = com.digicube.digimon.ConstrictionCoil.fit(.6, 1.8, getBody());
+        double reach = com.digicube.digimon.ConstrictionCoil.headDistance(shape, getBody());
+        Vec3 center = position().add(Vec3.directionFromRotation(0, getYRot()).scale(reach));
+        int bite = (int) com.digicube.digimon.ConstrictionCoil.BITE;
+        syncWrap(center, .6F, 1.8F, 1, clipTick < bite ? com.digicube.digimon.ConstrictionCoil.NOT_TAKEN : bite);
+        previewSustained("constriction", clipTick, 0, false);
+    }
+
+    private void requirePreview() {
+        if (!guiPreview || !level().isClientSide() || level().getEntity(getId()) == this
+                || !com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
+            throw new IllegalStateException("presentation samples require a detached development preview");
+    }
+
     /** Ordinary hits do not shake a coiling body off its prey; a push attack does, and frees the prey. */
     @Override
     public void knockback(double strength, double x, double z, DamageSource source, float damage, boolean flag) {
