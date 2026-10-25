@@ -61,8 +61,6 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 `neoforge/build.gradle` compiles `fabric/src/nativeTest` beside the NeoForge module's own classes and registers every
 Fabric task over it under the same name, main class, working directory and evidence property, the same ones hooked
-into `check`. They run as plain programs on plain Minecraft (ModDevGradle's `vanillaDeobfuscated` artifact, the jar
-the Fabric tasks run on), because NeoForge's patched classes need a running FML. A task added to
-`fabric/build.gradle` gets its row in that table too. `burnVisualsTest` is the one left out, while `BurnedVisuals`
-and `BurnParticle`, which it reads, call Fabric API from `fabric/src/main`; it joins the table once both are shared
-client code.
+into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated` Minecraft artifact, because
+NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
+A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
