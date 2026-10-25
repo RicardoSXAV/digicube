@@ -257,9 +257,14 @@ final class WheelScenes {
             context.until(client -> client.level.getEntity(FIRST_ID) == null && client.level.getEntity(FIRST_ID + 1) == null
                     && client.level.getEntity(FIRST_ID + 2) == null);
             context.until(client -> {
-                if (!client.player.getMainHandItem().is(DCItems.DIGIVICE)) return false;
+                if (!ItemStack.matches(client.player.getMainHandItem(), inventory.getFirst())) return false;
                 // Recall selected slot one, the only remaining temporary member. Restore the staged slot zero by key.
                 clickMapping("key.digicube.party_previous");
+                return true;
+            });
+            int[] selectionTicks = {0};
+            context.until(client -> {
+                if (++selectionTicks[0] < 2) return false;
                 client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
                 return true;
             });
