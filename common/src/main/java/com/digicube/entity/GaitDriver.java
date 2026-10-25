@@ -75,6 +75,16 @@ public final class GaitDriver {
     /** Advance the clock by {@code step} native ticks (a flier walking on the ground, a swimmer's paws on land). */
     public void advancePhase(float step) { phase += step; }
 
+    /** A detached client preview's sampled gait; ordinary entities only advance through {@link #tick}. */
+    void preview(float at, float amplitude, float running, int direction, float pivot) {
+        phase = previousPhase = at;
+        amount = previousAmount = amplitude;
+        run = previousRun = running;
+        runShare = previousRunShare = running;
+        pivotTurn = previousPivotTurn = pivot;
+        for (int i = 0; i < 4; i++) shares[i] = previousShares[i] = i == direction ? 1 : 0;
+    }
+
     /** Play this tick's {@link Step} on {@code gait}. */
     public void tick(DigimonGait gait, float modelScale, Step s) {
         double horizontalTravel = Math.sqrt(s.dx() * s.dx() + s.dz() * s.dz());
