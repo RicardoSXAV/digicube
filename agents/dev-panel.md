@@ -5,7 +5,8 @@ Read this before adding a panel section, a server action or a battle-testing fea
 The developer panel is tooling, not a player feature, and not a command front-end: its one job is calibrating
 mechanics in play. It has no key. In a development environment the command wheel shows a gear in the bottom
 right corner (`DevGear`); resting the cursor on it opens `DevPanelScreen`, centred and translucent, and Esc
-closes it.
+closes it. `DevClient` lives in `common/src/client`; `FabricPanelClients` keeps its development-only registration,
+client-thread payload delivery, disconnect reset, end-of-tick expiry and after-hotbar readout.
 
 The panel draws what `DevTabs` declares: tabs, each tab a scrolling column of section cards with an index on
 the left, each card ending in its own action bar, and a search in the title bar over every tab, section and

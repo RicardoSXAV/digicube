@@ -15,10 +15,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,11 +36,12 @@ import java.util.function.Supplier;
  * tap (it sets off weakly as soon as it is in its shell, and the reins are back once it is out) and a full spin-up into
  * a dummy (struck, thrown); a full spin follows a swung view far less than a weak one (harder to control fast); a spin
  * into a wall comes back off it. Then Shellmon wild at a dummy: it spins at it and plays its jet on it. Each step waits
- * for the last move to end. The verdict line starts with {@code [shellmon] RESULT}; {@code DIGICUBE_SHELLMON_ONLY=<prefix>}
- * runs the steps named so.
+ * for the last move to end. The verdict line starts with {@code [shellmon] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL shellmon_checks}; {@code DIGICUBE_SHELLMON_ONLY=<prefix>} runs the steps named so.
  */
 public final class ShellmonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_SHELLMON_TRACE"));
     private static final int FLOOR = 300, HALF = 24, BACK = -50, FAR = 60, WILD = 14, POOL_X = -18, POOL_Z = 20;
     /** Ticks after it sets off over which a spin's answer to a swung view is judged. */
     private static final int STEER_WINDOW = 16;
@@ -62,9 +65,11 @@ public final class ShellmonScenario {
     private static int castTick, launchTick, endTick;
     private static float launchSpeed, steerWeak = Float.NaN;
     private static boolean doused, hunterJet, hunterSpin, done;
-    /** A wild jet's ticks with its water out, and those with it on the dummy; the pillar a dummy stands on. */
+    /** The first wild jet's sampled ticks and contacts; temporary support keeps the elevated dummy on its lane. */
     private static int jetTicks, jetOn;
-    private static final List<BlockPos> pillar = new ArrayList<>();
+    private static float jetDamage;
+    private static boolean jetStarted, jetFinished, jetSupported;
+    private static final Map<BlockPos, BlockState> support = new LinkedHashMap<>();
     private static int passed, total;
     private static final List<String> failures = new ArrayList<>();
 
@@ -282,7 +287,7 @@ public final class ShellmonScenario {
 
     /**
      * Shellmon wild, Drill Shell on manual so only its jet is left to it, at a dummy {@code out} blocks ahead and
-     * {@code up} blocks up a pillar: its water must be on the dummy through most of the jet.
+     * {@code up} blocks up a raised lane: its water must be on the moving dummy through most of its first jet.
      */
     private static Step jetAim(double out, int up) {
         String name = String.format(java.util.Locale.ROOT, "wild jet aim from %.0f blocks%s", out, up > 0 ? ", " + up + " up" : "");
@@ -293,24 +298,54 @@ public final class ShellmonScenario {
             hunter(new Vec3(WILD + .5, FLOOR, -30));
             hunter.setManual(drill, true);
             int z = (int) Math.round(-30 + out);
-            for (int y = 0; y < up; y++) {
-                var block = new BlockPos(WILD, FLOOR + y, z);
+            // Keep the pushed target elevated. A single-block pillar dropped it behind cover and a later ground jet
+            // could rescue the aggregate, making this an accidental test of the AI's route around that cover.
+            for (int x = WILD - 2; x <= WILD + 2; x++) for (int ahead = z; ahead <= FAR; ahead++) for (int y = 0; y < up; y++) {
+                var block = new BlockPos(x, FLOOR + y, ahead);
+                support.put(block, mount.level().getBlockState(block));
                 mount.level().setBlock(block, Blocks.STONE.defaultBlockState(), 2);
-                pillar.add(block);
             }
             dummy(new Vec3(WILD + .5, FLOOR + up, z + .5));
         }, t -> {
             if (t == 2) hunter.setTarget(dummies.getFirst());
             int at = hunter.currentAttackTick();
-            if (hunter.currentAttackAnimation().equals("hydro_pressure") && at >= jet.motion().activeFrom() + 3 && at <= jet.motion().activeUntil()) {
+            boolean playing = hunter.currentAttackAnimation().equals("hydro_pressure");
+            if (playing) jetStarted = true;
+            if (jetStarted && !jetFinished) {
+                jetDamage = damage(0);
+                jetSupported &= dummies.getFirst().getY() >= FLOOR + up - 1.0E-6;
+            }
+            if (jetStarted && !playing) jetFinished = true;
+            if (!jetFinished && playing && at >= jet.motion().activeFrom() + 3 && at <= jet.motion().activeUntil()) {
                 jetTicks++;
                 var breath = hunter.serverBreath();
                 if (breath != null && breath.touches(dummies.getFirst().getBoundingBox())) jetOn++;
             }
+            if (TRACE) {
+                var dummy = dummies.getFirst();
+                var breath = hunter.serverBreath();
+                Constants.LOG.info("[shellmon-jet] {} step={} attack={} at={} active={} contact={} sampled={}/{} misses={} blocked={} hunter_ticks={} dummy_ticks={} hunter={} dummy={} velocity={} first_finished={}",
+                        name, t, hunter.currentAttackAnimation(), at, hunter.isAttacking(),
+                        breath != null && breath.touches(dummy.getBoundingBox()), jetOn, jetTicks,
+                        jetState("jetMissTicks"), jetState("jetBlockedTicks"), hunter.tickCount, dummy.tickCount,
+                        hunter.position(), dummy.position(), dummy.getDeltaMovement(), jetFinished);
+            }
         }, () -> {
             double share = jetTicks == 0 ? 0 : jetOn / (double) jetTicks;
-            return verdict(jetTicks >= 30 && share > .7, "its water on the dummy %.0f%% of %d jet ticks, %.1f damage", share * 100, jetTicks, damage(0));
+            return verdict(jetTicks >= 30 && share > .7 && jetSupported,
+                    "first jet on the dummy %.0f%% of %d jet ticks, %.1f damage, height held %s", share * 100, jetTicks, jetDamage, jetSupported);
         });
+    }
+
+    /** Reads the existing abort counters only for the opt-in development trace. */
+    private static int jetState(String name) {
+        try {
+            var field = DigimonEntity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(hunter);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot trace jet state " + name, e);
+        }
     }
 
     /** A spin let go at {@code release}, the view then swung 90 degrees to the right over 10 ticks as it sets off. */
@@ -339,8 +374,12 @@ public final class ShellmonScenario {
         dummyRise = 0;
         doused = hunterJet = hunterSpin = false;
         jetTicks = jetOn = 0;
-        for (var block : pillar) mount.level().setBlock(block, Blocks.AIR.defaultBlockState(), 2);
-        pillar.clear();
+        jetDamage = 0;
+        jetStarted = jetFinished = false;
+        jetSupported = true;
+        // Restore the original arena, including any wall blocks crossed by the temporary lane.
+        support.forEach((block, state) -> mount.level().setBlock(block, state, 2));
+        support.clear();
         for (var dummy : dummies) dummy.discard();
         dummies.clear();
         if (hunter != null) { hunter.discard(); hunter = null; }
@@ -479,6 +518,7 @@ public final class ShellmonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[shellmon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} shellmon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }

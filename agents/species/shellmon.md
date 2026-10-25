@@ -154,8 +154,14 @@ spin-up).
   once, still driven on a second in, pushed 3 to 11 blocks in all, never lifted) and on a Golemon pressed against its
   face (back, not up, under 8 blocks); Drill Shell tapped (withdrawn before it sets off weakly, out again, walking on)
   and spun up into a dummy (struck, thrown); a weak spin following a swung view far sooner than a full one; a spin off a
-  wall; the wild jet's aim (Drill Shell on manual) from 5, 10 and 14 blocks and at a dummy 3 up a pillar: its water on
-  the dummy through more than 70 % of the jet; wild, both moves at prey.
+  wall; the wild jet's first cast (Drill Shell on manual) from 5, 10 and 14 blocks and at a moving dummy 3 up a raised
+  lane: at least 30 sampled ticks with contact through more than 70 %, keeping its height under natural knockback.
+  Later casts cannot rescue it. `DIGICUBE_SHELLMON_TRACE=true` traces cast ticks, contact, positions and abort counters.
+  Last, wild, both moves at prey.
+- `sea_mount_checks` ([mounts.md](../mounts.md#sea-mounts)): its swim, surge, dive, keys, breach, surface, haul-out and
+  walk. Climbing at 60 degrees it rises about 0.29 blocks a tick and eases onto its float line from 0.86 below at most
+  0.08 a tick, so it settles about 65 ticks in, never bobbing; its surface climb lasts 85 ticks, not Ikkakumon's 70
+  ([ikkakumon.md](ikkakumon.md#checks)).
 - `:fabric:nativeShellmonTest`: the rider's slots, the crawl's and the heave's pads planted (within three quarters of a
   model pixel), walk and run a walk cycle long, the seat on land, under water and afloat, the jet leaving the drawn
   crown at any aim through the whole jet, standing and over the gait (at rest and crawling, the neck twisted 40 degrees

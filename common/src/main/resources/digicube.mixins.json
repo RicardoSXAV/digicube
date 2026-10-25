@@ -12,11 +12,18 @@
   "client": [
     "EntityModelSetAccessor",
     "EntityRenderDispatcherAccessor",
+    "KeyMappingAccessor",
+    "LocalPlayerAccessor",
     "MixinEvolutionPipelines",
     "MixinEvolutionRenderType",
+    "MixinFramerateLimitTracker",
+    "MixinLibrary",
     "MixinMinecraft",
     "MouseHandlerAccessor",
-    "ParticleEngineAccessor"
+    "ParticleEngineAccessor",
+    "SpriteAnimationStateAccessor",
+    "TextureAtlasAccessor",
+    "UtilAccessor"
   ],
   "server": [],
   "injectors": {

@@ -35,8 +35,9 @@ Every world plays one DigiCube Mode, TAMER or CLASSIC, chosen once by its creato
 `MixinCreateWorldGameTab` (the one mixin: no event reaches a vanilla tab's layout) adds `client/mode/ModeSection` (its
 widgets and pick in `ModePicker`) under the Game tab's last row: the label "DigiCube Mode" with `InfoKey` five units
 after it, the note "Can't be changed after creation." three under it, and two `ModeButton`s (Classic, Tamer; 101 x 20,
-eight apart) six under that, none picked at first. The rest is Fabric's screen events, wired on every init of
-`CreateWorldScreen`:
+eight apart) six under that, none picked at first. `ModeSection` and `ModeScreenShots` live in `common/src/client`,
+with their packages unchanged. `FabricModeClient` wires the shared tick, card drawing and Enter guard to Fabric's
+screen events on every `CreateWorldScreen` init, in that order, then ticks the guard immediately:
 
 - **A pick** writes `digicube:mode` into the screen's `WorldCreationUiState` game rules; the buttons read it back each
   frame, so the More tab's Game Rules screen and the section always agree. The picked button shows a check before its
@@ -115,4 +116,8 @@ foe and place, and `:common:evolutionTest` checks all 24 routes' raising, the tr
 The section and the world list are checked by eye: `DIGICUBE_MODE_SHOTS=1` with `:fabric:runClient` (development only)
 opens Create World from the title screen, saves `mode_unset`, `mode_cards`, `mode_cards_classic`, `mode_classic` and
 `mode_enter_refused.png`, then the world list as `mode_world_list.png`, into `fabric/runs/client/screenshots` and quits
-(`ModeScreenShots`).
+(`ModeScreenShots`; `FabricModeClient` registers its end-tick callback only when the flag is `1` in development).
+The client scenes' group `mode` (`ModeScenes`, [Client scenes](testing.md#client-scenes)) draws
+the same states as `digicube_scenes/mode/<state>.png`, the same on every run: Create World opened with `openFresh`,
+Classic clicked and Enter pressed through the window, the clock held for the cards; the list shows only the three worlds
+it writes (Classic, Tamer and one with no mode, fixed last-played times), kept by the search box.

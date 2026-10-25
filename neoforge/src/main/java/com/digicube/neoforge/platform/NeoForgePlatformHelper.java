@@ -49,8 +49,18 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type) {
+        return player.connection.hasChannel(type);
+    }
+
+    @Override
     public Path gameDirectory() {
         return FMLPaths.GAMEDIR.get();
+    }
+
+    @Override
+    public Path configDirectory() {
+        return FMLPaths.CONFIGDIR.get();
     }
 
     @Override

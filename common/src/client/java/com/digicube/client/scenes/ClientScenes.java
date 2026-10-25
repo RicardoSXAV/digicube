@@ -5,6 +5,7 @@ import com.digicube.dev.DumpJson;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -58,10 +59,14 @@ public final class ClientScenes {
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<String> lines = new ArrayList<>();
     private Step step;
+    private SceneContext currentContext;
     private int ticks;
     private boolean over;
 
     private ClientScenes(List<Scene> scenes) {
+        var device = RenderSystem.getDevice().getDeviceInfo();
+        Constants.LOG.info("[client-scenario] scenes graphics backend={} vendor={} device={} driver={}",
+                device.backendName(), device.vendorName(), device.name(), device.driverInfo());
         add("setup/title", "waiting for the title screen", LOAD_LIMIT, ClientScenes::titleUp);
         add("setup/title", "emptying " + FOLDER, WAIT_LIMIT, minecraft -> {
             clearFolder(minecraft);
@@ -90,6 +95,11 @@ public final class ClientScenes {
         if (!"scenes".equals(NAME) || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         if (run == null) run = new ClientScenes(SceneGroups.all());
         run.advance(minecraft);
+    }
+
+    /** Gives a scene input before vanilla ticks a newly opened screen; inert outside an active scenes run. */
+    public static void beforeScreenTick() {
+        if (run != null && !run.over && run.currentContext != null) run.currentContext.prepareScreenTick();
     }
 
     /** Runs the current step, and the next ones while each finishes at once; one call per client tick. */
@@ -127,6 +137,7 @@ public final class ClientScenes {
             if (context[0] == null) {
                 context[0] = new SceneContext(minecraft);
                 scene.stage().stage(context[0]);
+                currentContext = context[0];
             }
             return context[0].settled();
         });
@@ -136,23 +147,37 @@ public final class ClientScenes {
         add(scene.id(), "capturing", WAIT_LIMIT, minecraft -> {
             if (!asked[0]) {
                 asked[0] = true;
-                if (scene.inWorld()) SceneWorld.pinCamera(minecraft);
-                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), image -> taken[0] = image);
+                if (scene.inWorld()) context[0].pinCamera();
+                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), context[0].clockHeld(),
+                        image -> taken[0] = image);
                 return false;
             }
             if (taken[0] == null) return false;
-            try (NativeImage image = taken[0]) {
-                write(minecraft, scene, image);
+            try (NativeImage frame = taken[0]) {
+                write(minecraft, scene, frame, context[0]);
             }
+            context[0].captured();
+            currentContext = null;
             return true;
         });
     }
 
-    private void write(Minecraft minecraft, Scene scene, NativeImage image) throws IOException {
-        if (image.getWidth() != SceneFrame.WIDTH || image.getHeight() != SceneFrame.HEIGHT) {
-            throw new IllegalStateException("captured " + image.getWidth() + "x" + image.getHeight() + ", not "
+    private void write(Minecraft minecraft, Scene scene, NativeImage frame, SceneContext context) throws IOException {
+        if (frame.getWidth() != SceneFrame.WIDTH || frame.getHeight() != SceneFrame.HEIGHT) {
+            throw new IllegalStateException("captured " + frame.getWidth() + "x" + frame.getHeight() + ", not "
                     + SceneFrame.WIDTH + "x" + SceneFrame.HEIGHT);
         }
+        NativeImage image = context.kept(frame);
+        try {
+            write(minecraft, scene, image);
+            String problem = context.problem(image);
+            if (problem != null) throw new IllegalStateException(problem);
+        } finally {
+            if (image != frame) image.close();
+        }
+    }
+
+    private void write(Minecraft minecraft, Scene scene, NativeImage image) throws IOException {
         ByteBuffer pixels = image.getPixelBytes();
         byte[] bytes = new byte[pixels.remaining()];
         pixels.get(bytes);

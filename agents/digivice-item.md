@@ -34,6 +34,10 @@ beam range in the same dimension. `/give <player> digicube:digivice` replaces th
 credential/device via `MixinGiveCommand`, never creates an additional device. Headless checks:
 `digivice_checks` and `digivice_checks_reload`.
 
+`DigiviceLocator`, `DigiviceCursor`, `RecallVisuals` and `DigitamaVisuals` live in `common/src/client`, with their
+`com.digicube.fabric.client.digivice` packages. `FabricDigiviceClient` registers their payload, connection, tick and
+level-submit callbacks in Fabric, preserving the client-thread scheduling and initialization order.
+
 ## The recall chip
 
 `RecallChip` recalls the owner's dropped device into the used hand with no distance/dimension limit or chunk
@@ -73,3 +77,8 @@ is already safe in inventory; source chunks are never loaded for visuals.
 Verify `recall_checks` (lost and stored devices, creative-tab replacement, partners without the device),
 `recall_checks_reload`, and `fabric:recallReview` (flight/packet/projection checks, the view from outside;
 `outside_*` frames with evidence).
+
+`recall_checks` retains its initial 20-tick wait, then requires loaded, ticking entities in both source chunks
+(3,0), in the Overworld and Nether, before running cases and preparing the disk reload. An independent 30-second
+setup bound fails if either stays unready. `DIGICUBE_RECALL_TRACE=true` logs readiness and source visibility;
+case inputs, cooldowns and the independent-process `recall_checks_reload` contract are unchanged.

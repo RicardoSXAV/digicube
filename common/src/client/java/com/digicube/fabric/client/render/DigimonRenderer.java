@@ -435,6 +435,14 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
     }
 
     /**
+     * Starts a stationary staged body's serpent presentation at its next extraction. Its cached trail, wave and
+     * easing history are discarded together; the next extraction initializes them from the current pose.
+     */
+    public void resetSerpentPresentation(DigimonEntity entity) {
+        serpents.remove(entity);
+    }
+
+    /**
      * A serpent's body (a model with a spine, a sheet with a serpent): its drawn feet lay its trail, and it gets its sway (on
      * land, swimming, dashing, at rest in the water) and how much of it lies along the trail; a wrap winds it off the trail
      * and round its prey ({@link #wrap}).
