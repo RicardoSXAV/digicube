@@ -23,6 +23,8 @@
     "ParticleEngineAccessor",
     "SpriteAnimationStateAccessor",
     "TextureAtlasAccessor",
+    "ToastInstanceAccessor",
+    "ToastManagerAccessor",
     "UtilAccessor"
   ],
   "server": [],

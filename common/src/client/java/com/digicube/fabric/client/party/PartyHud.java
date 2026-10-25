@@ -76,6 +76,48 @@ final class PartyHud {
     private final Map<UUID, Notice> notices = new HashMap<>();
     private int tick;
 
+    /** Saves the local readout, including mutable ghost/flash memory, for a development presentation fixture. */
+    Runnable rememberPresentation() {
+        int savedTick = tick;
+        Map<UUID, Memory> savedMemories = new HashMap<>();
+        memories.forEach((id, memory) -> {
+            Memory saved = new Memory();
+            saved.health = memory.health;
+            saved.ghost = memory.ghost;
+            saved.hold = memory.hold;
+            saved.level = memory.level;
+            saved.flash = memory.flash;
+            savedMemories.put(id, saved);
+        });
+        Map<UUID, Notice> savedNotices = new HashMap<>(notices);
+        return () -> {
+            tick = savedTick;
+            memories.clear();
+            memories.putAll(savedMemories);
+            notices.clear();
+            notices.putAll(savedNotices);
+        };
+    }
+
+    /** The unchanged draw path at a fixed local age, with a steady snapshot and any current refusal still visible. */
+    void samplePresentation(PartySnapshotPayload snapshot, int age, Runnable render) {
+        Runnable restore = rememberPresentation();
+        Map<UUID, Notice> sampledNotices = new HashMap<>();
+        notices.forEach((id, notice) -> {
+            if (notice.until() > tick) sampledNotices.put(id, new Notice(notice.text(), age + notice.until() - tick));
+        });
+        try {
+            memories.clear();
+            notices.clear();
+            tick = 0;
+            for (int elapsed = 0; elapsed < age; elapsed++) tick(snapshot);
+            notices.putAll(sampledNotices);
+            render.run();
+        } finally {
+            restore.run();
+        }
+    }
+
     /** Shows {@code text} in red on {@code member}'s status row for {@code ticks}, while the command wheel is closed. */
     void notice(UUID member, String text, int ticks) {
         notices.put(member, new Notice(text, tick + ticks));

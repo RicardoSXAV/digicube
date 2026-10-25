@@ -98,6 +98,12 @@ public final class DigiviceScreen extends Screen {
 
     // ---------- what the tabs see ----------
     PartySession client() { return client; }
+
+    /** The real connection session for a development scene reached through this screen's normal open payload. */
+    public PartySession sceneSession() {
+        com.digicube.client.scenes.ClientScenes.requirePresentationThread();
+        return client;
+    }
     PartySnapshotPayload snapshot() { return snapshot; }
     Font font() { return font; }
     int ticks() { return ticks; }
