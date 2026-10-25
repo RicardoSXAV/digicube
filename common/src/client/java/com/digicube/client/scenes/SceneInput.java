@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCharCallback;
+import org.lwjgl.glfw.GLFWCursorPosCallback;
 import org.lwjgl.glfw.GLFWKeyCallback;
 import org.lwjgl.glfw.GLFWMouseButtonCallback;
 
@@ -62,6 +63,32 @@ public final class SceneInput {
             MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
             pointer.digicube$setXpos(x);
             pointer.digicube$setYpos(y);
+        }
+    }
+
+    /** Drags the left button between two GUI pixels through vanilla's mouse callbacks, then restores the pointer. */
+    public static void drag(Minecraft minecraft, int fromX, int fromY, int toX, int toY) {
+        long window = minecraft.getWindow().handle();
+        GLFWMouseButtonCallback button = GLFW.glfwSetMouseButtonCallback(window, null);
+        GLFW.glfwSetMouseButtonCallback(window, button);
+        GLFWCursorPosCallback cursor = GLFW.glfwSetCursorPosCallback(window, null);
+        GLFW.glfwSetCursorPosCallback(window, cursor);
+        if (button == null || cursor == null) throw new IllegalStateException("the game window has no mouse callbacks");
+        double x = minecraft.mouseHandler.xpos(), y = minecraft.mouseHandler.ypos();
+        SceneFrame.pointAt(minecraft, fromX, fromY);
+        try {
+            button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_PRESS, 0);
+            var frame = minecraft.getWindow();
+            cursor.invoke(window, (toX + 0.5) * frame.getScreenWidth() / frame.getGuiScaledWidth(),
+                    (toY + 0.5) * frame.getScreenHeight() / frame.getGuiScaledHeight());
+        } finally {
+            try {
+                button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_RELEASE, 0);
+            } finally {
+                MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
+                pointer.digicube$setXpos(x);
+                pointer.digicube$setYpos(y);
+            }
         }
     }
 }
