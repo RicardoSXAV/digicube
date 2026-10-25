@@ -6,6 +6,7 @@ import com.digicube.analyzer.AnalyzerSavedData;
 import com.digicube.digimon.CombatMark;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.EvolutionState;
+import com.digicube.digimon.Progression;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.digivice.DigiviceScreen;
 import com.digicube.fabric.client.digivice.DiscoveryToast;
@@ -214,6 +215,9 @@ final class HudScenes {
                 mount.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("golemon")), 30);
                 mount.evolution().origin = Constants.id("gotsumon");
                 mount.evolution().phase = EvolutionState.Phase.EVOLVED;
+                // The normal TAMER tick fills an evolved partner; frozen fixtures must stage that complete state.
+                mount.evolution().charge = Progression.DIGISOUL_CAPACITY;
+                mount.evolution().initialized = true;
                 mount.setCustomName(Component.literal("Granite"));
                 mount.setOwner(player);
                 mount.setNoAi(true);
@@ -222,6 +226,7 @@ final class HudScenes {
                 if (!server.overworld().addFreshEntity(mount)) throw new IllegalStateException("HUD mount was not added");
                 var member = staged.roster().get(MOUNT);
                 if (member == null || PartyManager.live(staged, member) != mount) throw new IllegalStateException("HUD mount is not a live partner");
+                if (!mount.canGiveRide(player)) throw new IllegalStateException("HUD mount cannot give its owner a ride");
                 Constants.LOG.info("[hud-scenes] staged mount id={} uuid={} slot={} attacks={}", mount.getId(), mount.getUUID(), member.slot(), mount.riderAttacks().size());
             });
             int[] tracked = {0};
@@ -239,6 +244,7 @@ final class HudScenes {
             int[] riding = {0};
             context.until(client -> {
                 if (riding[0]++ % 200 == 0) Constants.LOG.info("[hud-scenes] ride wait={} vehicle={} message={}", riding[0], client.player.getVehicle(), session.snapshot().message());
+                if (!session.snapshot().message().isEmpty()) throw new IllegalStateException("HUD ride refused: " + session.snapshot().message());
                 if (!(client.player.getVehicle() instanceof DigimonEntity body) || !body.getUUID().equals(MOUNT)
                         || body.rider() != client.player || body.riderAttacks().size() != 2) return false;
                 return true;
