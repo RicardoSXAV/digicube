@@ -204,7 +204,22 @@ public final class OrderScenario {
     /** A wild {@code species} hunter facing +z, and {@code distance} blocks ahead a still Agumon that never dies. */
     private static void spawn(ServerLevel level, String species, double distance) {
         Vec3 at = new Vec3(.5, FLOOR, -distance / 2 - 1);
+        String requestedParity = System.getenv("DIGICUBE_ORDER_ID_PARITY");
+        int parity = stepIndex == 3 && requestedParity != null ? Integer.parseInt(requestedParity) : -1;
+        if (parity >= 0) {
+            if (!TRACE || parity > 1) throw new IllegalArgumentException("Order ID parity diagnostic requires trace and parity 0 or 1");
+            DigimonEntity allocation = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
+            int allocatedId = allocation.getId();
+            allocation.discard();
+            if ((allocatedId + 1) % 2 != parity) {
+                allocation = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
+                allocatedId = allocation.getId();
+                allocation.discard();
+            }
+            Constants.LOG.info("[order-trace] allocation last={} requested={}", allocatedId, parity);
+        }
         hunter = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id(species)), 20, at);
+        if (parity >= 0 && hunter.getId() % 2 != parity) throw new IllegalStateException("Unexpected order diagnostic allocation");
         hunter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
         hunter.setHealth(hunter.getMaxHealth());
         hunter.snapTo(at.x, at.y, at.z, 0, 0);
