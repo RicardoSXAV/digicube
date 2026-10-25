@@ -173,8 +173,9 @@ final class WheelScenes {
         }
 
         boolean ordered(int slot) {
+            var attacks = DigimonSpeciesRegistry.getOrThrow(partner.getSpeciesId()).attacks();
             return partner.getTarget() == enemy && partner.hasStandingOrder()
-                    && partner.aiMayUse(partner.attacks().get(slot)) && !partner.aiMayUse(partner.attacks().get(1 - slot));
+                    && partner.aiMayUse(attacks.get(slot)) && !partner.aiMayUse(attacks.get(1 - slot));
         }
 
         void aimTarget(SceneContext context) {

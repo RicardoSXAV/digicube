@@ -72,6 +72,14 @@ Every attack is AUTO by default: nothing changes for a tamer who never opens the
 
 ## Checks
 
+- `DIGICUBE_SCENARIO=scenes`: the `wheel` group opens the registered command-wheel mapping through
+  `KeyMapping.click`, selects and aims through the normal client handler, and captures each screen at age twenty.
+  Vanilla clicks and Q/E reach Hold, Follow, both AUTO switches, refused and accepted attack orders, Call off,
+  Recall and the aimed Ride offer; server predicates confirm their state before the next view. The temporary
+  northern fixture uses separate party, device, Analyzer and scan registries while the staged tamer stays frozen
+  to the south. Cleanup restores those objects, the inventory and game mode, and reopens the Digivice: its final
+  image must equal `tamer/digivice_analyzer` pixel for pixel. No level tick is stepped for these screens.
+
 - `:fabric:commandWheelTest` (`CommandWheelRegressionTest`): the keys and their reasons, pointing, the layout and
   the strip offset, attack refusals, the icon and glyph sizes.
 - `:common:partyTest`: the manual set saved and edited in stored data, the mask, the snapshot and order codecs.
