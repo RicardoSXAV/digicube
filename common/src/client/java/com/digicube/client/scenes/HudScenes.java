@@ -222,20 +222,25 @@ final class HudScenes {
                 if (!server.overworld().addFreshEntity(mount)) throw new IllegalStateException("HUD mount was not added");
                 var member = staged.roster().get(MOUNT);
                 if (member == null || PartyManager.live(staged, member) != mount) throw new IllegalStateException("HUD mount is not a live partner");
+                Constants.LOG.info("[hud-scenes] staged mount id={} uuid={} slot={} attacks={}", mount.getId(), mount.getUUID(), member.slot(), mount.riderAttacks().size());
             });
-            context.until(client -> client.level.getEntity(MOUNT_ID) instanceof DigimonEntity
-                    && session.snapshot().party().stream().anyMatch(member -> member.id().equals(MOUNT)));
+            int[] tracked = {0};
+            context.until(client -> {
+                boolean present = client.level.getEntity(MOUNT_ID) instanceof DigimonEntity;
+                boolean party = session.snapshot().party().stream().anyMatch(member -> member.id().equals(MOUNT));
+                if (tracked[0]++ % 200 == 0 || present && party) Constants.LOG.info("[hud-scenes] mount tracking wait={} present={} party={} snapshot={}", tracked[0], present, party, session.snapshot().party().stream().map(PartyMemberView::id).toList());
+                return present && party;
+            });
             context.until(client -> {
                 session.send(new PartyActionPayload(PartyActionPayload.RIDE, MOUNT, 0));
+                Constants.LOG.info("[hud-scenes] ride requested");
                 return true;
             });
-            Vec3[] seated = new Vec3[1];
+            int[] riding = {0};
             context.until(client -> {
+                if (riding[0]++ % 200 == 0) Constants.LOG.info("[hud-scenes] ride wait={} vehicle={} message={}", riding[0], client.player.getVehicle(), session.snapshot().message());
                 if (!(client.player.getVehicle() instanceof DigimonEntity body) || !body.getUUID().equals(MOUNT)
                         || body.rider() != client.player || body.riderAttacks().size() != 2) return false;
-                // Riding is real; only this frame's camera position returns to the common fixed world viewpoint.
-                seated[0] = client.player.position();
-                client.player.setPos(SceneWorld.X, SceneWorld.Y, SceneWorld.Z);
                 return true;
             });
             context.renderWith(render -> {
@@ -243,13 +248,16 @@ final class HudScenes {
                 CameraType camera = client.options.getCameraType();
                 DigimonEntity body = (DigimonEntity) client.player.getVehicle();
                 int age = body.tickCount;
+                Vec3 seated = client.player.position();
                 try {
+                    // Riding is real; only this frame's camera returns to the common fixed world viewpoint.
+                    client.player.setPos(SceneWorld.X, SceneWorld.Y, SceneWorld.Z);
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                     body.tickCount = 20;
                     HudPresentation.atAge(session, HUD_AGE, render);
                 } finally {
                     body.tickCount = age;
-                    client.player.setPos(seated[0]);
+                    client.player.setPos(seated);
                     client.options.setCameraType(camera);
                 }
             });
