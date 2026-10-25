@@ -26,6 +26,7 @@ public final class DigimonPreview {
 
     private final Minecraft minecraft;
     private final DigimonEntity entity;
+    private float sampledTurn;
 
     private DigimonPreview(Minecraft minecraft, DigimonEntity entity) {
         this.minecraft = minecraft;
@@ -67,6 +68,7 @@ public final class DigimonPreview {
         if (!com.digicube.platform.Services.PLATFORM.isDevelopmentEnvironment())
             throw new IllegalStateException("Preview staging is development only");
         work.accept(entity);
+        sampledTurn = entity.getKineticRenderYaw(0) - entity.getYRot();
         // A bite's fixed-world burst is born on its contact frame. Replay that extraction once before a later sample,
         // so the ordinary renderer retains the burst's real origin and age rather than inventing a late impact.
         int since = entity.ticksSincePounceBite();
@@ -107,7 +109,7 @@ public final class DigimonPreview {
         state.nameTag = null;
         state.shadowRadius = 0;
         if (state instanceof LivingEntityRenderState living) {
-            living.bodyRot = 180.0F + bodyYaw;
+            living.bodyRot = 180.0F + bodyYaw + sampledTurn;
             living.yRot = headYaw;
             living.xRot = headPitch;
             living.boundingBoxWidth /= living.scale;

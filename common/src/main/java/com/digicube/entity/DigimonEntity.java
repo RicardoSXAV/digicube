@@ -4935,6 +4935,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             if (pounce != null) handleEntityEvent(DigimonAnimationEvents.IMPACT);
         }
         tickCount = clipTick - lead;
+        var authored = com.digicube.digimon.AuthoredAttacks.get(getAnimatingAttack());
+        if (authored != null && authored.anchored()) setStrikeAnchor(position());
+        previewKinetic();
     }
 
     /** Receives an existing sustained clip and its charge/carried channels, without running its weapon or projectile. */
@@ -4944,6 +4947,21 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         syncThrowCharge(charge);
         syncCarried(carried);
         showThrowerClip(clip, tick);
+        previewKinetic();
+    }
+
+    /** The same saved origin/yaw and current feet as a client receiving a kinetic movement sample. */
+    private void previewKinetic() {
+        var frame = kineticRenderFrame(0);
+        if (frame == null) return;
+        Vec3 start = position();
+        BlockPos origin = BlockPos.containing(start);
+        entityData.set(DATA_KINETIC_ORIGIN, origin);
+        entityData.set(DATA_KINETIC_FRACTION, new org.joml.Vector3f((float) (start.x - origin.getX()),
+                (float) (start.y - origin.getY()), (float) (start.z - origin.getZ())));
+        entityData.set(DATA_KINETIC_YAW, getYRot());
+        setPos(AttackGeometry.world(start, frame.offset(), getYRot()));
+        xo = getX(); yo = getY(); zo = getZ();
     }
 
     /** Receives the same stance code as a client watching a drawn weapon. */

@@ -264,7 +264,8 @@ final class SpeciesMotionScenes {
         String name = clip.name() + (charge < 0 ? "" : charge == 0 ? "_light" : "_heavy");
         samples(0, clip.event(), clip.length() - 1, tick -> poses.add(new Pose(species, name, tick, entity -> {
             entity.previewGait("idle", tick, 0);
-            boolean carried = acquiring ? tick >= clip.event() : tick < clip.event() || ThrownAttacks.goesOn(clip.name());
+            boolean returning = ThrownAttacks.returning(ThrownAttacks.owner(clip.name())) != null;
+            boolean carried = !returning || (acquiring ? tick >= clip.event() : tick < clip.event() || ThrownAttacks.goesOn(clip.name()));
             entity.previewSustained(clip.name(), tick, Math.max(0, charge), carried);
         })));
     }
@@ -290,7 +291,9 @@ final class SpeciesMotionScenes {
             if (image.getPixel(0, y) != BACKDROP || image.getPixel(image.getWidth() - 1, y) != BACKDROP)
                 return "pose reaches a vertical viewport edge at " + y;
         }
-        return null;
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++)
+            if (image.getPixel(x, y) != BACKDROP) return null;
+        return "pose has no visible foreground";
     }
 
     private static final class PoseScreen extends Screen {
