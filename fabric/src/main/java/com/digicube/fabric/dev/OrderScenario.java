@@ -41,6 +41,7 @@ import java.util.function.Supplier;
  */
 public final class OrderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_ORDER_TRACE"));
     private static final int FLOOR = CombatScenario.FLOOR_Y;
     /** Ticks a hunter is left to settle before it is set on its prey, and when an order is given in the steps that give one. */
     private static final int SETTLE = 5, ORDER_AT = 20;
@@ -75,6 +76,7 @@ public final class OrderScenario {
                 begin(level);
                 return;
             }
+            trace(level, "observe");
             watch();
             Step step = steps.get(stepIndex);
             if (++stepTick >= step.ticks()) {
@@ -87,6 +89,7 @@ public final class OrderScenario {
                 begin(level);
             }
             steps.get(stepIndex).input().accept(stepTick);
+            trace(level, "input");
         } catch (RuntimeException e) {
             Constants.LOG.error("[order-checks] aborted", e);
             failures.add("aborted: " + e);
@@ -180,6 +183,22 @@ public final class OrderScenario {
         if (prey != null) { prey.discard(); prey = null; }
         CombatScenario.purge(level, null, null);
         steps.get(stepIndex).start().run();
+        trace(level, "begin");
+    }
+
+    /** Observes the fixture and vanilla goal-selection phase without advancing either. */
+    private static void trace(ServerLevel level, String phase) {
+        if (!TRACE || hunter == null || prey == null || (stepTick > 8 && (stepIndex != 3 || stepTick > 60))) return;
+        var path = hunter.getNavigation().getPath();
+        String goals = hunter.getGoalSelector().getAvailableGoals().stream()
+                .filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+                .map(goal -> goal.getGoal().getClass().getSimpleName()).sorted().toList().toString();
+        Constants.LOG.info("[order-trace] step={} phase={} t={} world={} hunter={}/{} prey={}/{} ready={}/{} selector={} goals={} pos={} preyPos={} delta={} ground={} path={} order={} attack={}",
+                stepIndex, phase, stepTick, level.getGameTime(), hunter.getId(), hunter.tickCount, prey.getId(), prey.tickCount,
+                level.areEntitiesActuallyLoadedAndTicking(hunter.chunkPosition()), level.areEntitiesActuallyLoadedAndTicking(prey.chunkPosition()),
+                (hunter.tickCount + hunter.getId()) % 2, goals, hunter.position(), prey.position(), hunter.getDeltaMovement(), hunter.onGround(),
+                path == null ? "none" : path.getNextNodeIndex() + "/" + path.getNodeCount() + "@" + path.getTarget(),
+                hunter.hasStandingOrder(), hunter.getActiveAttack() == null ? "none" : hunter.getActiveAttack().id());
     }
 
     /** A wild {@code species} hunter facing +z, and {@code distance} blocks ahead a still Agumon that never dies. */
@@ -294,6 +313,8 @@ public final class OrderScenario {
         if (hunter != null) hunter.discard();
         if (prey != null) prey.discard();
         Constants.LOG.info("[order-checks] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} order_checks passed={} failed={} total={}",
+                failures.isEmpty() && passed == total && total == 10 ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
