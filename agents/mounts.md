@@ -46,8 +46,8 @@ which fires again only full, comes back round the clock with its seconds (`rider
 
 ## Controls
 
-`RiderControls` is the direct input: with a free hand the mouse casts (attack hook +
-`MixinMinecraft.startUseItem`), R/G always, aimed attacks are held and released. The rider's client owns a
+`RiderControls` (`common/src/client`; wired by `FabricPartyClient`) handles free-hand mouse casts
+(attack hook + `MixinMinecraft.startUseItem`), R/G always, and aimed hold/release. The rider's client owns a
 ridden mount's position and facing, so turn rate, the swing's lunge and the strike's facing are played in
 `tickRidden`; the server owns targets, hits and the input buffer. The middle mouse button is the wheel's:
 `PartyClient.movePickBlock` makes B the default of vanilla's pick block (`KeyMappingAccessor`) and rebinds it
@@ -57,30 +57,29 @@ once while it still shares the wheel's key.
 
 Getting on is an order, not a click: `mobInteract` no longer rides (the use button is the special attack, so
 the click that mounted also cast). `PartyClient.aim` picks the own party Digimon under the crosshair (24
-blocks, hit parts included), it is outlined in blue (`AIM_OUTLINE`, set in `MixinEntityRenderer`), the wheel
+blocks, hit parts included), it is outlined in blue (`AIM_OUTLINE`, set in `EntityRenderHooks.extract`), the wheel
 opens on it, and Ride (`PartyActionPayload.RIDE` -> `PartyManager.ride` -> `DigimonEntity.giveRide`, within
 `RIDE_REACH` = 6) takes Cancel target's place while it is not fighting. `RiderControls` ignores a button that
 was already down when the rider took the reins or closed a screen.
 
 ## The rider's pose
 
-The rider's leg pose is catalog data (`ground_models.json` `rider.pose` = leg pitch, splay, roll; Golemon
-sits, no pose = straight legs); only `MixinHumanoidModel` reads it, so the first-person camera is untouched.
-`rider.pose` may carry a fourth number, hips: px each leg is set further out. `rider.hide` names parts drawn
-only unridden, such as a feather standing where the seat is.
+`RiderVisuals` and `EntityRenderHooks` live in `common/src/client`; Fabric's entity, living-renderer and humanoid
+mixins delegate to them. The catalog's `ground_models.json` `rider.pose` gives leg pitch, splay and roll (Golemon
+sits; no pose means straight legs). `fitRiderLegs` changes the model's legs, leaving the first-person camera untouched.
+A fourth number, hips, moves each leg further out in pixels. `rider.hide` names parts drawn only unridden, such as
+a feather standing where the seat is.
 
-The rider turns with the seat. `NativeGroundModel.riderYaw` measures how far the animated seat part has
-turned from the mount's heading, `MixinEntityRenderer` carries it (`RiderVisuals.YAW`), and
-`MixinLivingEntityRenderer` adds it to the rider's body rotation. The head keeps looking where the rider looks,
-within vanilla's 85 degrees. So a strike that spins the body, such as DarkTyrannomon's Iron Tail, carries its
-rider round instead of leaving the rider facing the old heading with their legs through the neck.
+The rider turns with the seat: `NativeGroundModel.riderYaw` measures the animated seat part's turn from the mount's
+heading. `EntityRenderHooks.extract` carries it in `RiderVisuals.YAW`; `turnWithSeat` adds it to the rider's body
+rotation while the head keeps its look within vanilla's 85 degrees. A spinning strike such as DarkTyrannomon's
+Iron Tail carries its rider round rather than leaving the rider's legs through the neck.
 
-A rider can also tip with the body: `rider.lean` (pitch and roll shares, 0 to 1) makes `NativeGroundModel.riderLean`
-read how far the pitch part (the `pitch_path`, else the seat part) is turned nose down and right side down;
-`MixinEntityRenderer` carries it (`RiderVisuals.LEAN`) and `MixinLivingEntityRenderer.setupRotations` turns the rider
-about the seat, 0.6 over the feet, and its head back by the tip. Ikkakumon's rider leans and rolls with it.
-The first-person camera is the sheet's seat and never tips. The sheet's seat need not be where the rider is drawn:
-Ikkakumon's is 0.3 blocks to the right of the drawn seat, so its horn stands beside the crosshair.
+`rider.lean` (pitch and roll shares, 0 to 1) makes `NativeGroundModel.riderLean` read the part's nose-down and
+right-side-down turns (`pitch_path`, else the seat part). `EntityRenderHooks.extract` carries them in
+`RiderVisuals.LEAN`; `leanWithSeat` tips the rider about the seat, 0.6 over the feet, and `lookPastLean` turns the head
+back by the tip. Ikkakumon's rider leans and rolls with it. The first-person camera uses the sheet's seat and never
+tips. The seat need not match the drawn rider: Ikkakumon's is 0.3 blocks to its right, leaving the horn beside the crosshair.
 
 ## Water
 

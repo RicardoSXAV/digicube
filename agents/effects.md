@@ -33,8 +33,8 @@ Without a pack, the shape shaders draw as before.
 A kinetic shot may have a `shot_style` (`ShotStyle`, `cannon` for the Hunting Cannon): the report and the
 burst are server-sent sounds and particles, the trail is strewn by each client along the stretch the bolt
 flew. The particles are `DCParticles`, flat pixel planes that tumble in 3D, drawn by
-`fabric/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are original
-cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
+`common/src/client/.../render/PixelPlaneParticle` (two quads, since particles cull back faces); the sounds are
+original cues in `DCSounds`. The `water` style (Crabmon's Water Shot) is in
 [species/ganimon.md](species/ganimon.md), the `magma` style (Monochromon's Volcano Strike) in
 [species/monochromon.md](species/monochromon.md#volcano-strike), the `fire` style (Greymon's Mega Flame, which bursts in a
 blast) in [species/greymon.md](species/greymon.md#mega-flame), the `electric` style (Kabuterimon's Mega Blaster: its
@@ -103,9 +103,13 @@ with the body's render type (opaque, depth-written: water keeps off them) and th
 
 ## Burning bodies
 
+`BurnedVisuals`, `InkedVisuals` and `ShockedBodies` are shared client code. `FabricBodyVisuals` initializes their
+render data before registering their end-tick and screen callbacks at the original entry points. Shared
+`EntityRenderHooks` extracts body state, submits flames/crackles and applies tint; Fabric mixins only delegate.
+
 A Burned body ([combat.md](combat.md#combat-marks)) never shows vanilla's sheet of fire, which hides it
 (`MixinEntityRenderer` turns `displayFireAnimation` off while the mark lasts; fire from anything else keeps it).
-`fabric/.../render/BurnedVisuals` draws its own, from the synced mark: the model's tint warms toward amber and
+`common/src/client/.../render/BurnedVisuals` draws its own, from the synced mark: the model's tint warms toward amber and
 flickers (`MixinLivingEntityRenderer`, with the ink's stain); it burns in separate tongues of fire drawn with the body
 (`BurningFlames`, submitted by `MixinEntityRenderDispatcher` where vanilla's sheet would go): eight 8 x 12 pixel frames
 (`textures/entity/burn_flame.png`), upright, facing the camera and full-bright, half on its top and half round its upper

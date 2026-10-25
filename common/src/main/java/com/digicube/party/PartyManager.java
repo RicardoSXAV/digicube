@@ -59,9 +59,15 @@ public final class PartyManager {
      * @return the new member, or null when the species is missing
      */
     public static PartyMember giveDigitama(ServerPlayer player, net.minecraft.resources.Identifier family) {
+        return giveDigitama(player, family, null);
+    }
+
+    /** {@link #giveDigitama(ServerPlayer, net.minecraft.resources.Identifier)} as the individual {@code id}; null makes a new one. */
+    public static PartyMember giveDigitama(ServerPlayer player, net.minecraft.resources.Identifier family, UUID id) {
         var species = DigimonSpeciesRegistry.get(family).orElse(null);
         DigimonEntity entity = species == null ? null : DCEntityTypes.DIGIMON.create(player.level(), EntitySpawnReason.COMMAND);
         if (entity == null) return null;
+        if (id != null) entity.setUUID(id);
         entity.initializeAs(species, Progression.MIN_LEVEL);
         entity.setOwner(player);
         PartySavedData data = PartySavedData.get(player.level().getServer());

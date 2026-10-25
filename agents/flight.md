@@ -80,8 +80,9 @@ of flight costs `boost` on the sprint key, `climb` rising, `glide` diving or gli
 whole reserve (`spendAttack` in `beginAttack`), so a flyer cannot pound something on the ground from the sky for long.
 In a fight (the body or its rider struck, cast or was struck within `combat_ticks`: `DigimonEntity.inCombat`) the reserve
 refills at `combat_recharge` of its rate (`flightRecharge`). The rider's gauge (`AerialMountClient`, on the experience
-bar's row) shows the reserve, a notch for each cast it still affords, the stretch a cast or a roll just took fading off its
-end, and a violet tint while the fight slows its refill (`DATA_FLIGHT_FIGHTING`).
+bar's row, in `common/src/client`) shows the reserve, a notch for each cast it still affords, the stretch a cast or a roll just took fading off its
+end, and a violet tint while the fight slows its refill (`DATA_FLIGHT_FIGHTING`). `DigiCubeFabricClient` registers its
+input at the start of the client tick and its gauge after the hotbar.
 
 ## Attacks on the wing
 
