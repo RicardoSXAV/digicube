@@ -5,7 +5,6 @@ import com.digicube.entity.CombatMarkState;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.services.RenderDataKey;
 import com.digicube.registry.DCParticles;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -59,10 +58,8 @@ public final class BurnedVisuals {
     private static final Map<Integer, Float> LAST = new HashMap<>();
     private static ClientLevel lastLevel;
 
-    public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(BurnedVisuals::tick);
-        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.MISC_OVERLAYS, Constants.id("burned_view"), BurnedVisuals::screen);
-    }
+    /** Initializes render data before registration; method references alone defer class initialization. */
+    public static void prepare() {}
 
     /**
      * The remaining share of {@code living}'s Burn, 0 to 1; 0 when it is not Burned. A dying body still alight keeps the
@@ -84,7 +81,7 @@ public final class BurnedVisuals {
         return ARGB.multiply(tint, ARGB.srgbLerp(Mth.clamp(heat, 0, 1) * .5F, 0xFFFFFFFF, GLOW));
     }
 
-    private static void tick(Minecraft minecraft) {
+    public static void tick(Minecraft minecraft) {
         ClientLevel level = minecraft.level;
         if (level != lastLevel) { LAST.clear(); lastLevel = level; }
         if (level == null || minecraft.isPaused()) return;
@@ -173,7 +170,7 @@ public final class BurnedVisuals {
      * A Burned player's view: a low band of flames rising from the bottom edge, flickering through its frames and
      * drifting along, fainter as the fire burns down.
      */
-    private static void screen(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
+    public static void screen(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || !minecraft.options.getCameraType().isFirstPerson()) return;
         float burn = burn(minecraft.player);
