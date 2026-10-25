@@ -95,3 +95,5 @@ Every image opens a fresh screen and counts its ticks before vanilla advances it
 at their fixed age to populate its immediate hit list; the 3D switch also constructs its preview before the next
 tick, so render cadence cannot change the preview age. The final scene restores the original record, scan bars and
 inventory, checking the bars exactly. These opt-in scenes do not call a screen implementation directly.
+World scenes keep the real global clock: the integrated server uses it for scheduling on another thread.
+`SceneContext.holdClock` is restricted to scenes without that server; a world's screens use fixed local ticks.
