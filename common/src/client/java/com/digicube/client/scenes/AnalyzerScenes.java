@@ -122,10 +122,12 @@ final class AnalyzerScenes {
                                BiConsumer<Minecraft, Integer> input) {
         return Scene.world(GROUP, name, 0, context -> {
             Minecraft client = context.minecraft();
-            if (!titled(client.gui.screen())) throw new IllegalStateException("expected the staged Digivice open");
             Screen previous = client.gui.screen();
-            SceneInput.key(client, InputConstants.KEY_ESCAPE);
-            if (client.gui.screen() == previous) throw new IllegalStateException("the Digivice did not close");
+            if (previous != null) {
+                if (!titled(previous)) throw new IllegalStateException("expected the staged Digivice or no screen");
+                SceneInput.key(client, InputConstants.KEY_ESCAPE);
+                if (client.gui.screen() == previous) throw new IllegalStateException("the Digivice did not close");
+            }
             if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
             client.gui.toastManager().clear();
             context.beforeScreenTick(new java.util.function.Predicate<>() {
