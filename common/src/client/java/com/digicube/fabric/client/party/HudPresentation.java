@@ -13,12 +13,16 @@ public final class HudPresentation {
         ClientScenes.requirePresentationThread();
         int selected = session.selected, age = session.snapshotAge;
         UUID ordered = session.ordered;
+        var aimed = PartySession.aimed;
+        var sighted = session.sighted;
         Runnable hud = session.hud.rememberPresentation();
         return () -> {
             ClientScenes.requirePresentationThread();
             session.selected = selected;
             session.snapshotAge = age;
             session.ordered = ordered;
+            PartySession.aimed = aimed;
+            session.sighted = sighted;
             hud.run();
         };
     }

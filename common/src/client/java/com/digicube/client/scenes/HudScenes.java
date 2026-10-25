@@ -41,6 +41,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -51,6 +52,8 @@ import java.util.function.Predicate;
 final class HudScenes {
     private static final int HUD_AGE = 40;
     private static final long TOAST_AGE = 1000;
+    /** Vanilla Hud.setOverlayMessage keeps the mounting hint for 60 client ticks. */
+    private static final int MOUNT_HINT_TICKS = 60;
     private static final UUID MOUNT = UUID.nameUUIDFromBytes("digicube scenes hud mount".getBytes(StandardCharsets.UTF_8));
     private static final int MOUNT_ID = 930_001;
 
@@ -83,6 +86,7 @@ final class HudScenes {
         Runnable restorePresentation;
         boolean hidden, speciesNews, markNews;
         float[] hand;
+        byte[] originalPixels;
         PartySavedData parties;
         AnalyzerSavedData analyzer;
         ScanSavedData scan;
@@ -100,7 +104,15 @@ final class HudScenes {
             Minecraft minecraft = context.minecraft();
             hidden = minecraft.gui.hud.isHidden();
             hand = new float[]{minecraft.player.xBob, minecraft.player.xBobO, minecraft.player.yBob, minecraft.player.yBobO};
-            if (minecraft.gui.screen() != null) SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
+            if (minecraft.gui.screen() != null) {
+                SceneInput.key(minecraft, InputConstants.KEY_ESCAPE);
+                // A late close must not arrive after the next open and leave the screen fed with closed snapshots.
+                context.until(closed());
+            }
+            context.check(image -> {
+                originalPixels = pixels(image);
+                return null;
+            });
             context.until(client -> {
                 if (client.gui.screen() != null || !client.player.getMainHandItem().is(DCItems.DIGIVICE)) return false;
                 client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
@@ -207,7 +219,7 @@ final class HudScenes {
                 known.open(player.getUUID(), DigimonSpeciesRegistry.all().stream().map(species -> species.id()).toList());
                 server.overworld().getDataStorage().set(AnalyzerSavedData.TYPE, known);
                 server.overworld().getDataStorage().set(ScanSavedData.TYPE, new ScanSavedData());
-                StagedTamer.SCAN.forEach((family, data) -> Scan.set(player, family, data));
+                original.scan().forEach(bar -> Scan.set(player, bar.family(), bar.data()));
                 mount = DCEntityTypes.DIGIMON.create(server.overworld(), EntitySpawnReason.COMMAND);
                 if (mount == null) throw new IllegalStateException("no HUD mount");
                 mount.setUUID(MOUNT);
@@ -215,7 +227,7 @@ final class HudScenes {
                 mount.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("golemon")), 30);
                 mount.evolution().origin = Constants.id("gotsumon");
                 mount.evolution().phase = EvolutionState.Phase.EVOLVED;
-                // The normal TAMER tick fills an evolved partner; frozen fixtures must stage that complete state.
+                // TAMER fills charge before entering EVOLVED; frozen fixtures must stage that complete state.
                 mount.evolution().charge = Progression.DIGISOUL_CAPACITY;
                 mount.evolution().initialized = true;
                 mount.setCustomName(Component.literal("Granite"));
@@ -249,6 +261,8 @@ final class HudScenes {
                         || body.rider() != client.player || body.riderAttacks().size() != 2) return false;
                 return true;
             });
+            int[] settled = {0};
+            context.until(client -> ++settled[0] > MOUNT_HINT_TICKS);
             context.renderWith(render -> {
                 Minecraft client = context.minecraft();
                 CameraType camera = client.options.getCameraType();
@@ -271,6 +285,8 @@ final class HudScenes {
 
         void restore(SceneContext context) {
             plain(context);
+            context.check(image -> Arrays.equals(originalPixels, pixels(image)) ? null
+                    : "HUD cleanup did not restore the original party frame");
             context.onServer(server -> {
                 var player = StagedTamer.tamer(server);
                 player.stopRiding();
@@ -307,5 +323,12 @@ final class HudScenes {
         void send(MinecraftServer server, CustomPacketPayload payload) {
             Services.PLATFORM.sendToPlayer(StagedTamer.tamer(server), payload);
         }
+    }
+
+    private static byte[] pixels(com.mojang.blaze3d.platform.NativeImage image) {
+        var buffer = image.getPixelBytes();
+        byte[] bytes = new byte[buffer.remaining()];
+        buffer.get(bytes);
+        return bytes;
     }
 }

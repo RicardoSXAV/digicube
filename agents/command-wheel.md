@@ -98,8 +98,10 @@ The two toast accessors read vanilla's visible instances: the real 600 ms slide 
 instance's `fullyVisibleFor` is sampled at 1000 ms for drawing and restored. No process-wide clock is replaced.
 
 `rider_attacks` creates a Golemon partner in temporary party/Analyzer/scan registries, stages TAMER's full evolved
-charge, and sends the normal RIDE request. Its actual rider enables the attack tiles replacing mount hearts. Only
+charge, and sends the normal RIDE request. Its actual rider enables the attack tiles replacing mount hearts. The
+60-tick vanilla mounting hint expires naturally before capture. Only
 the capture samples first person, the fixed viewpoint and local mount age 20. `restored` removes the mount, puts the
-original registries and party back, and restores selection, HUD memory, hand pose, discovery news and hidden state.
+original registries and party back, and restores selection, aim, HUD memory, hand pose, discovery news and hidden state.
 Compare both complete runs image by image on the same graphics fingerprint, including every earlier scene; inspect
-all HUD frames and require `party_original` and `restored` to match. These fixtures decide no timing or visual tolerance.
+all HUD frames; an exact pixel assertion requires `party_original` and `restored` to match. These fixtures decide no
+timing or visual tolerance.
