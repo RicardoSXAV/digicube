@@ -33,6 +33,10 @@ withdraws its signal. The owner's drop gets a distinct Digivice icon in the vani
 beam range in the same dimension. `/give <player> digicube:digivice` replaces that owner's existing
 credential/device via `MixinGiveCommand`, never creates an additional device. Headless checks:
 `digivice_checks` and `digivice_checks_reload`.
+The initial run holds its case clock before setup at tick 20 until both forced chunks, (3,0) and (4,0), have
+loaded, ticking entities. Its independent 30-second readiness bound fails separately; case positions, assertions
+and the 120/200/6500-tick windows stay unchanged. `DIGICUBE_DIGIVICE_TRACE=true` records readiness and source
+visibility. The second-process reload retains its original asynchronous entity lookup and timeout.
 
 `DigiviceLocator`, `DigiviceCursor`, `RecallVisuals` and `DigitamaVisuals` live in `common/src/client`, with their
 `com.digicube.fabric.client.digivice` packages. `FabricDigiviceClient` registers their payload, connection, tick and
