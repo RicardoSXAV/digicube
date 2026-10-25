@@ -9,9 +9,6 @@ import com.digicube.fabric.client.render.DigiviceGrip;
 import com.digicube.fabric.client.render.DroppedDigiviceRenderer;
 import com.digicube.registry.DCItems;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -125,30 +122,37 @@ public final class RecallVisuals {
         return effect != null && player == client.player && effect.render(player, hand, partial, equip, pose, collector, light);
     }
 
+    /** Prepares the pipeline and drop replacement before callbacks are registered. */
     public static void init() {
         EvolutionRenderType.RECALL_CHIP.pipeline();
         DroppedDigiviceRenderer.recalledBy(RecallVisuals::replaces);
-        ClientPlayNetworking.registerGlobalReceiver(DigiviceRecallPayload.TYPE, (packet, context) ->
-                context.client().execute(() -> begin(context.client(), packet)));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ACTIVE::clear));
-        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            if (ACTIVE.isEmpty()) return;
-            var client = Minecraft.getInstance();
-            float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            var camera = client.gameRenderer.mainCamera();
-            var eye = camera.position();
-            var orientation = new Quaternionf(camera.rotation());
-            for (var effect : List.copyOf(ACTIVE.values())) {
-                if (!effect.valid(client, partial)) continue;
-                effect.frame(client, partial, context.levelState().cameraRenderState);
-                effect.renderWorld(client, partial, eye, orientation, context.poseStack(), context.submitNodeCollector());
-            }
-            // Hands are read afresh every frame; one not drawn next frame falls back to its resting place.
-            for (var effect : ACTIVE.values()) effect.drawnHand = null;
-        });
     }
 
-    private static void begin(Minecraft client, DigiviceRecallPayload packet) {
+    /** Forgets recalls on the client thread after disconnect. */
+    public static void clear() {
+        ACTIVE.clear();
+    }
+
+    /** Submits recalls with the level render event's camera state and collector. */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, CameraRenderState state) {
+        if (ACTIVE.isEmpty()) return;
+        var client = Minecraft.getInstance();
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var camera = client.gameRenderer.mainCamera();
+        var eye = camera.position();
+        var orientation = new Quaternionf(camera.rotation());
+        for (var effect : List.copyOf(ACTIVE.values())) {
+            if (!effect.valid(client, partial)) continue;
+            effect.frame(client, partial, state);
+            effect.renderWorld(client, partial, eye, orientation, pose, collector);
+        }
+        // Hands are read afresh every frame; one not drawn next frame falls back to its resting place.
+        for (var effect : ACTIVE.values()) effect.drawnHand = null;
+    }
+
+
+    /** Starts a received recall on the client thread. */
+    public static void begin(Minecraft client, DigiviceRecallPayload packet) {
         var level = client.level;
         if (level == null || client.player == null) return;
         boolean own = packet.recipient() == client.player.getId() && !packet.token().equals(DigiviceRecallPayload.NO_TOKEN);

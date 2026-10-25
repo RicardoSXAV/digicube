@@ -6,10 +6,6 @@ import com.digicube.registry.DCItems;
 import com.digicube.registry.DCSounds;
 import com.digicube.scan.DigitamaUsePayload;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -70,27 +66,36 @@ public final class DigitamaVisuals {
         this.pixels = sprite == null ? RecallMotion.PIXELS : RecallMotion.pixels(sprite.argb(), sprite.width());
     }
 
+    /** Sets the opener before the loader registers the effect callbacks. */
     public static void init(Consumer<UUID> open) {
         opener = open;
-        ClientPlayNetworking.registerGlobalReceiver(DigitamaUsePayload.TYPE, (packet, context) ->
-                context.client().execute(() -> begin(context.client(), packet)));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ACTIVE::clear));
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            for (var effect : List.copyOf(ACTIVE.values())) effect.step(client);
-        });
-        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
-            if (ACTIVE.isEmpty()) return;
-            var client = Minecraft.getInstance();
-            float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            var camera = client.gameRenderer.mainCamera();
-            for (var effect : ACTIVE.values()) {
-                effect.renderWorld(client, partial, camera.position(), new Quaternionf(camera.rotation()), context.poseStack(), context.submitNodeCollector());
-                effect.drawnHand = null;
-            }
-        });
     }
 
-    private static void begin(Minecraft client, DigitamaUsePayload packet) {
+    /** Forgets effects on the client thread after disconnect. */
+    public static void clear() {
+        ACTIVE.clear();
+    }
+
+    /** Steps each active effect after the client tick. */
+    public static void tick(Minecraft client) {
+        for (var effect : List.copyOf(ACTIVE.values())) effect.step(client);
+    }
+
+    /** Submits effects from the current main camera during level rendering. */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector) {
+        if (ACTIVE.isEmpty()) return;
+        var client = Minecraft.getInstance();
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        var camera = client.gameRenderer.mainCamera();
+        for (var effect : ACTIVE.values()) {
+            effect.renderWorld(client, partial, camera.position(), new Quaternionf(camera.rotation()), pose, collector);
+            effect.drawnHand = null;
+        }
+    }
+
+
+    /** Starts a received effect on the client thread. */
+    public static void begin(Minecraft client, DigitamaUsePayload packet) {
         if (client.level == null || client.player == null) return;
         if (!(client.level.getEntity(packet.recipient()) instanceof AbstractClientPlayer recipient)) return;
         boolean own = recipient == client.player && !packet.egg().equals(DigitamaUsePayload.NO_EGG);

@@ -34,6 +34,10 @@ beam range in the same dimension. `/give <player> digicube:digivice` replaces th
 credential/device via `MixinGiveCommand`, never creates an additional device. Headless checks:
 `digivice_checks` and `digivice_checks_reload`.
 
+`DigiviceLocator`, `DigiviceCursor`, `RecallVisuals` and `DigitamaVisuals` live in `common/src/client`, with their
+`com.digicube.fabric.client.digivice` packages. `FabricDigiviceClient` registers their payload, connection, tick and
+level-submit callbacks in Fabric, preserving the client-thread scheduling and initialization order.
+
 ## The recall chip
 
 `RecallChip` recalls the owner's dropped device into the used hand with no distance/dimension limit or chunk
