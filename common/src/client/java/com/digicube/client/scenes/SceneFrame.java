@@ -171,6 +171,13 @@ public final class SceneFrame {
         float sampled = probe == null ? 1.4F : Float.parseFloat(probe);
         Constants.LOG.info("[scene-lightmap] live={} sample={} update={} sky={} brightness={}",
                 blockFactor, sampled, needsUpdate, light.skyFactor, light.brightness);
+        Constants.LOG.info("[scene-lightmap] blockTint={} skyColor={} ambient={} nightColor={} night={} dark={} boss={}",
+                light.blockLightTint, light.skyLightColor, light.ambientColor, light.nightVisionColor,
+                light.nightVisionEffectIntensity, light.darknessEffectScale, light.bossOverlayWorldDarkening);
+        for (var entity : renderer.gameRenderState().levelRenderState.entityRenderStates) {
+            if (entity.nameTag != null) Constants.LOG.info("[scene-lightmap] name={} light={}",
+                    entity.nameTag.getString(), entity.lightCoords);
+        }
         try {
             light.blockFactor = sampled;
             light.needsUpdate = true;
