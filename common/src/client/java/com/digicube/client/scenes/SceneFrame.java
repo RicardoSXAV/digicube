@@ -1,6 +1,5 @@
 package com.digicube.client.scenes;
 
-import com.digicube.Constants;
 import com.digicube.mixin.GameRendererAccessor;
 import com.digicube.mixin.MouseHandlerAccessor;
 import com.digicube.mixin.UtilAccessor;
@@ -167,19 +166,8 @@ public final class SceneFrame {
         LightmapRenderState light = renderer.gameRenderState().lightmapRenderState;
         float blockFactor = light.blockFactor;
         boolean needsUpdate = light.needsUpdate;
-        String probe = System.getenv("DIGICUBE_SCENES_BLOCK_FACTOR");
-        float sampled = probe == null ? 1.4F : Float.parseFloat(probe);
-        Constants.LOG.info("[scene-lightmap] live={} sample={} update={} sky={} brightness={}",
-                blockFactor, sampled, needsUpdate, light.skyFactor, light.brightness);
-        Constants.LOG.info("[scene-lightmap] blockTint={} skyColor={} ambient={} nightColor={} night={} dark={} boss={}",
-                light.blockLightTint, light.skyLightColor, light.ambientColor, light.nightVisionColor,
-                light.nightVisionEffectIntensity, light.darknessEffectScale, light.bossOverlayWorldDarkening);
-        for (var entity : renderer.gameRenderState().levelRenderState.entityRenderStates) {
-            if (entity.nameTag != null) Constants.LOG.info("[scene-lightmap] name={} light={}",
-                    entity.nameTag.getString(), entity.lightCoords);
-        }
         try {
-            light.blockFactor = sampled;
+            light.blockFactor = 1.4F;
             light.needsUpdate = true;
             renderer.render(DeltaTracker.ONE, true);
         } finally {
