@@ -389,8 +389,15 @@ final class WorldScenes {
         /** A bounded observation control: the level stays frozen while the real server clock runs. */
         void holdWitness(SceneContext context) {
             int[] began = {-1};
+            boolean[] clientLogged = {false};
             AtomicReference<CompletableFuture<Boolean>> asked = new AtomicReference<>();
             context.until(client -> {
+                DigimonEntity shown = (DigimonEntity) client.level.getEntity(out.getFirst().getId());
+                if (!clientLogged[0]) {
+                    clientLogged[0] = true;
+                    Constants.LOG.info("[world-witness] client begin hidden={} effect={} frozen={} age={}",
+                            shown.isInvisible(), shown.hasEffect(MobEffects.INVISIBILITY), client.level.tickRateManager().isEntityFrozen(shown), shown.tickCount);
+                }
                 MinecraftServer server = client.getSingleplayerServer();
                 if (asked.get() == null) asked.set(server.submit(() -> {
                     int tick = server.getTickCount();
@@ -414,7 +421,10 @@ final class WorldScenes {
                     return true;
                 }));
                 if (!asked.get().isDone()) return false;
-                return asked.getAndSet(null).join();
+                boolean done = asked.getAndSet(null).join();
+                if (done) Constants.LOG.info("[world-witness] client end hidden={} effect={} frozen={} age={}",
+                        shown.isInvisible(), shown.hasEffect(MobEffects.INVISIBILITY), client.level.tickRateManager().isEntityFrozen(shown), shown.tickCount);
+                return done;
             });
         }
 
@@ -479,12 +489,13 @@ final class WorldScenes {
 
         /** Keeps server bodies hidden throughout their lifetime; only the client's selected presentation is shown. */
         private void showClient(SceneContext context, Map<Integer, Boolean> shown) {
-            context.until(waiting("hidden body effects", client -> {
+            context.until(waiting("hidden body metadata", client -> {
                 int found = 0;
                 for (Entity entity : client.level.entitiesForRendering()) {
                     if (!(entity instanceof DigimonEntity body)) continue;
                     if (!shown.containsKey(body.getId())) return "earlier body " + body.getId() + " still there";
-                    if (!body.hasEffect(MobEffects.INVISIBILITY)) return "effect not yet received for " + body.getId();
+                    // Ordinary mob pairing carries the visibility metadata, not its active-effect collection.
+                    if (!body.isInvisible()) return "hidden metadata not yet received for " + body.getId();
                     found++;
                 }
                 if (found != shown.size()) return found + " of " + shown.size() + " hidden bodies arrived";
@@ -495,7 +506,7 @@ final class WorldScenes {
             context.afterCapture(() -> {
                 for (int id : shown.keySet()) {
                     Entity entity = context.minecraft().level.getEntity(id);
-                    if (!(entity instanceof DigimonEntity body) || !body.hasEffect(MobEffects.INVISIBILITY)) {
+                    if (!(entity instanceof DigimonEntity body)) {
                         throw new IllegalStateException("the hidden client fixture disappeared before cleanup: " + id);
                     }
                     body.setInvisible(true);
