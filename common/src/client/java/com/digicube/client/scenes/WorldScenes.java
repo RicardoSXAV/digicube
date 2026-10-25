@@ -487,30 +487,38 @@ final class WorldScenes {
             requireHidden(server, entity);
         }
 
-        /** Keeps server bodies hidden throughout their lifetime; only the client's selected presentation is shown. */
+        /** Keeps server bodies hidden; a client flag is sampled only during synchronous frame extraction. */
         private void showClient(SceneContext context, Map<Integer, Boolean> shown) {
-            context.until(waiting("hidden body metadata", client -> {
-                int found = 0;
-                for (Entity entity : client.level.entitiesForRendering()) {
-                    if (!(entity instanceof DigimonEntity body)) continue;
-                    if (!shown.containsKey(body.getId())) return "earlier body " + body.getId() + " still there";
-                    // Ordinary mob pairing carries the visibility metadata, not its active-effect collection.
-                    if (!body.isInvisible()) return "hidden metadata not yet received for " + body.getId();
-                    found++;
-                }
-                if (found != shown.size()) return found + " of " + shown.size() + " hidden bodies arrived";
-                for (var entry : shown.entrySet()) client.level.getEntity(entry.getKey()).setInvisible(!entry.getValue());
-                return null;
-            }));
-            context.until(present(shown));
-            context.afterCapture(() -> {
-                for (int id : shown.keySet()) {
-                    Entity entity = context.minecraft().level.getEntity(id);
-                    if (!(entity instanceof DigimonEntity body)) {
-                        throw new IllegalStateException("the hidden client fixture disappeared before cleanup: " + id);
+            Map<Integer, Boolean> hidden = new HashMap<>();
+            shown.keySet().forEach(id -> hidden.put(id, false));
+            // Ordinary mob pairing carries the visibility metadata, not its active-effect collection.
+            context.until(present(hidden));
+            context.renderWith(render -> {
+                ClientScenes.requirePresentationThread();
+                Map<DigimonEntity, Boolean> previous = new HashMap<>();
+                try {
+                    for (var entry : shown.entrySet()) {
+                        Entity entity = context.minecraft().level.getEntity(entry.getKey());
+                        if (!(entity instanceof DigimonEntity body)) {
+                            throw new IllegalStateException("the client fixture disappeared before capture: " + entry.getKey());
+                        }
+                        previous.put(body, body.isInvisible());
+                        body.setInvisible(!entry.getValue());
                     }
-                    body.setInvisible(true);
-                    if (!body.isInvisible()) throw new IllegalStateException("client fixture visibility was not restored: " + id);
+                    for (DigimonEntity body : previous.keySet()) {
+                        if (body.isInvisible() == shown.get(body.getId())) {
+                            throw new IllegalStateException("client fixture visibility differs at capture: " + body.getId());
+                        }
+                        if (shown.get(body.getId())) Constants.LOG.info("[world-witness] draw id={} hidden={} prior={} effect={} frozen={} age={}",
+                                body.getId(), body.isInvisible(), previous.get(body), body.hasEffect(MobEffects.INVISIBILITY),
+                                context.minecraft().level.tickRateManager().isEntityFrozen(body), body.tickCount);
+                    }
+                    render.run();
+                } finally {
+                    previous.forEach(DigimonEntity::setInvisible);
+                    previous.forEach((body, wasHidden) -> {
+                        if (body.isInvisible() != wasHidden) throw new IllegalStateException("client fixture visibility was not restored: " + body.getId());
+                    });
                 }
             });
         }
