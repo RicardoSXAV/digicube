@@ -1,11 +1,9 @@
 package com.digicube.fabric.client;
 
 import com.digicube.Constants;
-import com.digicube.fabric.client.dev.DevClient;
 import com.digicube.fabric.client.digivice.FabricDigiviceClient;
 import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.party.PartyClient;
-import com.digicube.fabric.client.starter.StarterClient;
 import com.digicube.fabric.client.render.BreathAudio;
 import com.digicube.fabric.client.render.BurnParticle;
 import com.digicube.fabric.client.render.DroppedDigiviceRenderer;
@@ -45,14 +43,14 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> breathAudio.clear(client));
         PartyClient party = new PartyClient();
         com.digicube.fabric.client.party.FabricPartyClient.init(party);
-        new StarterClient().init();
+        FabricPanelClients.initStarter();
         com.digicube.fabric.client.mode.FabricModeClient.initSection();
         com.digicube.fabric.client.mode.FabricModeClient.initShots();
         FabricDigiviceClient.initLocator();
         FabricDigiviceClient.initRecall();
         FabricDigiviceClient.initDigitama(party::openEgg);
         FabricDigiviceClient.initCursor();
-        new DevClient().init();
+        FabricPanelClients.initDev();
         var aerialMount = new AerialMountClient();
         ClientTickEvents.START_CLIENT_TICK.register(aerialMount::tick);
         FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("aerial_mount"), aerialMount::draw);

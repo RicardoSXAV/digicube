@@ -7,11 +7,8 @@ import com.digicube.dev.DevStatePayload;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.platform.ClientServices;
-import com.digicube.platform.Services;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 
@@ -28,35 +25,44 @@ public final class DevClient extends DevSession {
     /** A fight readout older than this was abandoned by the server (it syncs every few ticks). */
     private static final int STALE_TICKS = 60;
 
+    /** Initializes panel state after the loader checks the development environment. */
     public void init() {
-        if (!Services.PLATFORM.isDevelopmentEnvironment()) return;
         instance = this;
         DevCatalog.declare(this);
         index = DevSearch.index(tabs);
         List<DigimonSpecies> fighters = DigimonSpeciesRegistry.all().stream().filter(DigimonSpecies::canFight).toList();
         sideA.add(new Fighter(pick(fighters, "agumon", 0)));
         sideB.add(new Fighter(pick(fighters, "gabumon", 1)));
-
-        ClientPlayNetworking.registerGlobalReceiver(DevStatePayload.TYPE, (payload, context) ->
-                context.client().execute(() -> {
-                    battle = payload.state().getCompound(BattleTest.BATTLE).orElse(null);
-                    battleAge = 0;
-                    if (!payload.reply().isEmpty()) {
-                        DevTabs.Section to = asked != null ? asked : battleSection;
-                        asked = null;
-                        if (to != null) to.status(payload.reply().toUpperCase(Locale.ROOT));
-                    }
-                }));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> battle = null);
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (battle != null && ++battleAge > STALE_TICKS) battle = null;
-        });
-        com.digicube.fabric.client.FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("dev_battle"), (graphics, delta) -> {
-            Minecraft client = Minecraft.getInstance();
-            if (battle == null || client.player == null || client.gui.hud.isHidden() || client.gui.screen() instanceof DevPanelScreen) return;
-            BattleReadout.draw(graphics, client.font, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScale(), battle, battleAge);
-        });
     }
+
+    /** Receives the server readout and reply on the client thread. */
+    public void receive(DevStatePayload payload) {
+        battle = payload.state().getCompound(BattleTest.BATTLE).orElse(null);
+        battleAge = 0;
+        if (!payload.reply().isEmpty()) {
+            DevTabs.Section to = asked != null ? asked : battleSection;
+            asked = null;
+            if (to != null) to.status(payload.reply().toUpperCase(Locale.ROOT));
+        }
+    }
+
+    /** Forgets the live battle readout on disconnect. */
+    public void clear() {
+        battle = null;
+    }
+
+    /** Expires a stale battle readout after the client tick. */
+    public void tick() {
+        if (battle != null && ++battleAge > STALE_TICKS) battle = null;
+    }
+
+    /** Draws the battle readout after the hotbar. */
+    public void drawBattle(GuiGraphicsExtractor graphics) {
+        Minecraft client = Minecraft.getInstance();
+        if (battle == null || client.player == null || client.gui.hud.isHidden() || client.gui.screen() instanceof DevPanelScreen) return;
+        BattleReadout.draw(graphics, client.font, client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScale(), battle, battleAge);
+    }
+
 
     private static Identifier pick(List<DigimonSpecies> fighters, String preferred, int fallback) {
         return DigimonSpeciesRegistry.get(Constants.id(preferred)).filter(DigimonSpecies::canFight).map(DigimonSpecies::id)
