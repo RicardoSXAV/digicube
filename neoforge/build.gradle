@@ -42,8 +42,6 @@ neoForge {
 // fabric/build.gradle, and the same ones hooked into `check`. They run on plain Minecraft, as on Fabric, where no
 // loader transforms the game either: NeoForge's patched classes ask FML whether the game is in production as soon as
 // SharedConstants loads, and there is no FML here.
-// BurnVisualsRegressionTest (burnVisualsTest) stays out while BurnedVisuals and BurnParticle, which it reads, call
-// Fabric API from fabric/src/main.
 def patchedMinecraft = tasks.named('createMinecraftArtifacts').flatMap { it.gameJarArtifact }
 def plainMinecraft = files(neoForge.additionalMinecraftArtifacts.getting('vanillaDeobfuscated')) {
     builtBy 'createMinecraftArtifacts'
@@ -51,7 +49,6 @@ def plainMinecraft = files(neoForge.additionalMinecraftArtifacts.getting('vanill
 sourceSets {
     nativeTest {
         java.srcDir project(':fabric').file('src/nativeTest/java')
-        java.exclude 'com/digicube/fabric/client/render/BurnVisualsRegressionTest.java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + plainMinecraft +
                 sourceSets.main.runtimeClasspath.filter { it != patchedMinecraft.get().asFile }
@@ -90,6 +87,7 @@ sourceSets {
         ['nativeSeadramonTest', 'model.NativeSeadramonRegressionTest', 'native-seadramon-test', null, true],
         ['nativeSeadramonWrapTest', 'model.NativeSeadramonWrapRegressionTest', 'native-seadramon-wrap-test', null, true],
         ['nativeAgumonTest', 'model.NativeAgumonRegressionTest', 'native-agumon-test', null, true],
+        ['burnVisualsTest', 'render.BurnVisualsRegressionTest', 'burn-visuals-test', null, true],
         ['digiviceGripTest', 'render.DigiviceGripRegressionTest', 'digivice-grip-test', 'digiviceGripEvidence', true],
         ['digiviceDropReview', 'render.DigiviceDropReview', 'digivice-drop-review', 'digiviceDropEvidence', false],
         ['digiviceLocatorTest', 'digivice.DigiviceLocatorRegressionTest', 'digivice-locator-test', null, true],
