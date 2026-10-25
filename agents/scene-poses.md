@@ -29,7 +29,7 @@ origin; the final extraction then reads its real elapsed age. A final-frame impa
 
 Each image gets a fresh preview with an ID derived from its name in a range disjoint from stationary scenes and normal
 screen previews. The three-quarter view, partial tick zero and presentation clocks are fixed on every frame. The gray
-420 by 200 GUI-pixel viewport leaves room for limbs and attached effects; a non-background edge pixel fails the scene.
+420 by 220 GUI-pixel viewport leaves room for limbs and attached effects; a non-background edge pixel fails the scene.
 Image identity, coverage and duplicate-ID checks fail before capture rather than silently dropping a pose.
 
 Verify the full build, server/client dump hashes, and all earlier scene images on the same GPU/driver fingerprint.

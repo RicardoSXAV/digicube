@@ -4904,6 +4904,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         previousSkid = skid = gait.equals("skid") ? 1 : 0;
         previousLeapTick = leapTick = gait.equals("jump") ? tick : -1;
         previousLeapWeight = leapWeight = gait.equals("jump") ? 1 : 0;
+        if (gait.equals("jump")) setOnGround(false);
         agility().preview(low, gait.equals("roll") ? tick : -1);
         if (low) setPose(net.minecraft.world.entity.Pose.CROUCHING);
         if (flying) {
@@ -4912,7 +4913,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             entityData.set(DATA_FLIGHT_LOOP_START, level().getGameTime() - tick);
             entityData.set(DATA_FLIGHT_PHASE, phase.ordinal());
             flightLook.preview(gait, tick);
-            setOnGround(false);
+            setOnGround(gait.equals("land"));
         }
         if (gait.equals("fly_roll") || gait.equals("swim_roll")) {
             startRoll(1);

@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 
 /** Every body's real gait channels and kit presentations, sampled through ordinary preview extraction at fixed clocks. */
 final class SpeciesMotionScenes {
-    private static final int WIDTH = 420, HEIGHT = 200, BACKDROP = 0xFF808080;
+    private static final int WIDTH = 420, HEIGHT = 220, BACKDROP = 0xFF808080;
     private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - WIDTH) / 2;
     private static final int Y = (SceneFrame.HEIGHT / SceneFrame.GUI_SCALE - HEIGHT) / 2;
     private static final String[] GAITS = {"walk", "run", "walk_back", "strafe_left", "strafe_right", "pivot_left", "pivot_right",
@@ -77,6 +77,10 @@ final class SpeciesMotionScenes {
         }
         // A galloper still has its body's leap, outside the stride lattice.
         if (clips.model != null && clips.model.has("gallop") && clips.has("jump")) gait(poses, species, clips, "jump");
+        if (species.body().mount().map(m -> m.sea().roll() > 0).orElse(false)) {
+            samples(0, DigimonEntity.ROLL_TICKS / 2, DigimonEntity.ROLL_TICKS - 1,
+                    tick -> poses.add(new Pose(species, "swim_roll", tick, entity -> entity.previewGait("swim_roll", tick, 0))));
+        }
     }
 
     private static void gait(List<Pose> poses, DigimonSpecies species, PoseClips clips, String clip) {
@@ -126,7 +130,8 @@ final class SpeciesMotionScenes {
             thrown(poses, species, returning.catchClip(), -1, true);
             thrown(poses, species, returning.pickupClip(), -1, true);
             for (float charge : new float[]{0, 1}) {
-                thrown(poses, species, new ThrownAttacks.Clip(returning.holdClip(), clips.clock(returning.holdClip()).length(), 0), charge, false);
+                int length = clips.clock(returning.holdClip()).length();
+                thrown(poses, species, new ThrownAttacks.Clip(returning.holdClip(), length, length / 2), charge, false);
                 thrown(poses, species, returning.releaseClip(), charge, false);
             }
             return;
@@ -135,7 +140,8 @@ final class SpeciesMotionScenes {
         if (charged != null) {
             thrown(poses, species, charged.form(), 0, false);
             for (float charge : new float[]{0, 1}) {
-                thrown(poses, species, new ThrownAttacks.Clip(charged.hold(), clips.clock(charged.hold()).length(), 0), charge, false);
+                int length = clips.clock(charged.hold()).length();
+                thrown(poses, species, new ThrownAttacks.Clip(charged.hold(), length, length / 2), charge, false);
                 thrown(poses, species, charged.release(), charge, false);
             }
             return;
@@ -295,7 +301,7 @@ final class SpeciesMotionScenes {
             graphics.fill(0, 0, width, height, BACKDROP);
         }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            preview.draw(graphics, X, Y, X + WIDTH, Y + HEIGHT, Y + Math.round(HEIGHT * .83F), 45, 0, 0, 0, .55F);
+            preview.draw(graphics, X, Y, X + WIDTH, Y + HEIGHT, Y + Math.round(HEIGHT * .6F), 45, 0, 0, 0, .45F);
         }
     }
 }
