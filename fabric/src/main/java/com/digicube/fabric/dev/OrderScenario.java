@@ -15,7 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -37,7 +39,8 @@ import java.util.function.Supplier;
  * the hunter follows its target and waits; an order casts its move, walks in for it from across the arena, lapses
  * after {@link DigimonEntity#ORDER_TICKS}, is refused on a move further than {@link DigimonEntity#ORDER_GRACE_TICKS}
  * from ready and kept nearer; the enemy an order goes at without a target is the one on the tamer's crosshair; and
- * the settings survive being saved. The verdict line starts with {@code [order-checks] RESULT}.
+ * the settings survive being saved. The verdict line starts with {@code [order-checks] RESULT}; the terminal line is
+ * {@code [scenario] PASS|FAIL order_checks}.
  */
 public final class OrderScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -45,11 +48,15 @@ public final class OrderScenario {
     private static final int FLOOR = CombatScenario.FLOOR_Y;
     /** Ticks a hunter is left to settle before it is set on its prey, and when an order is given in the steps that give one. */
     private static final int SETTLE = 5, ORDER_AT = 20;
+    private static final int FIXTURE_TIMEOUT = 20 * 30;
 
     private record Step(String name, int ticks, Runnable start, IntConsumer input, Supplier<String> judge) {}
 
     private static List<Step> steps;
     private static int stepIndex, stepTick;
+    private static int setupTicks;
+    private static boolean preparing, hunterNoAi;
+    private static Vec3 hunterPlacement, preyPlacement;
     private static DigimonEntity hunter, prey;
     private static ServerPlayer tamer;
     /** Casts seen this step, by move path, and the tick each move was first seen under way. */
@@ -74,6 +81,18 @@ public final class OrderScenario {
                 steps = plan(level);
                 stepIndex = 0;
                 begin(level);
+                return;
+            }
+            if (preparing) {
+                if (++setupTicks > FIXTURE_TIMEOUT) throw new IllegalStateException("Order fixture did not become ready");
+                trace(level, "prepare");
+                if (!arenaReady(level) || !hunter.onGround() || !prey.onGround()
+                        || Math.floorMod(hunter.tickCount + hunter.getId(), Mob.UPDATE_GOAL_SELECTOR_EVERY_N_TICKS) != 0) return;
+                if (!hunter.position().equals(hunterPlacement) || !prey.position().equals(preyPlacement))
+                    throw new IllegalStateException("Order fixture moved before its case started");
+                hunter.setNoAi(hunterNoAi);
+                preparing = false;
+                trace(level, "ready");
                 return;
             }
             trace(level, "observe");
@@ -183,7 +202,20 @@ public final class OrderScenario {
         if (prey != null) { prey.discard(); prey = null; }
         CombatScenario.purge(level, null, null);
         steps.get(stepIndex).start().run();
+        hunterPlacement = hunter.position();
+        preyPlacement = prey.position();
+        hunterNoAi = hunter.isNoAi();
+        hunter.setNoAi(true);
+        setupTicks = 0;
+        preparing = true;
         trace(level, "begin");
+    }
+
+    /** The case clock starts only after loaded bodies settle, at a complete vanilla goal-selection boundary. */
+    private static boolean arenaReady(ServerLevel level) {
+        for (int cx = -2; cx <= 1; cx++) for (int cz = -2; cz <= 1; cz++)
+            if (!level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) return false;
+        return true;
     }
 
     /** Observes the fixture and vanilla goal-selection phase without advancing either. */
@@ -193,33 +225,19 @@ public final class OrderScenario {
         String goals = hunter.getGoalSelector().getAvailableGoals().stream()
                 .filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
                 .map(goal -> goal.getGoal().getClass().getSimpleName()).sorted().toList().toString();
-        Constants.LOG.info("[order-trace] step={} phase={} t={} world={} hunter={}/{} prey={}/{} ready={}/{} selector={} goals={} pos={} preyPos={} delta={} ground={} path={} order={} attack={}",
+        Constants.LOG.info("[order-trace] step={} phase={} t={} world={} hunter={}/{} prey={}/{} ready={}/{} selector={} goals={} pos={} preyPos={} delta={} ground={} path={} order={} attack={} noAi={} yaw={}/{}/{} preyYaw={}/{}/{} setup={} arenaReady={}",
                 stepIndex, phase, stepTick, level.getGameTime(), hunter.getId(), hunter.tickCount, prey.getId(), prey.tickCount,
                 level.areEntitiesActuallyLoadedAndTicking(hunter.chunkPosition()), level.areEntitiesActuallyLoadedAndTicking(prey.chunkPosition()),
                 (hunter.tickCount + hunter.getId()) % 2, goals, hunter.position(), prey.position(), hunter.getDeltaMovement(), hunter.onGround(),
                 path == null ? "none" : path.getNextNodeIndex() + "/" + path.getNodeCount() + "@" + path.getTarget(),
-                hunter.hasStandingOrder(), hunter.getActiveAttack() == null ? "none" : hunter.getActiveAttack().id());
+                hunter.hasStandingOrder(), hunter.getActiveAttack() == null ? "none" : hunter.getActiveAttack().id(), hunter.isNoAi(),
+                hunter.getYRot(), hunter.yBodyRot, hunter.yHeadRot, prey.getYRot(), prey.yBodyRot, prey.yHeadRot, setupTicks, arenaReady(level));
     }
 
     /** A wild {@code species} hunter facing +z, and {@code distance} blocks ahead a still Agumon that never dies. */
     private static void spawn(ServerLevel level, String species, double distance) {
         Vec3 at = new Vec3(.5, FLOOR, -distance / 2 - 1);
-        String requestedParity = System.getenv("DIGICUBE_ORDER_ID_PARITY");
-        int parity = stepIndex == 3 && requestedParity != null ? Integer.parseInt(requestedParity) : -1;
-        if (parity >= 0) {
-            if (!TRACE || parity > 1) throw new IllegalArgumentException("Order ID parity diagnostic requires trace and parity 0 or 1");
-            DigimonEntity allocation = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
-            int allocatedId = allocation.getId();
-            allocation.discard();
-            if ((allocatedId + 1) % 2 != parity) {
-                allocation = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
-                allocatedId = allocation.getId();
-                allocation.discard();
-            }
-            Constants.LOG.info("[order-trace] allocation last={} requested={}", allocatedId, parity);
-        }
         hunter = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id(species)), 20, at);
-        if (parity >= 0 && hunter.getId() % 2 != parity) throw new IllegalStateException("Unexpected order diagnostic allocation");
         hunter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
         hunter.setHealth(hunter.getMaxHealth());
         hunter.snapTo(at.x, at.y, at.z, 0, 0);
