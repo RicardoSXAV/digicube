@@ -29,11 +29,13 @@ import java.util.UUID;
  * {@code [scenario] PASS|FAIL digivice_checks} (or {@code digivice_checks_reload}) and the cases passed.
  */
 public final class DigiviceScenario {
+    private static final boolean TRACE = Boolean.parseBoolean(System.getenv("DIGICUBE_DIGIVICE_TRACE"));
+    private static final int READINESS_LIMIT = 20 * 30;
     private static final UUID DISK_OWNER = UUID.fromString("6af0d9cd-dbf2-4e83-a1df-1e753111c189");
     private final List<DroppedDigivice> drops = new ArrayList<>();
     private ServerPlayer owner, stranger;
     private DroppedDigivice device, water, lava, abyss;
-    private int tick, passed;
+    private int tick, passed, readinessWait;
     private boolean done;
     private long armedAt = -1;
     private boolean checkedDark, checkedFade;
@@ -47,11 +49,21 @@ public final class DigiviceScenario {
                 if (tick % 20 == 1) reload(level);
                 return;
             }
+            // Keep the original setup at tick twenty, but do not start its cases in hidden entity chunks.
+            if (tick == 19) {
+                boolean ready = sourceReady(level);
+                if (TRACE && (readinessWait % 20 == 0 || ready)) traceReady(level, "waiting");
+                if (!ready) {
+                    if (++readinessWait >= READINESS_LIMIT) throw new IllegalStateException("digivice fixture did not become entity-ready within 30 seconds");
+                    return;
+                }
+            }
             if (tick++ == 0) {
                 for (int x = 3; x <= 4; x++) level.setChunkForced(x, 0, true);
                 return;
             }
             if (tick == 20) setup(level);
+            if (TRACE && tick == 20) traceReady(level, "started");
             if (tick == 120) interaction(level);
             if (tick < 120 && device != null) {
                 var sample = new com.google.gson.JsonArray(); sample.add(tick-20); sample.add(device.getY()-300); sample.add(device.pitch(1));
@@ -91,10 +103,30 @@ public final class DigiviceScenario {
                 finish(level);
             }
         } catch (Exception error) {
+            if (TRACE) traceReady(level, "failure");
             done = true;
             Constants.LOG.error("[digivice] FAIL after {} cases", passed, error);
             Constants.LOG.error("[scenario] FAIL {} cases={}", name, passed);
             level.getServer().halt(false);
+        }
+    }
+    private boolean sourceReady(ServerLevel level) {
+        for (int x = 3; x <= 4; x++) {
+            if (!level.areEntitiesActuallyLoadedAndTicking(new net.minecraft.world.level.ChunkPos(x, 0))) return false;
+        }
+        return true;
+    }
+    private void traceReady(ServerLevel level, String phase) {
+        for (int x = 3; x <= 4; x++) {
+            var chunk = new net.minecraft.world.level.ChunkPos(x, 0);
+            Constants.LOG.info("[digivice-ready] phase={} case_tick={} readiness_wait={} world={} chunk={},0 chunk_present={} entities_loaded={} entity_ticking={} ready={}",
+                    phase, tick, readinessWait, level.getGameTime(), x, level.getChunkSource().hasChunk(x, 0), level.areEntitiesLoaded(chunk.pack()),
+                    level.isPositionEntityTicking(new BlockPos(x * 16 + 2, 301, 3)), level.areEntitiesActuallyLoadedAndTicking(chunk));
+        }
+        for (var drop : drops) if (drop != null) {
+            Constants.LOG.info("[digivice-ready] phase={} case_tick={} drop={} pos={} entity_ticks={} removed={} visible={} stack_count={} ready={}",
+                    phase, tick, drop.getUUID(), drop.position(), drop.tickCount, drop.isRemoved(), level.getEntity(drop.getUUID()) == drop,
+                    drop.stack().getCount(), level.areEntitiesActuallyLoadedAndTicking(drop.chunkPosition()));
         }
     }
     private void setup(ServerLevel level) {
