@@ -30,6 +30,16 @@ public final class SceneInput {
         callback.invoke(window, key, scancode, GLFW.GLFW_RELEASE, 0);
     }
 
+    /** Presses and releases a mouse button through the window callback without moving the pointer. */
+    public static void mouseButton(Minecraft minecraft, int button) {
+        long window = minecraft.getWindow().handle();
+        GLFWMouseButtonCallback callback = GLFW.glfwSetMouseButtonCallback(window, null);
+        GLFW.glfwSetMouseButtonCallback(window, callback);
+        if (callback == null) throw new IllegalStateException("the game window has no mouse button callback");
+        callback.invoke(window, button, GLFW.GLFW_PRESS, 0);
+        callback.invoke(window, button, GLFW.GLFW_RELEASE, 0);
+    }
+
     /** Types {@code text} into whatever has the focus, one character at a time. */
     public static void type(Minecraft minecraft, String text) {
         long window = minecraft.getWindow().handle();

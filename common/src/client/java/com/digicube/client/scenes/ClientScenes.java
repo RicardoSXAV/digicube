@@ -102,6 +102,14 @@ public final class ClientScenes {
         if (run != null && !run.over && run.currentContext != null) run.currentContext.prepareScreenTick();
     }
 
+    /** Rejects presentation sampling outside a development scene on the client thread. */
+    public static void requirePresentationThread() {
+        if (!"scenes".equals(NAME) || !Services.PLATFORM.isDevelopmentEnvironment()
+                || run == null || run.over || run.step == null || !Minecraft.getInstance().isSameThread()) {
+            throw new IllegalStateException("presentation sampling requires an active development scene on the client thread");
+        }
+    }
+
     /** Runs the current step, and the next ones while each finishes at once; one call per client tick. */
     private void advance(Minecraft minecraft) {
         if (over) return;
@@ -147,9 +155,11 @@ public final class ClientScenes {
         add(scene.id(), "capturing", WAIT_LIMIT, minecraft -> {
             if (!asked[0]) {
                 asked[0] = true;
-                if (scene.inWorld()) context[0].pinCamera();
-                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), context[0].clockHeld(),
-                        image -> taken[0] = image);
+                context[0].render(() -> {
+                    if (scene.inWorld()) context[0].pinCamera();
+                    SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(),
+                            context[0].clockHeld(), image -> taken[0] = image);
+                });
                 return false;
             }
             if (taken[0] == null) return false;
