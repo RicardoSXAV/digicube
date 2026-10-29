@@ -5,9 +5,15 @@ import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.analyzer.AnalyzerRecord;
 import com.digicube.analyzer.AnalyzerSavedData;
 import com.digicube.digimon.CombatMark;
+import com.digicube.digimon.DigimonFamilies;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
+import com.digicube.digimon.Progression;
+import com.digicube.fabric.client.digivice.DigiviceScreen;
+import com.digicube.fabric.client.party.HudPresentation;
+import com.digicube.party.PartyMemberView;
 import com.digicube.party.PartySavedData;
+import com.digicube.party.PartySnapshotPayload;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCItems;
 import com.digicube.scan.Scan;
@@ -35,7 +41,8 @@ import java.util.function.BiConsumer;
 /**
  * The Analyzer reached through the tamer's held Digivice and vanilla window input. Each image opens a fresh screen,
  * counts its actual ticks from before the first one, and captures a stated age. Temporary discoveries, marks and
- * converted inventory items are restored at the end; no screen implementation or loader class is referenced.
+ * converted inventory items are restored at the end. The shared screen's presentation scope samples the existing
+ * egg's countdown only during final SCAN captures; actual incubation, payloads and input keep their normal paths.
  */
 final class AnalyzerScenes {
     private static final String GROUP = "analyzer", TITLE = "gui.digicube.party.title";
@@ -130,6 +137,12 @@ final class AnalyzerScenes {
             }
             if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
             client.gui.toastManager().clear();
+            if (name.startsWith("scan_")) context.renderWith(render -> {
+                if (!(client.gui.screen() instanceof DigiviceScreen screen))
+                    throw new IllegalStateException("the Analyzer capture has no Digivice screen");
+                screen.sceneSnapshot(ticks, AnalyzerScenes::scanSnapshot,
+                        () -> HudPresentation.atAge(screen.sceneSession(), ticks, render));
+            });
             context.beforeScreenTick(new java.util.function.Predicate<>() {
                 private CompletableFuture<Boolean> prepared;
                 private boolean used;
@@ -164,6 +177,31 @@ final class AnalyzerScenes {
                 }
             });
         });
+    }
+
+    /** Keep every view field and member in order, sampling only the one staged egg's initial countdown. */
+    private static PartySnapshotPayload scanSnapshot(PartySnapshotPayload snapshot) {
+        List<PartyMemberView> collection = new ArrayList<>();
+        int matching = 0, eggs = 0;
+        for (PartyMemberView member : snapshot.collection()) {
+            if (member.egg()) eggs++;
+            if (!member.id().equals(StagedTamer.DIGITAMA)) {
+                collection.add(member);
+                continue;
+            }
+            matching++;
+            if (!member.egg() || !StagedTamer.DIGITAMA_FAMILY.equals(DigimonFamilies.of(member.species())))
+                throw new IllegalStateException("the staged Digitama hatched or changed family");
+            collection.add(new PartyMemberView(member.id(), member.species(), member.nickname(), member.health(),
+                    member.maxHealth(), member.level(), member.xp(), member.slot(), member.deployed(), member.restTicks(),
+                    member.soul(), member.phase(), member.cooldown(), member.originRequired(), member.origin(),
+                    member.firstEvolution(), member.generation(), member.sequence(), member.holding(), member.attacking(),
+                    member.soulHeld(), member.manual(), member.target(), member.line(), member.noticed(),
+                    Progression.DIGITAMA_HATCH_TICKS));
+        }
+        if (matching != 1 || eggs != 1) throw new IllegalStateException("the staged Digitama is missing or ambiguous");
+        return new PartySnapshotPayload(snapshot.openScreen(), snapshot.page(), snapshot.total(), snapshot.party(),
+                collection, snapshot.message(), snapshot.known(), snapshot.marks(), snapshot.scan());
     }
 
     private static boolean titled(Screen screen) {

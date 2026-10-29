@@ -94,6 +94,11 @@ known, unseen and NEW entries, a 3D preview, each mark at stated ticks, and all 
 Every image opens a fresh screen and counts its ticks before vanilla advances it. Clicks extract the actual screen
 at their fixed age to populate its immediate hit list; the 3D switch also constructs its preview before the next
 tick, so render cadence cannot change the preview age. The final scene restores the original record, scan bars and
-inventory, checking the bars exactly. These opt-in scenes do not call a screen implementation directly.
+inventory, checking the bars exactly. Only the six final SCAN captures sample the existing staged egg's initial
+incubation counter and the declared local age: 52 ticks for the pour (9:58), 60 for the others (9:57).
+`DigiviceScreen.sceneSnapshot` checks the live screen and its age, samples its cached view synchronously and restores
+the original reference in `finally`; `HudPresentation.atAge` restores the session's local age and HUD memory.
+All other view fields, list order and ordinary drawing effects stay intact. A missing or hatched egg fails the scene;
+actual server incubation, the connection snapshot and input are unchanged. Auxiliary input frames are not sampled.
 World scenes keep the real global clock: the integrated server uses it for scheduling on another thread.
 `SceneContext.holdClock` is restricted to scenes without that server; a world's screens use fixed local ticks.
