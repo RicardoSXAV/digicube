@@ -73,7 +73,9 @@ writes the painted island and props as PNG.
 
 `client-scenes` group `digispace` captures the island, wandering, zoom/pan, selected card, pinned dock, Digitama
 countdown and the tree's ready, growth, confirmation and bound presentations. Navigation uses vanilla input and
-server payload transport. Ready and bound snapshots are presentation fixtures: no world member is evolved or moved,
+server payload transport. Dragging drains vanilla's accumulated movement while the button is held; the scene checks
+the camera's pan at unchanged zoom and the exact restored pointer. Ready and bound snapshots are presentation fixtures:
+no world member is evolved or moved,
 all routes are already noticed, and the Baby II question is never confirmed. TAMER supplies the ready and growth
 views; CLASSIC supplies the bound Champion's padlock. Screen ages fix the herd, camera and breathing; `renderWith`
 samples the local snapshot age for the egg, restoring it in `finally` without changing global time.

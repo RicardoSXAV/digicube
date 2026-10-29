@@ -63,6 +63,11 @@ final class DigispaceTab {
         return new double[]{walker.x, walker.y};
     }
 
+    /** The camera's state after ordinary scene input, without exposing its mutable instance. */
+    DigispacePresentation.Camera sceneCamera() {
+        return new DigispacePresentation.Camera(camera.zoom(), camera.centerX(), camera.centerY());
+    }
+
     /** What the hand holds: a walker from the island, or a partner out of a party bay. */
     private record Carry(PartyMemberView member, int slot, double fromX, double fromY) {
         boolean fromBay() { return slot >= 0; }

@@ -76,8 +76,12 @@ public final class SceneInput {
         }
     }
 
-    /** Drags the left button between two GUI pixels through vanilla's mouse callbacks, then restores the pointer. */
+    /** Drags through vanilla callbacks and their movement drain while the button is held, then restores the pointer. */
     public static void drag(Minecraft minecraft, int fromX, int fromY, int toX, int toY) {
+        ClientScenes.requirePresentationThread();
+        if (!minecraft.isWindowActive() || minecraft.gui.screen() == null || minecraft.gui.overlay() != null
+                || minecraft.mouseHandler.isMouseGrabbed())
+            throw new IllegalStateException("a scene drag requires an active screen and an ungrabbed pointer");
         long window = minecraft.getWindow().handle();
         GLFWMouseButtonCallback button = GLFW.glfwSetMouseButtonCallback(window, null);
         GLFW.glfwSetMouseButtonCallback(window, button);
@@ -85,20 +89,26 @@ public final class SceneInput {
         GLFW.glfwSetCursorPosCallback(window, cursor);
         if (button == null || cursor == null) throw new IllegalStateException("the game window has no mouse callbacks");
         double x = minecraft.mouseHandler.xpos(), y = minecraft.mouseHandler.ypos();
-        SceneFrame.pointAt(minecraft, fromX, fromY);
         try {
-            button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_PRESS, 0);
-            var frame = minecraft.getWindow();
-            cursor.invoke(window, (toX + 0.5) * frame.getScreenWidth() / frame.getGuiScaledWidth(),
-                    (toY + 0.5) * frame.getScreenHeight() / frame.getGuiScaledHeight());
-        } finally {
+            // Finish earlier motion at its actual position before parking the pointer for this gesture.
+            minecraft.mouseHandler.handleAccumulatedMovement();
+            SceneFrame.pointAt(minecraft, fromX, fromY);
+            // The first cursor event may only establish its position and consume first-move suppression.
+            cursor.invoke(window, minecraft.mouseHandler.xpos(), minecraft.mouseHandler.ypos());
             try {
-                button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_RELEASE, 0);
+                button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_PRESS, 0);
+                var frame = minecraft.getWindow();
+                cursor.invoke(window, (toX + 0.5) * frame.getScreenWidth() / frame.getGuiScaledWidth(),
+                        (toY + 0.5) * frame.getScreenHeight() / frame.getGuiScaledHeight());
+                // Cursor callbacks accumulate deltas; vanilla dispatches the drag only while the button is held.
+                minecraft.mouseHandler.handleAccumulatedMovement();
             } finally {
-                MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
-                pointer.digicube$setXpos(x);
-                pointer.digicube$setYpos(y);
+                button.invoke(window, GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_RELEASE, 0);
             }
+        } finally {
+            MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
+            pointer.digicube$setXpos(x);
+            pointer.digicube$setYpos(y);
         }
     }
 }

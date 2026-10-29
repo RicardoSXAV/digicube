@@ -226,7 +226,17 @@ final class DigispaceScenes {
                 render(minecraft);
                 SceneInput.key(minecraft, GLFW.GLFW_KEY_EQUAL);
                 render(minecraft);
+                var screen = (DigiviceScreen) minecraft.gui.screen();
+                var before = DigispacePresentation.camera(screen);
+                double pointerX = minecraft.mouseHandler.xpos(), pointerY = minecraft.mouseHandler.ypos();
                 SceneInput.drag(minecraft, gui(58), gui(80), gui(88), gui(100));
+                var after = DigispacePresentation.camera(screen);
+                if (before.zoom() != DigispaceCamera.DEFAULT_ZOOM + 1 || after.zoom() != before.zoom()
+                        || !(after.centerX() < before.centerX() && after.centerY() < before.centerY())
+                        || minecraft.mouseHandler.xpos() != pointerX || minecraft.mouseHandler.ypos() != pointerY)
+                    throw new IllegalStateException("the Digispace camera did not pan through the restored pointer");
+                Constants.LOG.info("[client-scenario] digispace pan zoom={} center=({}, {}) -> ({}, {})",
+                        after.zoom(), before.centerX(), before.centerY(), after.centerX(), after.centerY());
             } else if (view == View.DIGITAMA) {
                 DigispaceCamera camera = new DigispaceCamera(43, 48, 390, 190);
                 camera.zoomBy(-1, -100, -100);

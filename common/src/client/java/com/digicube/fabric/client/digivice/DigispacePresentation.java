@@ -8,6 +8,14 @@ import java.util.UUID;
 public final class DigispacePresentation {
     private DigispacePresentation() {}
 
+    /** A read-only camera sample for checking the result of ordinary scene input. */
+    public record Camera(int zoom, double centerX, double centerY) {}
+
+    public static Camera camera(DigiviceScreen screen) {
+        ClientScenes.requirePresentationThread();
+        return screen.sceneCamera();
+    }
+
     /** Replaces the persistent herd until the returned restoration is called from the scene's cleanup finally. */
     public static Runnable isolateHerd() {
         ClientScenes.requirePresentationThread();
