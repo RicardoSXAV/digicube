@@ -1,5 +1,7 @@
 package com.digicube.client.scenes;
 
+import com.digicube.Constants;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.gui.Hud;
 
 import java.util.List;
@@ -25,5 +27,14 @@ final class WorldBaseScenes {
     private static void hud(SceneContext context, boolean shown) {
         Hud hud = context.minecraft().gui.hud;
         if (hud.isHidden() == shown) hud.toggle();
+        if (shown && Boolean.parseBoolean(System.getenv("DIGICUBE_SCENES_CAPTURE_BURST"))) {
+            context.beforeScreenTick(minecraft -> {
+                Constants.LOG.info("[client-scenario] capture burst begins: 3 immediate frames");
+                for (int i = 0; i < 3; i++)
+                    SceneFrame.capture(minecraft, SceneFrame.POINTER_X, SceneFrame.POINTER_Y, false, NativeImage::close);
+                Constants.LOG.info("[client-scenario] capture burst completed: 3 immediate frames");
+                return true;
+            });
+        }
     }
 }

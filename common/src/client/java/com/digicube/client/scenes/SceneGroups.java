@@ -20,6 +20,7 @@ final class SceneGroups {
         scenes.addAll(TamerScenes.scenes());
         scenes.addAll(SpeciesMotionScenes.scenes());
         scenes.addAll(HudScenes.scenes());
+        scenes.addAll(WheelScenes.scenes());
         scenes.addAll(DigispaceScenes.scenes());
         return scenes;
     }
