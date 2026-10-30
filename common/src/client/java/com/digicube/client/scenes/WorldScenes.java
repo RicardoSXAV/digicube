@@ -3,6 +3,7 @@ package com.digicube.client.scenes;
 import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerRecord;
 import com.digicube.analyzer.AnalyzerSavedData;
+import com.digicube.analyzer.AnalyzerWitness;
 import com.digicube.digimon.DigimonSpecies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digivice.DigiviceSavedData;
@@ -66,9 +67,9 @@ import java.util.function.Supplier;
  * together in the first one's scene, once they and the water are on the client, and shown in turn. A serpent's cached
  * presentation is initialized again after the renderer reaches its frozen partial tick, so its first still view starts
  * at a fixed age rather than accumulating the setup's frame cadence. The step's particles are cleared and the animated
- * sprites held on their first frame ({@link AnimatedSprites}). A hidden body
- * is out of a tamer's sight and a shown one is gone well before the Analyzer would record it; the last scene fails the
- * run if the tamer's Analyzer record changed.
+ * sprites held on their first frame ({@link AnimatedSprites}). Wild bodies stay invisible on the server, outside the
+ * Analyzer's sight even while its server clock advances. Only synchronous client frame extraction shows a selected
+ * body, restoring its previous visibility in {@code finally}. The last scene fails if the original record changed.
  *
  * <p>The group needs the world as {@code world_base} leaves it, with no Digimon in it, and leaves it so: it runs before
  * any group that puts a tamer's partners out.
@@ -180,6 +181,8 @@ final class WorldScenes {
         /** Server thread: the tamer's Analyzer record before the first body, to compare at the end. */
         private List<Identifier> recordedSpecies;
         private String recordedMarks;
+        private AnalyzerSavedData originalAnalyzer;
+        private AnalyzerRecord originalRecord;
         /** Server thread: the island standing in the pool, if one does. */
         private BlockPos island;
         /** Server thread: the original registries stay untouched while the owned views use temporary ones. */
@@ -196,12 +199,13 @@ final class WorldScenes {
             showHud(context.minecraft());
             context.onServer(server -> {
                 if (recordedSpecies == null) remember(server);
-                clear();
+                clear(server);
                 DigimonEntity entity = create(server, body);
+                hide(entity, true);
                 place(entity, distance(entity, tamer(server), 0), 0, YAW);
                 add(server, entity);
             });
-            context.until(present(Map.of(body.id(), true)));
+            showClient(context, Map.of(body.id(), true));
         }
 
         /** An owned body reached through the real load/roster hooks and aimed at through the ordinary client ray. */
@@ -214,7 +218,7 @@ final class WorldScenes {
             // The live HUD is needed for partner aim. Keep its animated strip and hotbar outside this body view.
             context.crop(118, 0, 192, 180);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer player = tamer(server);
                 var storage = server.overworld().getDataStorage();
                 if (parties == null) {
@@ -275,7 +279,7 @@ final class WorldScenes {
             context.camera(SceneWorld.YAW, SceneWorld.PITCH);
             requireRestored(context);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer player = tamer(server);
                 var storage = server.overworld().getDataStorage();
                 player.getInventory().clearContent();
@@ -284,6 +288,7 @@ final class WorldScenes {
                 storage.set(AnalyzerSavedData.TYPE, analyzer);
                 storage.set(ScanSavedData.TYPE, scan);
                 storage.set(DigiviceSavedData.TYPE, devices);
+                verifyRecord(server);
                 player.setGameMode(gameType);
                 // The original connection baseline remembers the empty party and would deduplicate its restoration.
                 parties.forgetSession(player.getUUID());
@@ -307,7 +312,7 @@ final class WorldScenes {
             for (Body body : swimmers) hidden.put(body.id(), false);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerPlayer tamer = tamer(server);
                 ServerLevel level = server.overworld();
                 for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
@@ -342,14 +347,9 @@ final class WorldScenes {
                     minecraft.particleEngine.clearParticles();
                     AnimatedSprites.firstFrame(minecraft);
                 }
-                MinecraftServer server = minecraft.getSingleplayerServer();
-                if (server == null) throw new IllegalStateException("no integrated server");
-                server.execute(() -> {
-                    for (DigimonEntity entity : out) hide(entity, entity.getId() != body.id());
-                });
                 return true;
             });
-            context.until(present(shown));
+            showClient(context, shown);
             context.until(minecraft -> {
                 DigimonEntity entity = (DigimonEntity) minecraft.level.getEntity(body.id());
                 if (entity.getBody().serpent() == null) return true;
@@ -368,10 +368,11 @@ final class WorldScenes {
             showHud(context.minecraft());
             BlockPos[] probe = new BlockPos[1];
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerLevel level = server.overworld();
                 if (island != null) column(level, island.getX(), island.getZ(), true);
                 DigimonEntity entity = create(server, body);
+                hide(entity, true);
                 place(entity, distance(entity, tamer(server), 0), 0, YAW);
                 island = BlockPos.containing(entity.getX(), GROUND_Y, entity.getZ());
                 column(level, island.getX(), island.getZ(), false);
@@ -379,7 +380,7 @@ final class WorldScenes {
                 add(server, entity);
             });
             context.until(drawn(() -> probe[0], Blocks.GRASS_BLOCK));
-            context.until(present(Map.of(body.id(), true)));
+            showClient(context, Map.of(body.id(), true));
         }
 
         /** The pool filled back in and every body gone: the world as the group found it. */
@@ -388,29 +389,49 @@ final class WorldScenes {
             requireRestored(context);
             BlockPos probe = new BlockPos(POOL_MIN_X, GROUND_Y, POOL_MIN_Z);
             context.onServer(server -> {
-                clear();
+                clear(server);
                 ServerLevel level = server.overworld();
                 for (int x = POOL_MIN_X; x <= POOL_MAX_X; x++) {
                     for (int z = POOL_MIN_Z; z <= POOL_MAX_Z; z++) column(level, x, z, false);
                 }
                 island = null;
-                AnalyzerRecord record = AnalyzerSavedData.get(server).record(tamer(server).getUUID());
-                if (!species(record).equals(recordedSpecies) || !marks(record).equals(recordedMarks)) {
-                    throw new IllegalStateException("the tamer's Analyzer record changed during the group: "
-                            + recordedSpecies + " " + recordedMarks + " -> " + species(record) + " " + marks(record));
-                }
+                verifyRecord(server);
             });
             context.until(drawn(() -> probe, Blocks.GRASS_BLOCK));
             context.until(present(Map.of()));
         }
 
         private void remember(MinecraftServer server) {
-            AnalyzerRecord record = AnalyzerSavedData.get(server).record(tamer(server).getUUID());
+            originalAnalyzer = AnalyzerSavedData.get(server);
+            AnalyzerRecord record = originalRecord = originalAnalyzer.record(tamer(server).getUUID());
+            if (record == null) throw new IllegalStateException("the scenes tamer has no initialized Analyzer record");
             recordedSpecies = species(record);
             recordedMarks = marks(record);
         }
 
-        private void clear() {
+        private void verifyRecord(MinecraftServer server) {
+            AnalyzerSavedData data = AnalyzerSavedData.get(server);
+            AnalyzerRecord record = data.record(tamer(server).getUUID());
+            if (data != originalAnalyzer || record != originalRecord) {
+                throw new IllegalStateException("the tamer's original Analyzer record was replaced during the group");
+            }
+            if (!species(record).equals(recordedSpecies) || !marks(record).equals(recordedMarks)) {
+                throw new IllegalStateException("the tamer's Analyzer record changed during the group: "
+                        + recordedSpecies + " " + recordedMarks + " -> " + species(record) + " " + marks(record));
+            }
+        }
+
+        private void requireHidden(MinecraftServer server, DigimonEntity entity) {
+            if (entity.isOwned()) return;
+            if (!entity.isInvisible() || !entity.hasEffect(MobEffects.INVISIBILITY)
+                    || entity.getEffect(MobEffects.INVISIBILITY).getDuration() != MobEffectInstance.INFINITE_DURATION
+                    || AnalyzerWitness.sees(tamer(server), entity)) {
+                throw new IllegalStateException("wild scene body escaped observation isolation: " + entity.getSpeciesId());
+            }
+        }
+
+        private void clear(MinecraftServer server) {
+            for (DigimonEntity entity : out) requireHidden(server, entity);
             for (DigimonEntity entity : out) entity.discard();
             out.clear();
         }
@@ -418,6 +439,40 @@ final class WorldScenes {
         private void add(MinecraftServer server, DigimonEntity entity) {
             if (!server.overworld().addFreshEntity(entity)) throw new IllegalStateException("could not add " + entity);
             out.add(entity);
+            requireHidden(server, entity);
+        }
+
+        /** Keeps server bodies hidden; a client flag is sampled only during synchronous frame extraction. */
+        private void showClient(SceneContext context, Map<Integer, Boolean> shown) {
+            Map<Integer, Boolean> hidden = new HashMap<>();
+            shown.keySet().forEach(id -> hidden.put(id, false));
+            // Ordinary mob pairing carries the visibility metadata, not its active-effect collection.
+            context.until(present(hidden));
+            context.renderWith(render -> {
+                ClientScenes.requirePresentationThread();
+                Map<DigimonEntity, Boolean> previous = new HashMap<>();
+                try {
+                    for (var entry : shown.entrySet()) {
+                        Entity entity = context.minecraft().level.getEntity(entry.getKey());
+                        if (!(entity instanceof DigimonEntity body)) {
+                            throw new IllegalStateException("the client fixture disappeared before capture: " + entry.getKey());
+                        }
+                        previous.put(body, body.isInvisible());
+                        body.setInvisible(!entry.getValue());
+                    }
+                    for (DigimonEntity body : previous.keySet()) {
+                        if (body.isInvisible() == shown.get(body.getId())) {
+                            throw new IllegalStateException("client fixture visibility differs at capture: " + body.getId());
+                        }
+                    }
+                    render.run();
+                } finally {
+                    previous.forEach(DigimonEntity::setInvisible);
+                    previous.forEach((body, wasHidden) -> {
+                        if (body.isInvisible() != wasHidden) throw new IllegalStateException("client fixture visibility was not restored: " + body.getId());
+                    });
+                }
+            });
         }
     }
 

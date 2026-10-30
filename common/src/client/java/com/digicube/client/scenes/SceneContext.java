@@ -41,6 +41,7 @@ public final class SceneContext {
     /** Framebuffer x, y, width and height of the part of the frame kept; null keeps all of it. */
     private int[] crop;
     private Runnable afterCapture = () -> {};
+    private Consumer<Runnable> renderScope = Runnable::run;
     private Function<NativeImage, String> check = image -> null;
 
     SceneContext(Minecraft minecraft) {
@@ -64,10 +65,13 @@ public final class SceneContext {
 
     /**
      * Draws this scene's frame with the game's clock ({@code Util.getMillis}) standing at {@link SceneFrame#CLOCK_MILLIS},
-     * so what a screen times by the real clock (a text cursor's blink, a picture that changes every second) is drawn at
-     * the same moment on every run.
+     * so what a title screen times by the real clock (a text cursor's blink, a picture that changes every second) is
+     * drawn at the same moment on every run. An integrated server also reads this global clock on its own thread;
+     * world scenes must instead stage local tick counts without replacing that server's scheduling clock.
      */
     public void holdClock() {
+        if (minecraft.getSingleplayerServer() != null)
+            throw new IllegalStateException("a scene may hold the global clock only without an integrated server");
         clockHeld = true;
     }
 
@@ -155,6 +159,19 @@ public final class SceneContext {
     /** Runs {@code work} on the client thread once this scene's image is written: closing what the stage opened, say. */
     public void afterCapture(Runnable work) {
         afterCapture = work;
+    }
+
+    /**
+     * Wraps this scene's synchronous rendering in local presentation state. The wrapper must call {@code render}
+     * once and restore every sampled field in {@code finally}; it must never replace a process-wide game clock.
+     * Screenshot readback and {@link #afterCapture} happen later, outside this scope.
+     */
+    public void renderWith(Consumer<Runnable> scope) {
+        renderScope = scope;
+    }
+
+    void render(Runnable capture) {
+        renderScope.accept(capture);
     }
 
     /**

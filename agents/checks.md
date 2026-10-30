@@ -49,6 +49,11 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
+With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate frames before
+`world_base/hud_shown`, exercising fenced lightmap buffers without advancing a tick between draws. Each capture
+submits its completed draw and readback before another can reuse those buffers. All saved images stay identical;
+`DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`, and the task table in `neoforge/build.gradle`);
 `./gradlew :<module>:<task>` runs one alone. The compiled client models are checked without a window by
@@ -64,3 +69,6 @@ Fabric task over it under the same name, main class, working directory and evide
 into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated` Minecraft artifact, because
 NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
 A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
+
+`:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
+and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
