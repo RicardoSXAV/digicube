@@ -26,7 +26,9 @@
     "TextureAtlasAccessor",
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
-    "UtilAccessor"
+    "UtilAccessor",
+    "MixinItemInHandLayer",
+    "MixinGuiGraphicsExtractor"
   ],
   "server": [],
   "injectors": {
