@@ -60,3 +60,6 @@ are checked without a window by `:fabric:native<Name>Test` tasks, each described
 guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nativeStanceTest` in
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
+
+`:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
+and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
