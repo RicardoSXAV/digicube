@@ -155,7 +155,7 @@ public final class RecallScenario {
         var gameModePlayer=player(level);drop(level,gameModePlayer);
         check(gameModePlayer.gameMode.useItem(gameModePlayer,level,gameModePlayer.getMainHandItem(),InteractionHand.MAIN_HAND) instanceof InteractionResult.Success
                 && Digivices.hasDevice(gameModePlayer),"vanilla game-mode item-use pipeline retains the returned Digivice");
-        check(net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(gameModePlayer,level,InteractionHand.MAIN_HAND)==InteractionResult.FAIL,
+        check(Services.PLATFORM.beforeItemUse(gameModePlayer,level,InteractionHand.MAIN_HAND)==InteractionResult.FAIL,
                 "holding right-click cannot open the Digivice UI during arrival");
         var spectator=player(level);var specDrop=drop(level,spectator);spectator.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         check(!(use(spectator,InteractionHand.MAIN_HAND) instanceof InteractionResult.Success) && !specDrop.isRemoved(),"spectators cannot recall");
