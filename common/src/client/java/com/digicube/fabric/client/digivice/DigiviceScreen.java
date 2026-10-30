@@ -120,6 +120,7 @@ public final class DigiviceScreen extends Screen {
         }
     }
     PartySnapshotPayload snapshot() { return snapshot; }
+    DigispacePresentation.Camera sceneCamera() { return digispace.sceneCamera(); }
     Font font() { return font; }
     int ticks() { return ticks; }
     /** Ticks with the fraction of the current one, for motion that should not step. */

@@ -71,6 +71,18 @@ reserve. The snapshot page (`PartySnapshotPayload.PAGE_SIZE`) is large enough to
 once. `:fabric:digiviceTest` pins the island, the camera and the herd, and with `-PdigiviceEvidence=<dir>`
 writes the painted island and props as PNG.
 
+`client-scenes` group `digispace` captures the island, wandering, zoom/pan, selected card, pinned dock, Digitama
+countdown and the tree's ready, growth, confirmation and bound presentations. Navigation uses vanilla input and
+server payload transport. Dragging drains vanilla's accumulated movement while the button is held; the scene checks
+the camera's pan at unchanged zoom and the exact restored pointer. Ready and bound snapshots are presentation fixtures:
+no world member is evolved or moved,
+all routes are already noticed, and the Baby II question is never confirmed. TAMER supplies the ready and growth
+views; CLASSIC supplies the bound Champion's padlock. Screen ages fix the herd, camera and breathing; `renderWith`
+samples the local snapshot age for the egg, restoring it in `finally` without changing global time.
+`DigispacePresentation` temporarily replaces the persistent cosmetic herd and restores it in cleanup `finally`.
+The real roster's identity, slots, evolution and manual state, world mode and held item are checked unchanged;
+ordinary reserve clocks keep running. The final normal Digivice opening must match the initial image exactly.
+
 **The DIGIVOLUTION sheet** (`EvolutionSheet`, drawn over the whole display by `DigiviceScreen`) is a family's tree:
 a column per stage, one Rookie's branch open and the other folded (`+2 FORMS`, a click opens it), the level of each
 step on its arrow, names under the forms, unseen ones as silhouettes. A Baby II's growth is the same choice, worded
