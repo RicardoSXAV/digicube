@@ -13,7 +13,6 @@
     "MixinHumanoidModel",
     "MixinModelPartCube",
     "MixinLivingEntityRenderer",
-    "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",

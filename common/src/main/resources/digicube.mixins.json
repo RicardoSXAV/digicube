@@ -26,7 +26,8 @@
     "TextureAtlasAccessor",
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
-    "UtilAccessor"
+    "UtilAccessor",
+    "MixinScreenEffectRenderer"
   ],
   "server": [],
   "injectors": {
