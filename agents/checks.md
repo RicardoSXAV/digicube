@@ -54,6 +54,11 @@ With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate
 submits its completed draw and readback before another can reuse those buffers. All saved images stay identical;
 `DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
 
+With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations after the saved captures.
+`CubeHookDiagnostics` records ordinary and native `Cube.compile` paths, vertex arguments, repeated marking,
+fresh unmarked cubes and consumer failures, checking that disposable poses and geometry stay unchanged.
+Success records `[client-cube-hook] PASS`; rendered images and transformed injection structure remain separate checks.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
