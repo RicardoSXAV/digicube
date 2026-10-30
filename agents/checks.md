@@ -63,3 +63,8 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 `:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
 and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
+
+With client `scenes`, `DIGICUBE_SUBMIT_ROUTING_DIAGNOSTICS=1` observes transformed submit routing after the
+last image. Disposable collectors check target identity, all geometry branches, captured poses, explicit orders
+and native drain cleanup; no GPU drawing or extra capture occurs. `[client-submit-routing] PASS` precedes the
+ordinary scene verdict. These observations do not establish water, ice or GUI pixel identity.
