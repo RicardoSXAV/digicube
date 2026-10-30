@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
+import java.util.function.UnaryOperator;
 
 import static com.digicube.fabric.client.gui.DigiTheme.withAlpha;
 
@@ -103,6 +104,20 @@ public final class DigiviceScreen extends Screen {
     public PartySession sceneSession() {
         com.digicube.client.scenes.ClientScenes.requirePresentationThread();
         return client;
+    }
+
+    /** Samples the cached view for one synchronous scene render, restoring its exact reference afterward. */
+    public void sceneSnapshot(int age, UnaryOperator<PartySnapshotPayload> sample, Runnable render) {
+        com.digicube.client.scenes.ClientScenes.requirePresentationThread();
+        if (minecraft.gui.screen() != this || ticks != age)
+            throw new IllegalStateException("the scene screen or its age changed before capture");
+        PartySnapshotPayload previous = snapshot;
+        try {
+            snapshot = sample.apply(previous);
+            render.run();
+        } finally {
+            snapshot = previous;
+        }
     }
     PartySnapshotPayload snapshot() { return snapshot; }
     DigispacePresentation.Camera sceneCamera() { return digispace.sceneCamera(); }

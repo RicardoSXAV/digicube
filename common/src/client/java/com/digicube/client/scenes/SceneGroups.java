@@ -21,6 +21,7 @@ final class SceneGroups {
         scenes.addAll(SpeciesMotionScenes.scenes());
         scenes.addAll(HudScenes.scenes());
         scenes.addAll(WheelScenes.scenes());
+        scenes.addAll(AnalyzerScenes.scenes());
         scenes.addAll(DigispaceScenes.scenes());
         return scenes;
     }
