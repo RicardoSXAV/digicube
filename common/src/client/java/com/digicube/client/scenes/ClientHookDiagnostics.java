@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -137,11 +138,19 @@ final class ClientHookDiagnostics {
     }
 
     private void cameras() {
+        try (var age = new Scope()) {
+            age.field(Entity.class, client.player, "tickCount");
+            client.player.tickCount = 20;
+            camerasAtAge();
+        }
+    }
+
+    private void camerasAtAge() {
         flight(0, 0, 0);
         Camera neutral = camera(false);
         require(neutral.getFov() > 0, "nonzero base FOV");
         float hud = (float) invoke(Camera.class, neutral, "calculateHudFov", new Class<?>[]{float.class}, 1F);
-        done("camera/neutral", neutral.getFov());
+        done("camera/neutral", "playerAge=20 partial=1 fov=" + neutral.getFov());
         String[] names = {"roll", "shake", "fov", "combined", "panoramic"};
         float[][] inputs = {{17, 0, 0}, {0, 0, .5F}, {0, .25F, 0}, {17, .25F, .5F}, {0, .25F, 0}};
         for (int i = 0; i < names.length; i++) {
@@ -162,7 +171,7 @@ final class ClientHookDiagnostics {
             require(bits(actual.getFov()) == bits(expectedFov) && actual.position().equals(neutral.position()), "camera FOV/position " + names[i]);
             require(bits((float) invoke(Camera.class, actual, "calculateHudFov", new Class<?>[]{float.class}, 1F)) == bits(hud), "HUD FOV unchanged");
             require(!actual.rotation().equals(neutral.rotation()) || bits(actual.getFov()) != bits(neutral.getFov()), "nonvacuous camera " + names[i]);
-            done("camera/" + names[i], "fov=" + actual.getFov() + " rotation=" + actual.rotation());
+            done("camera/" + names[i], "input=" + Arrays.toString(input) + " fov=" + actual.getFov() + " rotation=" + actual.rotation());
         }
         flight(0, 0, 0);
     }
@@ -256,14 +265,18 @@ final class ClientHookDiagnostics {
         Output broken = arm(renderer, client.player, InteractionHand.MAIN_HAND);
         require(broken.models == 1 && broken.items == 0 && broken.custom > 0, "egg replaces vanilla");
         done("hands/egg", broken);
-        recalls.put(client.player.getId(), recall(InteractionHand.MAIN_HAND, true, true));
+        effect = recall(InteractionHand.MAIN_HAND, true, true); recalls.put(client.player.getId(), effect);
         Output both = arm(renderer, client.player, InteractionHand.MAIN_HAND);
-        require(both.equals(recalled), "recall short-circuits egg submissions"); done("hands/both", both);
+        require(both.equals(recalled) && get(RecallVisuals.class, effect, "received").equals(true), "recall runs before egg submissions");
+        require(get(RecallVisuals.class, effect, "arrived").equals(false) && get(RecallVisuals.class, effect, "flightSound") == null
+                && get(RecallVisuals.class, effect, "woke").equals(false) && get(RecallVisuals.class, effect, "launched").equals(false), "combined recall stayed before sound cues");
+        done("hands/both", both);
         Output opposite = arm(renderer, client.player, InteractionHand.OFF_HAND);
         recalls.clear(); eggs.clear();
         require(opposite.equals(arm(renderer, client.player, InteractionHand.OFF_HAND)), "opposite-hand control");
         done("hands/opposite", opposite);
         Output foreignControl = arm(renderer, foreign, InteractionHand.MAIN_HAND);
+        require(foreignControl.models == 0 && foreignControl.items > 0 && foreignControl.custom == 0, "nonvacuous foreign item control");
         effect = recall(InteractionHand.MAIN_HAND, true, true); recalls.put(client.player.getId(), effect); eggs.put(client.player.getId(), egg);
         Output foreignEffect = arm(renderer, foreign, InteractionHand.MAIN_HAND);
         require(foreignEffect.equals(foreignControl) && get(RecallVisuals.class, effect, "received").equals(false), "supplied player identity");
