@@ -12,6 +12,7 @@
   "client": [
     "EntityModelSetAccessor",
     "EntityRenderDispatcherAccessor",
+    "GameRendererAccessor",
     "KeyMappingAccessor",
     "LocalPlayerAccessor",
     "MixinEvolutionPipelines",
@@ -23,6 +24,8 @@
     "ParticleEngineAccessor",
     "SpriteAnimationStateAccessor",
     "TextureAtlasAccessor",
+    "ToastInstanceAccessor",
+    "ToastManagerAccessor",
     "UtilAccessor"
   ],
   "server": [],
