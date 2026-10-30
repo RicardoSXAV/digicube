@@ -85,13 +85,14 @@ final class ClientHookDiagnostics {
 
     private void observe() {
         require(client.level != null && client.player != null && client.level.tickRateManager().isFrozen(), "frozen world");
-        require(client.gui.screen() == null && client.gui.overlay() == null, "unobstructed client");
         require(client.getCameraEntity() == client.player && client.options.getCameraType().isFirstPerson(), "local first person");
         require(client.player.isAlive() && !client.player.isSpectator() && !client.player.isInvisible()
                 && !client.player.isPassenger(), "visible unmounted player");
         require(recalls.isEmpty() && eggs.isEmpty(), "no active real hand effects");
         long time = client.level.getGameTime();
         var cameraType = client.options.getCameraType();
+        // The final Digispace capture keeps its screen open; these collectors do not draw or close it.
+        var screen = client.gui.screen(); var overlay = client.gui.overlay();
         try (var scope = new Scope()) {
             scope.map(recalls); scope.map(eggs); scope.map(map(DigiviceArt.class, "PIXELS"));
             for (String name : FLIGHT) scope.field(FlightFeel.class, null, name);
@@ -114,6 +115,7 @@ final class ClientHookDiagnostics {
             require(observed.equals(REQUIRED), "complete case set: " + observed);
         }
         require(client.level.getGameTime() == time && client.options.getCameraType() == cameraType, "restored frame boundary");
+        require(client.gui.screen() == screen && client.gui.overlay() == overlay, "screen and overlay references unchanged");
         Constants.LOG.info("[client-hook-diagnostics] PASS cases={} families=camera,hud,hands,grip restored=true", observed.size());
     }
 
