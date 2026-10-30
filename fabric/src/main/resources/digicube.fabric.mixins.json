@@ -16,9 +16,7 @@
     "MixinScreenEffectRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",
-    "MixinHud",
-    "MixinCreateWorldGameTab",
-    "MixinWorldListEntry"
+    "MixinHud"
   ],
   "server": [],
   "injectors": {
