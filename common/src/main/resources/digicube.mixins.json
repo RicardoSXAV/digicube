@@ -30,7 +30,9 @@
     "MixinEntityRenderer",
     "MixinEntityRenderDispatcher",
     "MixinHumanoidModel",
-    "MixinLivingEntityRenderer"
+    "MixinLivingEntityRenderer",
+    "MixinCreateWorldGameTab",
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
