@@ -63,3 +63,7 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 `:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
 and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
+
+With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed screen effects after the last image.
+Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
+reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
