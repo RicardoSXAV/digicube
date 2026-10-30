@@ -27,7 +27,9 @@
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
     "UtilAccessor",
-    "MixinScreenEffectRenderer"
+    "MixinScreenEffectRenderer",
+    "MixinCreateWorldGameTab",
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
