@@ -27,7 +27,9 @@
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
     "UtilAccessor",
-    "mounted.MixinMinecraft"
+    "mounted.MixinMinecraft",
+    "MixinCreateWorldGameTab",
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
