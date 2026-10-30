@@ -5,6 +5,7 @@ import com.digicube.mixin.MouseHandlerAccessor;
 import com.digicube.mixin.UtilAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -130,8 +131,8 @@ public final class SceneFrame {
     /**
      * Draws one frame at the held size with {@link DeltaTracker#ONE}, the block outline off, the pointer on the GUI
      * pixel ({@code pointerX}, {@code pointerY}) and, when {@code clockHeld}, the game's clock at {@link #CLOCK_MILLIS},
-     * then asks for it back. The image reaches {@code taken} on the client thread a frame or more later, once the copy
-     * is done; it is opaque and the receiver closes it.
+     * then asks for it back. The image reaches {@code taken} later on the client thread, once the copy is done;
+     * it is opaque and the receiver closes it.
      */
     static void capture(Minecraft minecraft, int pointerX, int pointerY, boolean clockHeld, Consumer<NativeImage> taken) {
         hold(minecraft);
@@ -150,6 +151,8 @@ public final class SceneFrame {
             pointer.digicube$setYpos(y);
         }
         Screenshot.takeScreenshot(renderer.mainRenderTarget(), taken);
+        // An input may draw again before vanilla submits its frame. Submit before that draw reuses fenced buffers.
+        RenderSystem.getDevice().createCommandEncoder().submit();
     }
 
     private static void draw(GameRenderer renderer) {
