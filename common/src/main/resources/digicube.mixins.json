@@ -26,7 +26,11 @@
     "TextureAtlasAccessor",
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
-    "UtilAccessor"
+    "UtilAccessor",
+    "MixinEntityRenderer",
+    "MixinEntityRenderDispatcher",
+    "MixinHumanoidModel",
+    "MixinLivingEntityRenderer"
   ],
   "server": [],
   "injectors": {
