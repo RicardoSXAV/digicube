@@ -28,7 +28,9 @@
     "ToastManagerAccessor",
     "UtilAccessor",
     "MixinItemInHandLayer",
-    "MixinGuiGraphicsExtractor"
+    "MixinGuiGraphicsExtractor",
+    "MixinCreateWorldGameTab",
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
