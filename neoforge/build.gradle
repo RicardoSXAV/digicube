@@ -54,8 +54,8 @@ sourceSets {
                 sourceSets.main.runtimeClasspath.filter { it != patchedMinecraft.get().asFile }
     }
 }
-// Task, main class under com.digicube.fabric.client, working directory under build/, the property whose value is
-// passed as the evidence file (none when null), and whether `check` runs it.
+// Task, main class (relative to com.digicube.fabric.client unless fully qualified), build/ working directory,
+// the evidence-file property (none when null), and whether `check` runs it.
 [
         ['nativeFlightTest', 'model.NativeFlightRegressionTest', 'native-flight-test', null, true],
         ['nativeGesomonTest', 'model.NativeGesomonRegressionTest', 'native-gesomon-test', 'gesomonEvidence', true],
@@ -92,12 +92,13 @@ sourceSets {
         ['digiviceDropReview', 'render.DigiviceDropReview', 'digivice-drop-review', 'digiviceDropEvidence', false],
         ['digiviceLocatorTest', 'digivice.DigiviceLocatorRegressionTest', 'digivice-locator-test', null, true],
         ['recallReview', 'render.RecallReview', 'recall-review', 'recallEvidence', true],
+        ['clientDumpProviderTest', 'com.digicube.client.ClientDumpProviderRegressionTest', 'client-dump-provider-test', null, true],
 ].each { row ->
     def (String taskName, String testClass, String dirName, String evidence, boolean inCheck) = row
     def test = tasks.register(taskName, JavaExec) {
         dependsOn tasks.named('nativeTestClasses')
         classpath = sourceSets.nativeTest.runtimeClasspath
-        mainClass = "com.digicube.fabric.client.${testClass}"
+        mainClass = testClass.startsWith('com.digicube.') ? testClass : "com.digicube.fabric.client.${testClass}"
         if (evidence != null && project.hasProperty(evidence)) args project.property(evidence)
         workingDir = layout.buildDirectory.dir(dirName).get().asFile
         doFirst { workingDir.mkdirs() }

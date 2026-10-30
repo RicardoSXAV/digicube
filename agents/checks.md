@@ -70,5 +70,6 @@ into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated`
 NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
 A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
 
-`:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
-and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
+`:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
+against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
+creating particles.
