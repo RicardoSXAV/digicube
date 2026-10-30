@@ -423,3 +423,13 @@ tasks.register('recallReview', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version) }
 }
 tasks.named('check') { dependsOn tasks.named('recallReview') }
+
+tasks.register('clientDumpProviderTest', JavaExec) {
+    dependsOn tasks.named('nativeTestClasses')
+    classpath = sourceSets.nativeTest.runtimeClasspath
+    mainClass = 'com.digicube.client.ClientDumpProviderRegressionTest'
+    workingDir = layout.buildDirectory.dir('client-dump-provider-test').get().asFile
+    doFirst { workingDir.mkdirs() }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version) }
+}
+tasks.named('check') { dependsOn tasks.named('clientDumpProviderTest') }
