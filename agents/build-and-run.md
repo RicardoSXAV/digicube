@@ -42,3 +42,18 @@ Later builds take seconds. Shipped jars land in `fabric/build/libs/`; ignore the
 Dev-run game files (worlds, logs, configs) live in `fabric/runs/client/` and
 `fabric/runs/server/` and are git-ignored. Crash logs are at `runs/*/logs/latest.log` —
 **read the actual stack trace before theorising about a cause.**
+
+NeoForge normally uses `neoforge/runs/client/` and `neoforge/runs/server/`. When
+`DIGICUBE_CLIENT_SCENARIO` is nonblank, `:neoforge:runClient` instead uses
+`neoforge/runs/client-scenarios/`. Before Java starts, a run prerequisite generates
+`config/fml.toml` there with `earlyWindowControl = false`; the configuration is checked
+again immediately before launch. This suppresses FML's early display without changing
+the ordinary client's configuration. Missing or unexpected configuration stops the run.
+The scenario's `digicube_client_dump.json`, `digicube_scenes/` and logs live in that
+separate directory. These generated files are not packaged in the mod.
+
+`:neoforge:clientScenarioLaunchTest`, included in `build`, checks the actual run models
+and prerequisite graph without starting Minecraft. Run it with the scenario variable
+absent, empty, whitespace, `dump` and `scenes` to cover both paths.
+`:neoforge:verifyClientScenarioConfig` generates and verifies the unattended configuration
+without starting Minecraft; it does nothing when the scenario variable is blank.
