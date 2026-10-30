@@ -68,8 +68,8 @@ neoForge {
 
 tasks.matching { it.name == 'runClient' }.configureEach {
     if (unattendedClient) {
-        doFirst {
-            if (gameDirectory.get().asFile != scenarioDirectory.asFile) {
+        doFirst('verify unattended client configuration') { launchTask ->
+            if (launchTask.gameDirectory.get().asFile != scenarioDirectory.asFile) {
                 throw new GradleException('Unattended client must use its separate game directory')
             }
             verifyScenarioConfig()
