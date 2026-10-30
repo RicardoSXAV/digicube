@@ -1,4 +1,4 @@
-package com.digicube.fabric.mixin;
+package com.digicube.mixin;
 
 import com.digicube.fabric.client.mode.WorldListMode;
 import com.digicube.mode.DigiCubeMode;
