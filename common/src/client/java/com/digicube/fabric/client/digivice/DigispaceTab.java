@@ -47,6 +47,27 @@ final class DigispaceTab {
     private static DigispaceWorld world;
     private static DigispaceHerd herd;
 
+    /** A fresh cosmetic herd for a presentation fixture; the original island and herd are restored together. */
+    static Runnable isolateSceneHerd() {
+        DigispaceWorld previousWorld = world;
+        DigispaceHerd previousHerd = herd;
+        world = DigispaceWorld.generate();
+        herd = new DigispaceHerd(world);
+        return () -> { world = previousWorld; herd = previousHerd; };
+    }
+
+    /** Read-only world coordinates for aiming a scene's ordinary pointer input at a walker. */
+    static double[] scenePosition(UUID id) {
+        DigispaceHerd.Walker walker = herd == null ? null : herd.get(id);
+        if (walker == null) throw new IllegalStateException("no Digispace walker " + id);
+        return new double[]{walker.x, walker.y};
+    }
+
+    /** The camera's state after ordinary scene input, without exposing its mutable instance. */
+    DigispacePresentation.Camera sceneCamera() {
+        return new DigispacePresentation.Camera(camera.zoom(), camera.centerX(), camera.centerY());
+    }
+
     /** What the hand holds: a walker from the island, or a partner out of a party bay. */
     private record Carry(PartyMemberView member, int slot, double fromX, double fromY) {
         boolean fromBay() { return slot >= 0; }
