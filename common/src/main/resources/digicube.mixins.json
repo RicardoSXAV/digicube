@@ -27,6 +27,7 @@
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
     "UtilAccessor",
+    "MixinModelPartCube",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],
