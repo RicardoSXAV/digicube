@@ -55,9 +55,10 @@ submits its completed draw and readback before another can reuse those buffers. 
 `DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
 
 With client `scenes`, `DIGICUBE_HOOK_DIAGNOSTICS=1` observes loaded Camera, Hud and first-person hand hooks
-after every ordinary capture. It adds no images, ticks, input or sounds: private collectors observe nonzero
-camera inputs, recalled-name suppression/replay and actual recall/egg/grip submissions, then restore fixture
-fields and references before `[client-hook-diagnostics] PASS`. The ordinary scene verdict remains required.
+once, after the last in-world capture. It adds no images, ticks, input or sounds: private collectors observe
+nonzero camera inputs, recalled-name suppression/replay and actual recall/egg/grip submissions beside nonzero
+opposite-hand, third-person and foreign-player controls (26 cases), then restore fixture fields, references and
+the camera option before `[client-hook-diagnostics] PASS`. The ordinary scene verdict remains required.
 This does not test natural recall arrival, audio, mounted camera distance or other loaders' outer render events.
 The detached foreign-player fixture allocates a random seed normally; shared seed allocation is not rolled back.
 
