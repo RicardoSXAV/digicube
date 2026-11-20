@@ -246,6 +246,9 @@ final class ClientHookDiagnostics {
         var renderer = new ItemInHandRenderer(client, client.getEntityRenderDispatcher(), client.getItemModelResolver());
         // This detached fixture allocates a random seed normally; it never joins the world or ticks.
         var foreign = new RemotePlayer(client.level, client.getGameProfile());
+        // A new entity has no ID until one is assigned; the hand renderer seeds item models from it.
+        require(client.level.getEntity(Integer.MAX_VALUE) == null && client.player.getId() != Integer.MAX_VALUE, "unused fixture ID");
+        foreign.setId(Integer.MAX_VALUE);
         Output ordinary = arm(renderer, client.player, InteractionHand.MAIN_HAND);
         require(ordinary.models == 1 && ordinary.items > 0 && ordinary.custom == 0, "ordinary device hand");
         done("hands/ordinary", ordinary);
