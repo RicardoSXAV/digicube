@@ -274,9 +274,16 @@ final class ClientHookDiagnostics {
         require(get(RecallVisuals.class, effect, "arrived").equals(false) && get(RecallVisuals.class, effect, "flightSound") == null
                 && get(RecallVisuals.class, effect, "woke").equals(false) && get(RecallVisuals.class, effect, "launched").equals(false), "combined recall stayed before sound cues");
         done("hands/both", both);
+        // The off hand holds an ordinary stack so its control submits an item; the recall's hand guard runs after valid.
+        client.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE));
+        effect = recall(InteractionHand.MAIN_HAND, true, true); recalls.put(client.player.getId(), effect);
         Output opposite = arm(renderer, client.player, InteractionHand.OFF_HAND);
+        require(get(RecallVisuals.class, effect, "received").equals(true) && beforeCues(effect), "wrong hand passes valid, stays before sound cues");
         recalls.clear(); eggs.clear();
-        require(opposite.equals(arm(renderer, client.player, InteractionHand.OFF_HAND)), "opposite-hand control");
+        Output oppositeControl = arm(renderer, client.player, InteractionHand.OFF_HAND);
+        require(oppositeControl.models == 0 && oppositeControl.items > 0 && oppositeControl.custom == 0
+                && opposite.equals(oppositeControl), "nonvacuous opposite-hand control");
+        client.player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         done("hands/opposite", opposite);
         Output foreignControl = arm(renderer, foreign, InteractionHand.MAIN_HAND);
         require(foreignControl.models == 0 && foreignControl.items > 0 && foreignControl.custom == 0, "nonvacuous foreign item control");
@@ -300,9 +307,14 @@ final class ClientHookDiagnostics {
         Output output = collect((pose, nodes) -> invoke(ItemInHandRenderer.class, renderer, "submitArmWithItem",
                 new Class<?>[]{AbstractClientPlayer.class, float.class, float.class, InteractionHand.class, float.class,
                         ItemStack.class, float.class, PoseStack.class, SubmitNodeCollector.class, int.class},
-                player, .5F, 0F, hand, 0F, hand == InteractionHand.MAIN_HAND ? device : ItemStack.EMPTY, .25F, pose, nodes, LightCoordsUtil.FULL_BRIGHT));
+                player, .5F, 0F, hand, 0F, hand == InteractionHand.MAIN_HAND ? device : player.getItemInHand(hand), .25F, pose, nodes, LightCoordsUtil.FULL_BRIGHT));
         require(client.level.getGameTime() == time, "synchronous hand observation");
         return output;
+    }
+
+    private static boolean beforeCues(RecallVisuals effect) {
+        return get(RecallVisuals.class, effect, "arrived").equals(false) && get(RecallVisuals.class, effect, "flightSound") == null
+                && get(RecallVisuals.class, effect, "woke").equals(false) && get(RecallVisuals.class, effect, "launched").equals(false);
     }
 
     private record Output(int models, int items, int custom, List<String> poses) {}
