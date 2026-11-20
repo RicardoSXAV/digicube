@@ -13,6 +13,7 @@ import com.digicube.registry.DCItems;
 import com.digicube.scan.DigitamaUsePayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -63,7 +64,7 @@ final class ClientHookDiagnostics {
     private static final Set<String> REQUIRED = Set.of("camera/neutral", "camera/roll", "camera/shake", "camera/fov",
             "camera/combined", "camera/panoramic", "hud/plain", "hud/hidden", "hud/token", "hud/arrived", "hud/observer",
             "hud/replay-main", "hud/replay-off", "hud/replay-token", "hands/ordinary", "hands/recall",
-            "hands/egg", "hands/both", "hands/opposite", "hands/foreign", "grip/right", "grip/left", "grip/fixed",
+            "hands/egg", "hands/both", "hands/opposite", "hands/third-person", "hands/foreign", "grip/right", "grip/left", "grip/fixed",
             "grip/foreign", "grip/non-device");
     private final Minecraft client;
     private final Set<String> observed = new LinkedHashSet<>();
@@ -95,6 +96,10 @@ final class ClientHookDiagnostics {
         // The final Digispace capture keeps its screen open; these collectors do not draw or close it.
         var screen = client.gui.screen(); var overlay = client.gui.overlay();
         try (var scope = new Scope()) {
+            scope.restore.add(() -> {
+                client.options.setCameraType(cameraType);
+                require(client.options.getCameraType() == cameraType, "camera option restored");
+            });
             scope.map(recalls); scope.map(eggs); scope.map(map(DigiviceArt.class, "PIXELS"));
             for (String name : FLIGHT) scope.field(FlightFeel.class, null, name);
             scope.field(Hud.class, client.gui.hud, "lastToolHighlight");
@@ -285,6 +290,18 @@ final class ClientHookDiagnostics {
                 && opposite.equals(oppositeControl), "nonvacuous opposite-hand control");
         client.player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         done("hands/opposite", opposite);
+        // Third person: both hooks check the camera before valid, so the recall is never received.
+        var cameraType = client.options.getCameraType();
+        client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        effect = recall(InteractionHand.MAIN_HAND, true, true); recalls.put(client.player.getId(), effect); eggs.put(client.player.getId(), egg);
+        Output third = arm(renderer, client.player, InteractionHand.MAIN_HAND);
+        require(get(RecallVisuals.class, effect, "received").equals(false) && beforeCues(effect), "third-person recall not received");
+        recalls.clear(); eggs.clear();
+        Output thirdControl = arm(renderer, client.player, InteractionHand.MAIN_HAND);
+        client.options.setCameraType(cameraType);
+        require(client.options.getCameraType() == cameraType && thirdControl.models == 1 && thirdControl.items > 0
+                && thirdControl.custom == 0 && third.equals(thirdControl), "nonvacuous third-person control");
+        done("hands/third-person", third);
         Output foreignControl = arm(renderer, foreign, InteractionHand.MAIN_HAND);
         require(foreignControl.models == 0 && foreignControl.items > 0 && foreignControl.custom == 0, "nonvacuous foreign item control");
         effect = recall(InteractionHand.MAIN_HAND, true, true); recalls.put(client.player.getId(), effect); eggs.put(client.player.getId(), egg);
