@@ -6,9 +6,7 @@
   "mixins": [],
   "client": [
     "MixinCamera",
-    "MixinMinecraft",
     "MixinSubmitNodeCollection",
-    "MixinModelPartCube",
     "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
     "MixinItemInHandLayer",
