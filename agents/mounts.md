@@ -64,8 +64,8 @@ was already down when the rider took the reins or closed a screen.
 
 ## The rider's pose
 
-`RiderVisuals` and `EntityRenderHooks` live in `common/src/client`; Fabric's entity, living-renderer and humanoid
-mixins delegate to them. The catalog's `ground_models.json` `rider.pose` gives leg pitch, splay and roll (Golemon
+`RiderVisuals`, `EntityRenderHooks` and their delegating entity, living-renderer and humanoid mixins live in
+`common/src/client`. The catalog's `ground_models.json` `rider.pose` gives leg pitch, splay and roll (Golemon
 sits; no pose means straight legs). `fitRiderLegs` changes the model's legs, leaving the first-person camera untouched.
 A fourth number, hips, moves each leg further out in pixels. `rider.hide` names parts drawn only unridden, such as
 a feather standing where the seat is.
