@@ -33,6 +33,7 @@
     "MixinHumanoidModel",
     "MixinModelPartCube",
     "MixinLivingEntityRenderer",
+    "MixinScreenEffectRenderer",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],

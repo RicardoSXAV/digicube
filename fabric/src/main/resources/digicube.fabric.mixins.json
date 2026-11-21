@@ -7,7 +7,6 @@
   "client": [
     "MixinCamera",
     "MixinSubmitNodeCollection",
-    "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",
