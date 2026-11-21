@@ -62,6 +62,10 @@ the camera option before `[client-hook-diagnostics] PASS`. The ordinary scene ve
 This does not test natural recall arrival, audio, mounted camera distance or other loaders' outer render events.
 The detached foreign-player fixture allocates a random seed normally; shared seed allocation is not rolled back.
 
+With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed screen effects after the last image.
+Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
+reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its

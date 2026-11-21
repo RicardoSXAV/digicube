@@ -90,6 +90,8 @@ public final class ClientScenes {
             for (Scene scene : scenes) if (scene.inWorld()) addScene(scene);
             if ("1".equals(System.getenv("DIGICUBE_HOOK_DIAGNOSTICS")))
                 add("diagnostics/hooks", "observing loaded client hooks", WAIT_LIMIT, ClientHookDiagnostics::run);
+            if ("1".equals(System.getenv("DIGICUBE_SCREEN_FIRE_DIAGNOSTICS")))
+                add("diagnostics/screen-fire", "observing isolated screen effects", WAIT_LIMIT, ScreenFireDiagnostic::run);
         }
     }
 
