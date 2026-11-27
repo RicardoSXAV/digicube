@@ -27,6 +27,13 @@
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
     "UtilAccessor",
+    "mounted.MixinMinecraft",
+    "MixinEntityRenderer",
+    "MixinEntityRenderDispatcher",
+    "MixinHumanoidModel",
+    "MixinModelPartCube",
+    "MixinLivingEntityRenderer",
+    "MixinScreenEffectRenderer",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],

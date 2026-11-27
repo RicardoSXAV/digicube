@@ -54,10 +54,23 @@ With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate
 submits its completed draw and readback before another can reuse those buffers. All saved images stay identical;
 `DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
 
-With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations after the saved captures.
-`CubeHookDiagnostics` records ordinary and native `Cube.compile` paths, vertex arguments, repeated marking,
-fresh unmarked cubes and consumer failures, checking that disposable poses and geometry stay unchanged.
-Success records `[client-cube-hook] PASS`; rendered images and transformed injection structure remain separate checks.
+With client `scenes`, `DIGICUBE_HOOK_DIAGNOSTICS=1` observes loaded Camera, Hud and first-person hand hooks
+once, after the last in-world capture. It adds no images, ticks, input or sounds: private collectors observe
+nonzero camera inputs, recalled-name suppression/replay and actual recall/egg/grip submissions beside nonzero
+opposite-hand, third-person and foreign-player controls (26 cases), then restore fixture fields, references and
+the camera option before `[client-hook-diagnostics] PASS`. The ordinary scene verdict remains required.
+This does not test natural recall arrival, audio, mounted camera distance or other loaders' outer render events.
+The detached foreign-player fixture allocates a random seed normally; shared seed allocation is not rolled back.
+
+With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed screen effects after the last image.
+Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
+reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
+
+With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations of `Cube.compile` after the
+last image. `CubeHookDiagnostics` records ordinary and native paths, vertex arguments, repeated marking, fresh
+unmarked cubes and consumer failures on disposable cubes, checking that poses and geometry stay unchanged.
+`[client-cube-hook] PASS` precedes the ordinary scene verdict; rendered images and the transformed injection
+structure remain separate checks.
 
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
