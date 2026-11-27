@@ -187,26 +187,8 @@ and a Digitama in the Digivice, an Analyzer record with marks and a bar in every
 UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
 hatch countdown runs on.
 
-Every client scenario (dump, scenes and marks) runs unattended (`ClientScenarioRun`: a
+Every client scenario runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
 `MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
 frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,
 while frames still render off screen and every sound still plays inside the engine.
-
-## Client marks
-
-**Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
-makes the scenes world (`SceneWorld`, not frozen), sets bodies alight as a Digimon's fire does (`DigimonEntity.scorch`)
-and reads every frame on the client at the start of `Minecraft.renderFrame`: a cow whose fire runs out, one doused by
-water, one put out as a dousing shot does, the tamer itself (its view's fire), and a cow Inked and Exposed whose
-emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
-Burn with no fire. Each case logs `[client-marks] PASS|FAIL <case>` with its frame counts; the run quits with
-`[client-scenario] PASS|FAIL marks cases=5 failed=<n>`.
-
-`DIGICUBE_SCENARIO=mark_tracker_checks` (`MarkTrackerScenario`) records a real vanilla `ServerEntity` tracker's
-movement, head and velocity packets for a moving, turning cow outside the level's entity list. The unmarked control
-updates at its three-tick interval; draining Inked and Exposed readouts each keep intermediate movement updates.
-Velocity tracking is disabled in the probe: changing a mark must not force velocity packets. Each case logs its
-packet ticks and payloads, followed by `[scenario] PASS|FAIL mark_tracker_checks`. A fourth case changes both packed
-words and returns them to zero between sends: pairing must leave that pending update intact, and an ordinary send
-must consume it so subsequent ticks return to the unmarked interval.

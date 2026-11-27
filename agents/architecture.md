@@ -149,7 +149,7 @@ A changed packed value also stays pending (`CombatMarkTracking`) until the track
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
 marked bodies retain intermediate movement and head updates without forcing velocity updates through `needsSync`.
 `sendPairingData` leaves it pending; `sendDirtyEntityData` consumes it after `packDirty`. The real packet cadence,
-unmarked control and transient pairing case are pinned by `mark_tracker_checks` ([testing.md](testing.md#client-marks)).
+unmarked control and transient pairing case are pinned by `mark_tracker_checks` ([checks.md](checks.md#client-marks)).
 
 ## Assets vs data
 
