@@ -1,4 +1,4 @@
-package com.digicube.fabric.mixin;
+package com.digicube.mixin.mounted;
 
 import com.digicube.fabric.client.party.RiderControls;
 import net.minecraft.client.Minecraft;

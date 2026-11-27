@@ -105,7 +105,8 @@ with the body's render type (opaque, depth-written: water keeps off them) and th
 
 `BurnedVisuals`, `InkedVisuals` and `ShockedBodies` are shared client code. `FabricBodyVisuals` initializes their
 render data before registering their end-tick and screen callbacks at the original entry points. Shared
-`EntityRenderHooks` extracts body state, submits flames/crackles and applies tint; Fabric mixins only delegate.
+`EntityRenderHooks` extracts body state, submits flames/crackles and applies tint. Its delegating entity,
+living-renderer and dispatcher mixins are shared client code, registered only in `digicube.mixins.json`'s client list.
 
 A Burned body ([combat.md](combat.md#combat-marks)) never shows vanilla's sheet of fire, which hides it
 (`MixinEntityRenderer` turns `displayFireAnimation` off while the mark lasts; fire from anything else keeps it).
