@@ -7,8 +7,6 @@
   "client": [
     "MixinCamera",
     "MixinItemInHandRenderer",
-    "MixinItemInHandLayer",
-    "MixinGuiGraphicsExtractor",
     "MixinHud"
   ],
   "server": [],
