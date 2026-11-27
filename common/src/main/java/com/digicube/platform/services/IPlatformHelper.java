@@ -92,9 +92,6 @@ public interface IPlatformHelper {
     /** A new stand-in player that accepts damage, for real player-death and inventory lifecycle checks. */
     ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile);
 
-    /**
-     * Runs the loader's registered item-use callbacks, before vanilla uses the held item. A non-PASS result stops
-     * vanilla use; scenarios call the same loader path as a real player's interaction, not a mod-only substitute.
-     */
+    /** Invokes the loader's registered before-item-use callbacks and returns their result unchanged. */
     InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
 }

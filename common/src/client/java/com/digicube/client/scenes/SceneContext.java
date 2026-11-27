@@ -65,10 +65,13 @@ public final class SceneContext {
 
     /**
      * Draws this scene's frame with the game's clock ({@code Util.getMillis}) standing at {@link SceneFrame#CLOCK_MILLIS},
-     * so what a screen times by the real clock (a text cursor's blink, a picture that changes every second) is drawn at
-     * the same moment on every run.
+     * so what a title screen times by the real clock (a text cursor's blink, a picture that changes every second) is
+     * drawn at the same moment on every run. An integrated server also reads this global clock on its own thread;
+     * world scenes must instead stage local tick counts without replacing that server's scheduling clock.
      */
     public void holdClock() {
+        if (minecraft.getSingleplayerServer() != null)
+            throw new IllegalStateException("a scene may hold the global clock only without an integrated server");
         clockHeld = true;
     }
 

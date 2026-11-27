@@ -11,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -27,6 +28,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code DIGICUBE_CLIENT_SCENARIO=dump}: what DigiCube registers on the client, written as one canonical JSON
@@ -132,10 +134,18 @@ public final class ClientDumpScenario {
         JsonObject providers = new JsonObject();
         var registered = ((ParticleEngineAccessor) (Object) minecraft.particleEngine).digicube$resources().getProviders();
         BuiltInRegistries.PARTICLE_TYPE.listElements().filter(holder -> ours(holder.key().identifier())).forEach(holder -> {
-            ParticleProvider<?> provider = registered.get(BuiltInRegistries.PARTICLE_TYPE.getId(holder.value()));
+            ParticleProvider<?> provider = registeredParticleProvider(registered, holder.key().identifier(),
+                    BuiltInRegistries.PARTICLE_TYPE.getId(holder.value()));
             providers.addProperty(holder.key().identifier().toString(), provider == null ? "<none>" : name(provider.getClass()));
         });
         return providers;
+    }
+
+    /** Particle resources key providers by numeric registry ID or by identifier, depending on the loader. */
+    static <T> T registeredParticleProvider(Map<?, T> providers, Identifier identifier, int registryId) {
+        // A primitive-key map casts Object keys to Integer, so a missing entry cannot fall back to an identifier.
+        Object key = providers instanceof Int2ObjectMap<?> ? Integer.valueOf(registryId) : identifier;
+        return providers.get(key);
     }
 
     private static JsonObject renderPipelines(DumpJson json) {
