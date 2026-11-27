@@ -36,6 +36,9 @@
     "MixinLivingEntityRenderer",
     "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
+    "MixinItemInHandLayer",
+    "MixinGuiGraphicsExtractor",
+    "MixinHud",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],
