@@ -49,9 +49,29 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
+With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate frames before
+`world_base/hud_shown`, exercising fenced lightmap buffers without advancing a tick between draws. Each capture
+submits its completed draw and readback before another can reuse those buffers. All saved images stay identical;
+`DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
+
+With client `scenes`, `DIGICUBE_HOOK_DIAGNOSTICS=1` observes loaded Camera, Hud and first-person hand hooks
+once, after the last in-world capture. It adds no images, ticks, input or sounds: private collectors observe
+nonzero camera inputs, recalled-name suppression/replay and actual recall/egg/grip submissions beside nonzero
+opposite-hand, third-person and foreign-player controls (26 cases), then restore fixture fields, references and
+the camera option before `[client-hook-diagnostics] PASS`. The ordinary scene verdict remains required.
+This does not test natural recall arrival, audio, mounted camera distance or other loaders' outer render events.
+The detached foreign-player fixture allocates a random seed normally; shared seed allocation is not rolled back.
+
+With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed screen effects after the last image.
+Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
+reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
 guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nativeStanceTest` in
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
+
+`:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
+and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.

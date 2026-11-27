@@ -16,6 +16,10 @@ accumulate. Player-driven features (taming, the Digivice, riding) are staged wit
 stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
 fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
 
+`sea_mount_checks` builds its pool, then waits for all 24 forced chunks to report loaded, ticking entities before
+spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement
+windows and assertions are unchanged. `DIGICUBE_SEA_TRACE=true` includes entity ticks and pool readiness.
+
 `common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two
 Digimon eight blocks apart, heals both every tick (the caster is invulnerable), sets
@@ -49,6 +53,10 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
   deterministic: fixed positions, healed combatants, no wild spawns nearby.
 - The server EULA under `fabric/runs/server/eula.txt` is accepted; it is a run
   directory and stays git-ignored.
+
+`rider_checks` waits for its four forced arena chunks to report loaded, ticking entities before it starts the
+sprint or the first case. Setup has its own 30-second bound; every attack input, case timeout and assertion stays
+the same on a fresh world and a repeat. `DIGICUBE_RIDER_TRACE=true` logs fixture readiness and entity/case ticks.
 
 ## Balance runs
 
@@ -115,10 +123,71 @@ lines>` or `FAIL scenes <scene> <reason>`. Held fixed (`SceneFrame`, `SceneWorld
 2; the options that shape a frame (FANCY, view distance 8; clouds, bobbing, chat, vignette, section fade-in and glint
 motion off; en_us); a flat world made anew (fixed seed, noon, clear, peaceful, no spawning, TAMER, the tamer on one spot
 and facing, the Partner Link closed with its Esc), frozen once drawn; each capture drawn by the runner with
-`DeltaTracker.ONE` and the pointer parked. A group is a class of `Scene.title` or `Scene.world` entries (stage, settle
-ticks, capture) added to `SceneGroups`; a stage may queue server work (`SceneContext.onServer`), step the frozen level
-(`step`) or move the pointer. Two runs of one build give the same hashes; a group pins or records the noise it meets
-(real-time clocks, block-light flicker). Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
+`DeltaTracker.ONE`, the pointer parked and the title panorama behind a screen with no world at one turn. A group is a
+class of `Scene.title` or `Scene.world` entries (stage, settle ticks, capture) added to `SceneGroups`; a stage may queue
+server work (`SceneContext.onServer`), step the frozen level (`step`), wait on the client (`until`), move the pointer,
+crop the frame (`crop`), check its pixels (`check`) or clean up after capture (`afterCapture`). `renderWith` wraps only
+synchronous client rendering; restore sampled presentation fields in `finally`. `ClientScenes.requirePresentationThread`
+guards active development scenes on the client thread. A stage may hold the game clock for its frame
+(`holdClock`: `Util.getMillis` at `SceneFrame.CLOCK_MILLIS`, for text cursors and
+pictures timed by the real clock) and give input through the window's own callbacks (`SceneInput`: keys, typed text,
+clicks), so loader hooks on the keyboard and mouse run. Two runs of one build on the same graphics device and driver
+give the same hashes. Captures sample neutral block light, then restore its state and GPU texture. The runner logs `scenes graphics`
+with the backend, vendor, device and driver before staging: compare these fingerprints before attributing changed
+pixels to code, since shader rounding can differ between GPUs. Repeat the reference and changed build on the same
+fingerprint; a hardware change does not establish an image tolerance. Group `mode` is in
+[game-modes.md](game-modes.md#checks).
+
+Group `world` (`WorldScenes`) follows `world_base`: every species wild at level 10 (no AI, fixed UUID/network id),
+ahead of the camera, framed by size, never ticked, with HUD and wild nameplate (`world/<id>.png`); then a still pool
+three deep
+(`world/water.png`) where each swimmer stands on the floor side on (`world/water_<id>.png`: spawned under vanilla's
+invisibility, stepped 20 ticks together once on the client, the step's particles cleared and the animated sprites held
+on their first frame by `AnimatedSprites`, then shown one at a time). At frozen partial tick 1,
+`DigimonRenderer.resetSerpentPresentation` clears a serpent's cached trail, wave and easing history; normal extraction
+then starts at age 21, independent of the frames drawn during the water transition. Bodies of fire
+(`glow` in the model catalog) stand on an island, never ticked; last `world/restored.png` fills the pool in, matching
+`world_base/hud_shown`. An outside Digimon or changed Analyzer record fails
+the group. Wild bodies retain infinite server invisibility; only synchronous client capture shows them, restoring the
+prior flags in `finally`. Server hidden/effect state and original Analyzer identity are checked. `DIGICUBE_SCENES_GC=true`
+collects before captures with the same images: chained parts use weak entity keys, equal by id; ids are never reused.
+
+Before the pool, `world/owned_<id>.png` shows owned bodies with crosshair outlines. Load hooks enroll them and the normal
+snapshot reaches the client; `Minecraft.shouldEntityAppearGlowing` confirms aim. Its temporary Analyzer
+knows every fixture species, preventing discovery badges. Creative permits Champions. `SceneContext.camera` fixes the heading
+toward the body's centre; a 192x180 GUI crop keeps its body and shadow while excluding the animated party strip,
+hotbar and hand; aim stays active. Culling margins keep snouts and tails inside.
+`world/owned_restored` restores the original party, Digivice, Analyzer and scan registries, survival, empty inventory
+and hand interpolation. Resetting the connection's snapshot baseline resends the empty party. Both restored images
+must match `world_base/hud_shown` pixel for pixel.
+
+Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
+(`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
+(yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
+at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400); a body reaching the crop's edge fails its scene.
+Each image is a fresh preview drawn at partial tick 0 on every frame, with an entity id of its own from its name
+(`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
+hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
+seeds its mouth.
+
+The ticks between two captures vary (each waits for its readback), so a screen that animates is opened in the scene
+that captures it and timed from the tick a wait first sees it; a wait queued behind `onServer` work can see a screen
+the server opens a tick late. A client wait may act immediately through a key, a click or an item used.
+`beforeScreenTick` waits independently just before vanilla `Gui.tick`, so input reaches a newly opened screen before
+its first tick regardless of loader end-of-tick hook order; exceptions still fail the scene at tick end.
+
+Group `tamer` (`TamerScenes`, HUD hidden from here on) reaches screens as a player does, by their titles, server
+payloads and vanilla input: the Partner Link offered as `/digicube starter` offers it, the first starter picked with a
+click on its tile before its first screen tick (`starter`, captured at screen age 20; put off with Esc afterwards,
+since a link would make a partner with a new UUID), then
+the Digivice used from the hand, four ticks into its boot (`digivice_boot`) and, opened again, forty ticks in on the
+Analyzer (`digivice_analyzer`). Between them it stages `StagedTamer`, which later groups find in place: the Digivice in
+the first hotbar slot, a party of three on fixed marks facing the camera (Ember under the crosshair), a reserve of three
+and a Digitama in the Digivice, an Analyzer record with marks and a bar in every family, every Digimon with a fixed
+UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
+hatch countdown runs on.
+
+Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
 `MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
 frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,

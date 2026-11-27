@@ -33,6 +33,14 @@ withdraws its signal. The owner's drop gets a distinct Digivice icon in the vani
 beam range in the same dimension. `/give <player> digicube:digivice` replaces that owner's existing
 credential/device via `MixinGiveCommand`, never creates an additional device. Headless checks:
 `digivice_checks` and `digivice_checks_reload`.
+The initial run holds its case clock before setup at tick 20 until both forced chunks, (3,0) and (4,0), have
+loaded, ticking entities. Its independent 30-second readiness bound fails separately; case positions, assertions
+and the 120/200/6500-tick windows stay unchanged. `DIGICUBE_DIGIVICE_TRACE=true` records readiness and source
+visibility. The second-process reload retains its original asynchronous entity lookup and timeout.
+
+`DigiviceLocator`, `DigiviceCursor`, `RecallVisuals` and `DigitamaVisuals` live in `common/src/client`, with their
+`com.digicube.fabric.client.digivice` packages. `FabricDigiviceClient` registers their payload, connection, tick and
+level-submit callbacks in Fabric, preserving the client-thread scheduling and initialization order.
 
 ## The recall chip
 
@@ -73,3 +81,8 @@ is already safe in inventory; source chunks are never loaded for visuals.
 Verify `recall_checks` (lost and stored devices, creative-tab replacement, partners without the device),
 `recall_checks_reload`, and `fabric:recallReview` (flight/packet/projection checks, the view from outside;
 `outside_*` frames with evidence).
+
+`recall_checks` retains its initial 20-tick wait, then requires loaded, ticking entities in both source chunks
+(3,0), in the Overworld and Nether, before running cases and preparing the disk reload. An independent 30-second
+setup bound fails if either stays unready. `DIGICUBE_RECALL_TRACE=true` logs readiness and source visibility;
+case inputs, cooldowns and the independent-process `recall_checks_reload` contract are unchanged.

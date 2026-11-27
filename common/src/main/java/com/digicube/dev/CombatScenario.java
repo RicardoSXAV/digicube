@@ -66,13 +66,8 @@ public final class CombatScenario {
     /** Per-dimension server tick hook; inert unless the environment variable names a scenario. */
     public static void tick(ServerLevel level) {
         if (NAME == null || done || level.dimension() != Level.OVERWORLD || !Services.PLATFORM.isDevelopmentEnvironment()) return;
-        if (NAME.equals("rider_checks")) return; // staged by the Fabric module, which has a fake player to ride with
-        if (NAME.equals("sea_mount_checks")) return; // so is the sea mounts' ride through a pool
         if (NAME.equals("battle_checks")) return; // Battle Testing, also staged by the Fabric module with its fake player
         if (NAME.equals("analyzer_checks")) return; // the Analyzer record, staged by the Fabric module with its fake player
-        if (NAME.equals("garurumon_checks")) return; // Garurumon ridden and wild, staged by the Fabric module with its fake rider
-        if (NAME.equals("monochromon_checks")) return; // Monochromon ridden and wild, staged by the Fabric module with its fake rider
-        if (NAME.equals("greymon_checks")) return; // Greymon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("order_checks")) return; // universal control: AUTO and attack orders, staged by the Fabric module
         if (NAME.startsWith("digivice_checks")) return;
         if (NAME.startsWith("recall_checks")) return;
@@ -87,6 +82,11 @@ public final class CombatScenario {
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
+        if (NAME.equals("rider_checks")) { RiderScenario.tick(level); return; }
+        if (NAME.equals("sea_mount_checks")) { SeaMountScenario.tick(level); return; }
+        if (NAME.equals("garurumon_checks")) { GarurumonScenario.tick(level); return; }
+        if (NAME.equals("greymon_checks")) { GreymonScenario.tick(level); return; }
+        if (NAME.equals("monochromon_checks")) { MonochromonScenario.tick(level); return; }
         if (NAME.equals("shellmon_checks")) { ShellmonScenario.tick(level); return; }
         if (NAME.equals("darktyrannomon_checks")) { DarkTyrannomonScenario.tick(level); return; }
         if (NAME.equals("kabuterimon_checks")) { KabuterimonScenario.tick(level); return; }

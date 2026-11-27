@@ -5,7 +5,8 @@ Read this before adding a panel section, a server action or a battle-testing fea
 The developer panel is tooling, not a player feature, and not a command front-end: its one job is calibrating
 mechanics in play. It has no key. In a development environment the command wheel shows a gear in the bottom
 right corner (`DevGear`); resting the cursor on it opens `DevPanelScreen`, centred and translucent, and Esc
-closes it.
+closes it. `DevClient` lives in `common/src/client`; `FabricPanelClients` keeps its development-only registration,
+client-thread payload delivery, disconnect reset, end-of-tick expiry and after-hotbar readout.
 
 The panel draws what `DevTabs` declares: tabs, each tab a scrolling column of section cards with an index on
 the left, each card ending in its own action bar, and a search in the title bar over every tab, section and
@@ -25,6 +26,11 @@ survival is where the balance testing happens); `DevActions` is the registry of 
 `DevStatePayload`: state tag + reply) never change when an action is added.
 
 ## Battle testing
+
+`DIGICUBE_CLIENT_SCENARIO=scenes` also captures all seven tabs as `wheel/dev_<tab>.png`. Each panel opens from a
+latched command wheel's gear; typing the tab name and Enter uses its normal search before the first screen tick.
+The capture is at age twenty, with no developer action or value changed. Returning to COMBAT must reproduce
+`wheel/dev_combat` exactly before the temporary wheel fixture is restored.
 
 Battle Testing (`BattleTest`) stages two sides of wild Digimon in front of the player (`BattleRoster`: up to
 four kinds a side, each a species, level and count, at most 40 bodies, in ranks), keeps every fighter on the
