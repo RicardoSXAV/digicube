@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.ConstrictionCoil;
@@ -8,7 +8,6 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +34,7 @@ import java.util.function.Supplier;
  * go; a Golemon, too big to go round, is never wrapped (it gets Ice Blast); a cow with its back to a wall is drawn out
  * into the open and wrapped there; a squid is wrapped in the water. Ridden, one press takes a rabbit six blocks off (the
  * tile lit and the prey outlined first); with nothing to take, or only a Golemon, a press casts nothing. The verdict line
- * starts with {@code [wrap] RESULT}.
+ * starts with {@code [wrap] RESULT} and the run ends with {@code [scenario] PASS|FAIL wrap_checks}.
  */
 public final class WrapScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -70,7 +69,7 @@ public final class WrapScenario {
                 for (int cx = -3; cx <= 2; cx++) for (int cz = -3; cz <= 2; cz++) level.setChunkForced(cx, cz, true);
                 com.digicube.spawn.WildSpawner.clear(level);
                 build(level);
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "WrapRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "WrapRider"));
                 steps = plan();
                 if (ONLY != null) steps.removeIf(step -> !step.name().contains(ONLY));
                 stepIndex = 0;
@@ -290,6 +289,7 @@ public final class WrapScenario {
         if (body != null) body.discard();
         if (prey != null) prey.discard();
         Constants.LOG.info("[wrap] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : ": " + String.join("; ", failures));
+        Constants.LOG.info("[scenario] {} wrap_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         world.getServer().halt(false);
     }
 }
