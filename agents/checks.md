@@ -66,6 +66,11 @@ With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed 
 Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
 reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
 
+With client `scenes`, `DIGICUBE_SUBMIT_ROUTING_DIAGNOSTICS=1` observes transformed submit routing after the
+last image. Disposable collectors check target identity, all geometry branches, captured poses, explicit orders
+and native drain cleanup; no GPU drawing or extra capture occurs. `[client-submit-routing] PASS` precedes the
+ordinary scene verdict. These observations do not establish water, ice or GUI pixel identity.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its

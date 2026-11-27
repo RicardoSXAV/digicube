@@ -8,8 +8,6 @@
     "MixinCamera",
     "MixinSubmitNodeCollection",
     "MixinItemInHandRenderer",
-    "MixinItemInHandLayer",
-    "MixinGuiGraphicsExtractor",
     "MixinHud"
   ],
   "server": [],
