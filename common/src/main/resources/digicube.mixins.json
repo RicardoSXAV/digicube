@@ -27,6 +27,7 @@
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
     "UtilAccessor",
+    "MixinCamera",
     "mounted.MixinMinecraft",
     "MixinEntityRenderer",
     "MixinEntityRenderDispatcher",
