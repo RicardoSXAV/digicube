@@ -18,7 +18,8 @@ The layout already anticipates this, so no rewrite is required:
    sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
-   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players.
+   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
+   `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family

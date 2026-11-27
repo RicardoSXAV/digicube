@@ -5,6 +5,9 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,4 +85,6 @@ public interface IPlatformHelper {
 
     /** As {@link #standInPlayer(ServerLevel, GameProfile)}, with the loader's default profile. */
     ServerPlayer standInPlayer(ServerLevel level);
+    /** Invokes the loader's registered before-item-use callbacks and returns their result unchanged. */
+    InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
 }

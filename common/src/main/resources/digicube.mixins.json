@@ -26,7 +26,19 @@
     "TextureAtlasAccessor",
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
-    "UtilAccessor"
+    "UtilAccessor",
+    "MixinCamera",
+    "mounted.MixinMinecraft",
+    "MixinEntityRenderer",
+    "MixinEntityRenderDispatcher",
+    "MixinHumanoidModel",
+    "MixinModelPartCube",
+    "MixinLivingEntityRenderer",
+    "MixinScreenEffectRenderer",
+    "MixinItemInHandLayer",
+    "MixinGuiGraphicsExtractor",
+    "MixinCreateWorldGameTab",
+    "MixinWorldListEntry"
   ],
   "server": [],
   "injectors": {
