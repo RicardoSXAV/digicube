@@ -35,6 +35,8 @@
     "MixinModelPartCube",
     "MixinLivingEntityRenderer",
     "MixinScreenEffectRenderer",
+    "MixinItemInHandLayer",
+    "MixinGuiGraphicsExtractor",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],
