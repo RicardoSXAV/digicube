@@ -20,7 +20,8 @@ public interface CombatMarkStore {
 
     /**
      * Server side, right before the tracker sends the body's entity data: both readouts as they are now. A value that
-     * changed goes out at once, ahead of that entity data.
+     * changed goes out at once, ahead of that entity data. On a client it changes only that client's copy, as a client
+     * diagnostic stages a readout and puts it back.
      */
     void set(LivingEntity entity, int marks, int marks2);
 }
