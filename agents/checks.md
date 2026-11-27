@@ -66,6 +66,11 @@ With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed 
 Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
 reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
 
+With client `scenes`, `DIGICUBE_SUBMIT_ROUTING_DIAGNOSTICS=1` observes transformed submit routing after the
+last image. Disposable collectors check target identity, all geometry branches, captured poses, explicit orders
+and native drain cleanup; no GPU drawing or extra capture occurs. `[client-submit-routing] PASS` precedes the
+ordinary scene verdict. These observations do not establish water, ice or GUI pixel identity.
+
 With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations of `Cube.compile` after the
 last image. `CubeHookDiagnostics` records ordinary and native paths, vertex arguments, repeated marking, fresh
 unmarked cubes and consumer failures on disposable cubes, checking that poses and geometry stay unchanged.
