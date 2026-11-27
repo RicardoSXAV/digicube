@@ -8,13 +8,17 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -76,5 +80,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     public ServerPlayer standInPlayer(ServerLevel level) {
         return FakePlayerFactory.getMinecraft(level);
+    }
+
+    @Override
+    public InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand) {
+        // The event reads the level from the player; an uncancelled event answers null, Fabric's PASS.
+        InteractionResult result = CommonHooks.onItemRightClick(player, hand);
+        return result == null ? InteractionResult.PASS : result;
     }
 }
