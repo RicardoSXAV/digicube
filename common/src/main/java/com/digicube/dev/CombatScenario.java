@@ -66,13 +66,8 @@ public final class CombatScenario {
     /** Per-dimension server tick hook; inert unless the environment variable names a scenario. */
     public static void tick(ServerLevel level) {
         if (NAME == null || done || level.dimension() != Level.OVERWORLD || !Services.PLATFORM.isDevelopmentEnvironment()) return;
-        if (NAME.equals("rider_checks")) return; // staged by the Fabric module, which has a fake player to ride with
-        if (NAME.equals("sea_mount_checks")) return; // so is the sea mounts' ride through a pool
         if (NAME.equals("battle_checks")) return; // Battle Testing, also staged by the Fabric module with its fake player
         if (NAME.equals("analyzer_checks")) return; // the Analyzer record, staged by the Fabric module with its fake player
-        if (NAME.equals("garurumon_checks")) return; // Garurumon ridden and wild, staged by the Fabric module with its fake rider
-        if (NAME.equals("monochromon_checks")) return; // Monochromon ridden and wild, staged by the Fabric module with its fake rider
-        if (NAME.equals("greymon_checks")) return; // Greymon ridden and wild, staged by the Fabric module with its fake rider
         if (NAME.equals("shellmon_checks")) return; // Shellmon ridden (crawl, swim, jet, spin) and wild, staged by the Fabric module
         if (NAME.equals("darktyrannomon_checks")) return; // DarkTyrannomon ridden, staged by the Fabric module with its fake rider
         if (NAME.equals("kabuterimon_checks")) return; // Kabuterimon flown and fighting on the wing, staged by the Fabric module with its fake rider
@@ -92,6 +87,11 @@ public final class CombatScenario {
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
+        if (NAME.equals("rider_checks")) { RiderScenario.tick(level); return; }
+        if (NAME.equals("sea_mount_checks")) { SeaMountScenario.tick(level); return; }
+        if (NAME.equals("garurumon_checks")) { GarurumonScenario.tick(level); return; }
+        if (NAME.equals("greymon_checks")) { GreymonScenario.tick(level); return; }
+        if (NAME.equals("monochromon_checks")) { MonochromonScenario.tick(level); return; }
         if (NAME.startsWith("agility_checks")) { AgilityScenario.tick(level, NAME.startsWith("agility_checks:") ? NAME.substring(15) : ""); return; }
         if (NAME.startsWith("locomotion_checks")) { LocomotionScenario.tick(level, NAME.startsWith("locomotion_checks:") ? NAME.substring(18) : ""); return; }
         if (NAME.startsWith("gait_checks")) { GaitScenario.tick(level, NAME.startsWith("gait_checks:") ? NAME.substring(12) : ""); return; }

@@ -7,12 +7,16 @@ import com.digicube.platform.services.IPlatformHelper;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -75,6 +79,10 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public ServerPlayer standInPlayer(ServerLevel level) {
         return FakePlayer.get(level);
+    }
+    @Override
+    public InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand) {
+        return UseItemCallback.EVENT.invoker().interact(player, level, hand);
     }
 
     @Override

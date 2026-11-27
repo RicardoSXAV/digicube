@@ -59,6 +59,7 @@ public final class ClientScenes {
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<String> lines = new ArrayList<>();
     private Step step;
+    private SceneContext currentContext;
     private int ticks;
     private boolean over;
 
@@ -87,6 +88,10 @@ public final class ClientScenes {
                     minecraft -> freeze.run(minecraft) && minecraft.level.tickRateManager().isFrozen());
             add("setup/world", "settling the frozen level", WAIT_LIMIT, settle(FROZEN_TICKS));
             for (Scene scene : scenes) if (scene.inWorld()) addScene(scene);
+            if ("1".equals(System.getenv("DIGICUBE_HOOK_DIAGNOSTICS")))
+                add("diagnostics/hooks", "observing loaded client hooks", WAIT_LIMIT, ClientHookDiagnostics::run);
+            if ("1".equals(System.getenv("DIGICUBE_SCREEN_FIRE_DIAGNOSTICS")))
+                add("diagnostics/screen-fire", "observing isolated screen effects", WAIT_LIMIT, ScreenFireDiagnostic::run);
         }
     }
 
@@ -94,6 +99,19 @@ public final class ClientScenes {
         if (!"scenes".equals(NAME) || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         if (run == null) run = new ClientScenes(SceneGroups.all());
         run.advance(minecraft);
+    }
+
+    /** Gives a scene input before vanilla ticks a newly opened screen; inert outside an active scenes run. */
+    public static void beforeScreenTick() {
+        if (run != null && !run.over && run.currentContext != null) run.currentContext.prepareScreenTick();
+    }
+
+    /** Rejects presentation sampling outside a development scene on the client thread. */
+    public static void requirePresentationThread() {
+        if (!"scenes".equals(NAME) || !Services.PLATFORM.isDevelopmentEnvironment()
+                || run == null || run.over || run.step == null || !Minecraft.getInstance().isSameThread()) {
+            throw new IllegalStateException("presentation sampling requires an active development scene on the client thread");
+        }
     }
 
     /** Runs the current step, and the next ones while each finishes at once; one call per client tick. */
@@ -131,6 +149,7 @@ public final class ClientScenes {
             if (context[0] == null) {
                 context[0] = new SceneContext(minecraft);
                 scene.stage().stage(context[0]);
+                currentContext = context[0];
             }
             return context[0].settled();
         });
@@ -140,8 +159,11 @@ public final class ClientScenes {
         add(scene.id(), "capturing", WAIT_LIMIT, minecraft -> {
             if (!asked[0]) {
                 asked[0] = true;
-                if (scene.inWorld()) SceneWorld.pinCamera(minecraft);
-                SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(), image -> taken[0] = image);
+                context[0].render(() -> {
+                    if (scene.inWorld()) context[0].pinCamera();
+                    SceneFrame.capture(minecraft, context[0].pointerX(), context[0].pointerY(),
+                            context[0].clockHeld(), image -> taken[0] = image);
+                });
                 return false;
             }
             if (taken[0] == null) return false;
@@ -149,6 +171,7 @@ public final class ClientScenes {
                 write(minecraft, scene, frame, context[0]);
             }
             context[0].captured();
+            currentContext = null;
             return true;
         });
     }

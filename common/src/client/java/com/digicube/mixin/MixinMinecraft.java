@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
  * ({@link ClientDumpScenario}, {@link ClientScenes}, {@link MarksScenario}), run at the end of each client tick with no
- * loader event, and the marks scenario's look at each frame before it is drawn. It lives
- * in the shared client code so it reaches both the dump in {@code common}'s main and the scenes runner beside it.
+ * loader event, and the marks scenario's look at each frame before it is drawn. Scenes may also give input just before
+ * vanilla ticks a screen. Shared client code reaches the dump in {@code common}'s main and the scenes runner beside it.
  *
  * <p>A mixin edits a vanilla class at load time. Reach for one only when there is
  * no event or API that does the job -- they break on every Minecraft update and
@@ -28,6 +28,12 @@ public class MixinMinecraft {
     @Inject(at = @At("TAIL"), method = "<init>")
     private void digicube$onClientInit(CallbackInfo info) {
         Constants.LOG.info("DigiCube mixins are applying.");
+    }
+
+    /** This vanilla phase precedes a screen's first tick regardless of loader end-of-tick hook order. */
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;tick()V"))
+    private void digicube$beforeScreenTick(CallbackInfo info) {
+        ClientScenes.beforeScreenTick();
     }
 
     @Inject(at = @At("TAIL"), method = "tick")

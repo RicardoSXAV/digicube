@@ -16,7 +16,7 @@ layouts are integer GUI units validated at 320 × 240.
 
 ## The Digivice screen
 
-The Digivice (`client/digivice/`, in `common/src/client` and `fabric/`) is the device itself: `DigiviceScreen` draws
+The Digivice (`client/digivice/` in `common/src/client`; Fabric callbacks in `FabricDigiviceClient`) is the device itself: `DigiviceScreen` draws
 the pale blue shell, its three blue keys (Q previous tab, E next tab, Esc power) and the display, on a fixed
 480 × 270 plate that is centred, doubled on a large screen and shrunk to fit a small one. Controls are immediate:
 while drawing, a tab declares what can be clicked (`hit`) and scrolled (`wheel`) and the topmost declaration under
@@ -71,6 +71,18 @@ reserve. The snapshot page (`PartySnapshotPayload.PAGE_SIZE`) is large enough to
 once. `:fabric:digiviceTest` pins the island, the camera and the herd, and with `-PdigiviceEvidence=<dir>`
 writes the painted island and props as PNG.
 
+`client-scenes` group `digispace` captures the island, wandering, zoom/pan, selected card, pinned dock, Digitama
+countdown and the tree's ready, growth, confirmation and bound presentations. Navigation uses vanilla input and
+server payload transport. Dragging drains vanilla's accumulated movement while the button is held; the scene checks
+the camera's pan at unchanged zoom and the exact restored pointer. Ready and bound snapshots are presentation fixtures:
+no world member is evolved or moved,
+all routes are already noticed, and the Baby II question is never confirmed. TAMER supplies the ready and growth
+views; CLASSIC supplies the bound Champion's padlock. Screen ages fix the herd, camera and breathing; `renderWith`
+samples the local snapshot age for the egg, restoring it in `finally` without changing global time.
+`DigispacePresentation` temporarily replaces the persistent cosmetic herd and restores it in cleanup `finally`.
+The real roster's identity, slots, evolution and manual state, world mode and held item are checked unchanged;
+ordinary reserve clocks keep running. The final normal Digivice opening must match the initial image exactly.
+
 **The DIGIVOLUTION sheet** (`EvolutionSheet`, drawn over the whole display by `DigiviceScreen`) is a family's tree:
 a column per stage, one Rookie's branch open and the other folded (`+2 FORMS`, a click opens it), the level of each
 step on its arrow, names under the forms, unseen ones as silhouettes. A Baby II's growth is the same choice, worded
@@ -88,3 +100,17 @@ puts a white balloon with an amber "!" over the Digimon on the island or its bay
 the PARTY key and the card's DIGIVOLUTION key; opening the tree sends `NOTICE` and tags those forms NEW for that
 look. The rules (layout, readiness, blocking, news, sentences) are `EvolutionTree`, without drawing, and
 `:fabric:digiviceTest` pins them.
+
+`AnalyzerScenes` captures the Analyzer through the held Digivice, server snapshots and vanilla window input:
+known, unseen and NEW entries, a 3D preview, each mark at stated ticks, and all four scan bays plus conversion.
+Every image opens a fresh screen and counts its ticks before vanilla advances it. Clicks extract the actual screen
+at their fixed age to populate its immediate hit list; the 3D switch also constructs its preview before the next
+tick, so render cadence cannot change the preview age. The final scene restores the original record, scan bars and
+inventory, checking the bars exactly. Only the six final SCAN captures sample the existing staged egg's initial
+incubation counter and the declared local age: 52 ticks for the pour (9:58), 60 for the others (9:57).
+`DigiviceScreen.sceneSnapshot` checks the live screen and its age, samples its cached view synchronously and restores
+the original reference in `finally`; `HudPresentation.atAge` restores the session's local age and HUD memory.
+All other view fields, list order and ordinary drawing effects stay intact. A missing or hatched egg fails the scene;
+actual server incubation, the connection snapshot and input are unchanged. Auxiliary input frames are not sampled.
+World scenes keep the real global clock: the integrated server uses it for scheduling on another thread.
+`SceneContext.holdClock` is restricted to scenes without that server; a world's screens use fixed local ticks.
