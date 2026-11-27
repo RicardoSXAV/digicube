@@ -6,13 +6,6 @@
   "mixins": [],
   "client": [
     "MixinCamera",
-    "MixinMinecraft",
-    "MixinEntityRenderer",
-    "MixinEntityRenderDispatcher",
-    "MixinHumanoidModel",
-    "MixinModelPartCube",
-    "MixinLivingEntityRenderer",
-    "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",
