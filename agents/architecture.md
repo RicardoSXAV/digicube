@@ -141,8 +141,9 @@ as that tick's on-fire flag and health, which its renderers read with them. An a
 would arrive a tick early, and a Burn would end a frame before its fire. Fabric's `FabricCombatMarkStore` syncs a
 changed attachment to the body itself and to every client tracking it, sends it whole when tracking starts, and, with
 no persistence codec, never saves it. Fabric also copies a body's attachments to the body a dimension change makes
-(and a player's to its respawned body): clients there see the old marks until the tracker's next send, a tick at
-most; the server reads its own copy, which starts empty. NeoForge's `syncData` belongs at the same seam.
+(and a player's to the body it gets leaving the End, not after a death): clients there see the old marks until the
+tracker's next send, a tick at most; the server reads its own copy, which starts empty. NeoForge's `syncData` belongs
+at the same seam.
 
 A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
