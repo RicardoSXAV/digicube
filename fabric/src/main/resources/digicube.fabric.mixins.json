@@ -6,20 +6,9 @@
   "mixins": [],
   "client": [
     "MixinCamera",
-    "MixinMinecraft",
     "MixinSubmitNodeCollection",
-    "MixinEntityRenderer",
-    "MixinEntityRenderDispatcher",
-    "MixinHumanoidModel",
-    "MixinModelPartCube",
-    "MixinLivingEntityRenderer",
-    "MixinScreenEffectRenderer",
     "MixinItemInHandRenderer",
-    "MixinItemInHandLayer",
-    "MixinGuiGraphicsExtractor",
-    "MixinHud",
-    "MixinCreateWorldGameTab",
-    "MixinWorldListEntry"
+    "MixinHud"
   ],
   "server": [],
   "injectors": {
