@@ -97,13 +97,8 @@ public abstract class MixinLivingEntity implements CombatMarkState, CombatMarkTr
         digicube$marks2Now = marks2;
     }
 
-    /**
-     * Vanilla's tracker calls this right before it sends the body's changed entity data (each tick, and to a client that
-     * starts tracking it): the readouts go to the loader's {@link com.digicube.entity.CombatMarkStore} then, so a client
-     * gets them in the same send as the on-fire flag and the health of that tick, which its renderers read with them.
-     */
-    @Inject(method = "updateDataBeforeSync", at = @At("TAIL"))
-    private void digicube$sendMarks(CallbackInfo ci) {
+    @Override
+    public void digicube$sendMarks() {
         Services.PLATFORM.combatMarks().set((LivingEntity) (Object) this, digicube$marksNow, digicube$marks2Now);
     }
 

@@ -7,8 +7,10 @@ import net.minecraft.world.entity.LivingEntity;
  * and {@link CombatMarkState#digicube$marks2()}): each loader's data attachments, reached through
  * {@link com.digicube.platform.services.IPlatformHelper#combatMarks()}. Not vanilla's synced entity data, which a mod
  * may not add to a class it does not own (NeoForge refuses it). The server reads its own copy ({@code MixinLivingEntity})
- * and puts it here when vanilla's tracker sends the body's entity data; the body itself, when it is a player, and every
- * client tracking it receive each change, and the current values when tracking starts. They are never saved.
+ * and puts it here only from vanilla's ordinary tracker send ({@code MixinServerEntity}); the body itself, when it is a
+ * player, and every client tracking it receive each change. A client that starts tracking the body gets the values last
+ * put here from the loader's start-tracking sync, after the spawn packet, as vanilla's pairing gives it the entity data
+ * last sent. They are never saved.
  */
 public interface CombatMarkStore {
 
@@ -19,9 +21,9 @@ public interface CombatMarkStore {
     int marks2(LivingEntity entity);
 
     /**
-     * Server side, right before the tracker sends the body's entity data: both readouts as they are now. A value that
-     * changed goes out at once, ahead of that entity data. On a client it changes only that client's copy, as a client
-     * diagnostic stages a readout and puts it back.
+     * Server side, each tick right before the tracker sends the body's entity data: both readouts as they are now, mostly
+     * unchanged. Only a value that changed goes out, at once, in the same flush as that entity data. On a client it
+     * changes only that client's copy, as a client diagnostic stages a readout and puts it back.
      */
     void set(LivingEntity entity, int marks, int marks2);
 }

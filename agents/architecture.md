@@ -134,16 +134,19 @@ its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`
 State DigiCube keeps on an entity class it does not own (a mixin on `LivingEntity`, say) lives in the loader's data
 attachments behind a platform seam, never in `SynchedEntityData` defined from a mixin: NeoForge refuses synced data
 added to a foreign class. The combat marks are the example (`CombatMarkStore`, `IPlatformHelper.combatMarks()`,
-[combat.md](combat.md#combat-marks)). The server keeps its own copy and reads it at once; `MixinLivingEntity` puts it
-in the attachment from `LivingEntity.updateDataBeforeSync`, which vanilla's tracker calls right before it sends the
-body's entity data (each tick, and to a client that starts tracking it), so a client gets the marks in the same send
-as that tick's on-fire flag and health, which its renderers read with them. An attachment synced as soon as it is set
-would arrive a tick early, and a Burn would end a frame before its fire. Fabric's `FabricCombatMarkStore` syncs a
-changed attachment to the body itself and to every client tracking it, sends it whole when tracking starts, and, with
-no persistence codec, never saves it. Fabric also copies a body's attachments to the body a dimension change makes
-(and a player's to the body it gets leaving the End, not after a death): clients there see the old marks until the
-tracker's next send, a tick at most; the server reads its own copy, which starts empty. NeoForge's `syncData` belongs
-at the same seam.
+[combat.md](combat.md#combat-marks)). The server keeps its own copy and reads it at once; `MixinServerEntity` puts it
+in the attachment only from vanilla's ordinary tracker send, `ServerEntity.sendChanges` right after
+`updateDataBeforeSync`, each tick, so a client gets the marks in the same flush as that tick's on-fire flag and health,
+which its renderers read with them. An attachment synced as soon as it is set would arrive a tick early, and a Burn
+would end a frame before its fire. Pairing (`sendPairingData`) never writes it: the new client is already among the
+trackers then, so a write would reach it before its spawn packet (an unknown target) and reach the others ahead of the
+entity data. A client that starts tracking the body gets the values last sent, from the loader's start-tracking sync
+after the spawn packet, as vanilla's pairing sends it the entity data last sent. Fabric's `FabricCombatMarkStore`
+syncs a changed attachment to the body itself and to every client tracking it, and, with no persistence codec, never
+saves it. Fabric also copies a body's attachments to the body a dimension change makes (and a player's to the body it
+gets leaving the End, not after a death): clients there see the old marks until the tracker's next send, a tick at
+most; the server reads its own copy, which starts empty. NeoForge's store belongs at the same seam, setting a value
+only when it changed.
 
 A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:

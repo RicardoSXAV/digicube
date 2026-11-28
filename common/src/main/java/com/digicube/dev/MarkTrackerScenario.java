@@ -81,7 +81,7 @@ public final class MarkTrackerScenario {
                 marks.digicube$thaw();
                 body.tick();
                 transientCleared = marks.digicube$marks() == 0 && marks.digicube$marks2() == 0;
-                // Pairing sends current data but does not consume the pending ordinary tracker update.
+                // Pairing sends the data last sent and does not consume the pending ordinary tracker update.
                 tracker.sendPairingData(Services.PLATFORM.standInPlayer(level), packet -> {});
             }
             body.setPos(tick * 0.125, CombatScenario.FLOOR_Y + 1, 0);

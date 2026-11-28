@@ -9,4 +9,12 @@ public interface CombatMarkTracking {
     boolean digicube$marksDirty();
 
     void digicube$clearMarksDirty();
+
+    /**
+     * The tracker's ordinary send, right after it prepares the body's entity data: both readouts as they are now go to
+     * the loader's {@link CombatMarkStore}. Pairing never calls it: a client that starts tracking the body gets the
+     * readouts last sent here from the loader's start-tracking sync, after the spawn packet, as vanilla's pairing gives it
+     * the entity data last sent.
+     */
+    void digicube$sendMarks();
 }
