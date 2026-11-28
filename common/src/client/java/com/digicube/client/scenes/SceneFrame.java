@@ -1,9 +1,11 @@
 package com.digicube.client.scenes;
 
+import com.digicube.mixin.GameRendererAccessor;
 import com.digicube.mixin.MouseHandlerAccessor;
 import com.digicube.mixin.UtilAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -18,6 +20,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.PanoramaRenderState;
 import net.minecraft.client.tutorial.TutorialSteps;
@@ -128,8 +131,8 @@ public final class SceneFrame {
     /**
      * Draws one frame at the held size with {@link DeltaTracker#ONE}, the block outline off, the pointer on the GUI
      * pixel ({@code pointerX}, {@code pointerY}) and, when {@code clockHeld}, the game's clock at {@link #CLOCK_MILLIS},
-     * then asks for it back. The image reaches {@code taken} on the client thread a frame or more later, once the copy
-     * is done; it is opaque and the receiver closes it.
+     * then asks for it back. The image reaches {@code taken} later on the client thread, once the copy is done;
+     * it is opaque and the receiver closes it.
      */
     static void capture(Minecraft minecraft, int pointerX, int pointerY, boolean clockHeld, Consumer<NativeImage> taken) {
         hold(minecraft);
@@ -148,6 +151,8 @@ public final class SceneFrame {
             pointer.digicube$setYpos(y);
         }
         Screenshot.takeScreenshot(renderer.mainRenderTarget(), taken);
+        // An input may draw again before vanilla submits its frame. Submit before that draw reuses fenced buffers.
+        RenderSystem.getDevice().createCommandEncoder().submit();
     }
 
     private static void draw(GameRenderer renderer) {
@@ -156,7 +161,28 @@ public final class SceneFrame {
         // a screen with no world behind it draws the title panorama, which turns with real time from the game's start
         GuiRenderState gui = renderer.gameRenderState().guiRenderState;
         if (gui.panoramaRenderState != null) gui.panoramaRenderState = new PanoramaRenderState(PANORAMA_SPIN);
-        renderer.render(DeltaTracker.ONE, true);
+        if (Minecraft.getInstance().level == null || Minecraft.getInstance().player == null) {
+            renderer.render(DeltaTracker.ONE, true);
+            return;
+        }
+        // Vanilla adds its random block-light flicker to 1.4. Sample the neutral factor only for this draw.
+        LightmapRenderState light = renderer.gameRenderState().lightmapRenderState;
+        float blockFactor = light.blockFactor;
+        boolean needsUpdate = light.needsUpdate;
+        try {
+            light.blockFactor = 1.4F;
+            light.needsUpdate = true;
+            renderer.render(DeltaTracker.ONE, true);
+        } finally {
+            light.blockFactor = blockFactor;
+            // Restoring the fields alone leaves the sampled GPU texture active until a later light update.
+            light.needsUpdate = true;
+            try {
+                ((GameRendererAccessor) renderer).digicube$lightmap().render(light);
+            } finally {
+                light.needsUpdate = needsUpdate;
+            }
+        }
     }
 
     /** Puts the pointer on the middle of the GUI pixel ({@code guiX}, {@code guiY}), so the scaled position truncates to it. */

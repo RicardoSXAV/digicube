@@ -1,7 +1,8 @@
 # Architecture: layout, modules and sides
 
 Read this before adding a class, a loader hook, a mixin, a service or a resource file: where each kind of code
-and file goes, the `common`/`fabric` boundary and its platform services, and what may run on which side.
+and file goes, the `common`/`fabric` boundary and its platform services, data on vanilla entities, and what may run
+on which side.
 
 ## Repository layout
 
@@ -85,6 +86,12 @@ interface you must add a matching file there**, or the mod crashes on startup wi
 Do not create a service for a one-off. Services are for capabilities that genuinely
 differ per loader.
 
+For development scenarios, `IPlatformHelper.ridingStandInPlayer` and `mortalStandInPlayer` retain the loader's
+specialized passenger and damage behavior for battle and death checks. `beforeItemUse` invokes the loader's actual
+item-use callbacks for the recall refusal check. `CombatScenario.tickItemScenarios` runs Digivice and recall checks
+at their earlier end-of-level-tick slot, before natural spawning; `CombatScenario.tick` dispatches the other scenarios
+after spawning. Both `_reload` variants use the item dispatcher, preserving custody's original callback order.
+
 ### What goes where
 
 | Put it in `common/` | Put it in `fabric/` |
@@ -134,6 +141,31 @@ draw mixins read them. A handler for a loader event is a
 plain public method the loader's client entry point registers, where the class used to register it, so each event runs
 its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
 `clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
+
+### Data on vanilla entities
+
+State DigiCube keeps on an entity class it does not own (a mixin on `LivingEntity`, say) lives in the loader's data
+attachments behind a platform seam, never in `SynchedEntityData` defined from a mixin: NeoForge refuses synced data
+added to a foreign class. The combat marks are the example (`CombatMarkStore`, `IPlatformHelper.combatMarks()`,
+[combat.md](combat.md#combat-marks)). The server keeps its own copy and reads it at once; `MixinServerEntity` puts it
+in the attachment only from vanilla's ordinary tracker send, `ServerEntity.sendChanges` right after
+`updateDataBeforeSync`, each tick, so a client gets the marks in the same flush as that tick's on-fire flag and health,
+which its renderers read with them. An attachment synced as soon as it is set would arrive a tick early, and a Burn
+would end a frame before its fire. Pairing (`sendPairingData`) never writes it: the new client is already among the
+trackers then, so a write would reach it before its spawn packet (an unknown target) and reach the others ahead of the
+entity data. A client that starts tracking the body gets the values last sent, from the loader's start-tracking sync
+after the spawn packet, as vanilla's pairing sends it the entity data last sent; the client marks check's pairing case
+pins this ([checks.md](checks.md#client-marks)). Fabric's `FabricCombatMarkStore` syncs a changed attachment to the
+body itself and to every client tracking it, and, with no persistence codec, never saves it. Fabric also copies a
+body's attachments to the body a dimension change makes (and a player's to the body it gets leaving the End, not after
+a death): clients there see the old marks until the tracker's next send, a tick at most; the server reads its own
+copy, which starts empty. NeoForge's store belongs at the same seam, setting a value only when it changed.
+
+A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
+value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
+marked bodies retain intermediate movement and head updates without forcing velocity updates through `needsSync`.
+`sendPairingData` leaves it pending; `sendDirtyEntityData` consumes it after `packDirty`. The real packet cadence,
+unmarked control and transient pairing case are pinned by `mark_tracker_checks` ([checks.md](checks.md#client-marks)).
 
 ## Assets vs data
 

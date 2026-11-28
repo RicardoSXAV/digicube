@@ -79,7 +79,7 @@ read it from there.
 | [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, `runs/` folders, crash logs |
 | [agents/releasing.md](agents/releasing.md) | a release: version numbers, tags and their changelog, the CurseForge upload, the jar |
 | [agents/branches.md](agents/branches.md) | work for a later release (`update/` branches, worktrees), merging into `main`, agents sharing a checkout |
-| [agents/testing.md](agents/testing.md) | verifying server behaviour: `DIGICUBE_SCENARIO` runs, balance runs, gait checks |
+| [agents/testing.md](agents/testing.md), [poses](agents/scene-poses.md) | server scenarios, balance, gait checks; client pose images |
 | [agents/checks.md](agents/checks.md) | the index of every named check and regression task |
 | [agents/domain.md](agents/domain.md) | species sheets (`DigimonSpecies`), evolution and growth, ownership, the first partner (`StarterFlow`), levels and XP (`Progression`), defeat, healing and food, drops (`DigimonDrops`, Digimeat), creative play, the scan and Digitama (`Scan`, `DigitamaItem`), spawning and its regions, whom wild Digimon fight (`WildGrudge`) |
 | [agents/combat.md](agents/combat.md) | crits (`CriticalHits`), combat marks (`CombatMarkState`, `FreezeMark`), attacks as data (`DigimonAttack`, `IceCombo`, `PounceAttacks`, `BreathAttacks`), tactics (`DigimonTactics`) and matchup balance, wraps (`ConstrictionCoil`), ink, projectiles |

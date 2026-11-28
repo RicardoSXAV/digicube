@@ -54,6 +54,16 @@ public final class FlightLook {
     public int landAge() { return landAge; }
     public float landWeight() { return landWeight; }
 
+    /** A detached client preview's fixed carriage and wing clock, without advancing world effects. */
+    void preview(String posture, float at) {
+        cruise = pCruise = posture.equals("fly") ? 1 : 0;
+        dash = pDash = posture.equals("fly_dash") ? 1 : 0;
+        dive = pDive = posture.equals("fly_dive") ? 1 : 0;
+        brake = pBrake = posture.equals("fly_brake") ? 1 : 0;
+        power = pPower = posture.equals("fly_dash") || posture.equals("takeoff") ? 1 : .4F;
+        wing = pWing = at;
+    }
+
     public void tick(DigimonEntity e) {
         pCruise = cruise; pDash = dash; pDive = dive; pBrake = brake; pBank = bank; pPitch = pitch; pPower = power; pWing = wing; pSpeed = speed;
         boomAge++; landAge++;
