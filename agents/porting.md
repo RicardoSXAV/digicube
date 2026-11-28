@@ -15,7 +15,13 @@ The layout already anticipates this, so no rewrite is required:
    NeoForge-only mixins.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
-   sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. Client keys use
+   sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. `NetworkingBinding` is the
+   one `RegisterPayloadHandlersEvent` listener: every `DCPayloads` type on an `optional()` registrar, version `"1"`,
+   the clientbound ones without a handler. `ClientNetworkingBinding` gives each of those a handler in
+   `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
+   development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
+   `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
+   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
