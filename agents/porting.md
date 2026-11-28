@@ -12,7 +12,9 @@ The layout already anticipates this, so no rewrite is required:
    `neoforge/runs/client` and `neoforge/runs/server`.
 3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
    `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
-   NeoForge-only mixins.
+   NeoForge-only mixins. `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the
+   return of `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector
+   `order`). `ClientTickEvent` waits for the game to load and ends the tick before that hook.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. Client keys use
