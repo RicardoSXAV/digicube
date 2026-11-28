@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonSpeciesRegistry;
@@ -7,7 +7,6 @@ import com.digicube.entity.ai.AerialInput;
 import com.digicube.entity.ai.FlightPhase;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +29,7 @@ import java.util.function.Supplier;
  * the ground at a dummy a Rookie's height and its ram from the wing at one on a pillar, Mega Blaster passing a dummy that
  * sidesteps it (a shock) and striking one that stands (the whole shot), its two stacked uses, what the casts cost the
  * flight reserve and the slow refill in a fight. The verdict line starts with
- * {@code [kabuterimon] RESULT}.
+ * {@code [kabuterimon] RESULT} and the run ends with {@code [scenario] PASS|FAIL kabuterimon_checks}.
  */
 public final class KabuterimonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -64,7 +63,7 @@ public final class KabuterimonScenario {
                 mount = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("kabuterimon")), 20, new Vec3(.5, FLOOR, -20));
                 mount.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
                 mount.setHealth(mount.getMaxHealth());
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "BeetleRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "BeetleRider"));
                 mount.seatScenarioRider(rider);
                 seat(rider, mount);
                 mount.driveScenarioRider(true, false);
@@ -305,6 +304,7 @@ public final class KabuterimonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[kabuterimon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} kabuterimon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
