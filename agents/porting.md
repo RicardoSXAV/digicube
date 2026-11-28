@@ -11,8 +11,14 @@ The layout already anticipates this, so no rewrite is required:
    `neoForge { version = neoforge_version }`; its client and server runs play in
    `neoforge/runs/client` and `neoforge/runs/server`.
 3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
-   `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
-   NeoForge-only mixins.
+   `fabric.mod.json` from the same properties. Its `[[mixins]]` name the shared `digicube.mixins.json` and then
+   `digicube.neoforge.mixins.json`, which lists the NeoForge-only mixins, in `fabric.mod.json`'s order. Every
+   shared mixin applies once to NeoForge's patched classes (a `Mixing ... from digicube.mixins.json` line in
+   `logs/debug.log` when its target loads). Where a patch adds NeoForge code at an injection point, the hook runs
+   beside that code: `MixinMinecraft`'s end of tick right after `ClientTickEvent.Post`, `MixinCamera`'s field of
+   view after `ViewportEvent.ComputeFov`, `MixinLivingEntity`'s `hurtServer` change before NeoForge's damage
+   events; a cancel in `MixinGuiGraphicsExtractor` or `MixinScreenEffectRenderer` also skips NeoForge's item
+   decorators or its fire-overlay event.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. Client keys use
