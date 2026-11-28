@@ -4,7 +4,10 @@
   "package": "com.digicube.neoforge.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [],
-  "client": [],
+  "client": [
+    "MixinLevelExtractor",
+    "MixinLevelRenderer"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
