@@ -187,7 +187,7 @@ and a Digitama in the Digivice, an Analyzer record with marks and a bar in every
 UUID, species, level and name, nothing announced. The level stays frozen; the server still ticks, so the Digitama's
 hatch countdown runs on.
 
-Every client scenario (dump and scenes) runs unattended (`ClientScenarioRun`: a
+Every client scenario runs unattended (`ClientScenarioRun`: a
 development run with `DIGICUBE_CLIENT_SCENARIO` set): `MixinMinecraft` skips the game's `glfwShowWindow`,
 `MixinLibrary` sets the OpenAL listener's gain to zero and `MixinFramerateLimitTracker` caps the frame rate at 30 (one
 frame or more per tick), so a run never takes the focus, the mouse or the speakers and leaves the GPU to other games,

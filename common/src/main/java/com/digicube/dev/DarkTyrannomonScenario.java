@@ -1,11 +1,10 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +26,7 @@ import java.util.function.Supplier;
  * steps round after it no faster than its pivot plants its feet, gathering into the turn and braking out of it, and gets
  * there. Walking, the view swings round: the body comes round faster than it does standing (its full turn rate back as it
  * walks off) and no faster than the sheet's rate. Then, standing again, a swing the other way. The verdict line starts
- * with {@code [darktyrannomon] RESULT}.
+ * with {@code [darktyrannomon] RESULT} and the run ends with {@code [scenario] PASS|FAIL darktyrannomon_checks}.
  */
 public final class DarkTyrannomonScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -59,7 +58,7 @@ public final class DarkTyrannomonScenario {
                 mount = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("darktyrannomon")), 20, new Vec3(.5, FLOOR, -20));
                 mount.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
                 mount.setHealth(mount.getMaxHealth());
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "TyrantRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "TyrantRider"));
                 mount.seatScenarioRider(rider);
                 seat(rider, mount);
                 mount.driveScenarioRider(true, false);
@@ -204,6 +203,7 @@ public final class DarkTyrannomonScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[darktyrannomon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} darktyrannomon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
     }
 }
