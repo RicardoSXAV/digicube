@@ -5,9 +5,10 @@ import com.digicube.digimon.FreezeMark;
 import com.digicube.digimon.IceCombo;
 
 /**
- * Combat marks of any living entity: a tracked, packed readout for the client's emblems, and the
- * server-side gauges that hits pay into (Cold from frost contact, Crack from stone blows, Freeze from
- * Garurumon's frost). Effect durations remain server-owned.
+ * Combat marks of any living entity: two packed readouts for the client's emblems, kept in the loader's
+ * {@link CombatMarkStore} and synced to every client tracking the body, and the server-side gauges that hits pay
+ * into (Cold from frost contact, Crack from stone blows, Freeze from Garurumon's frost). Effect durations remain
+ * server-owned.
  */
 public interface CombatMarkState {
     int HELD = 2, INKED = 4;
