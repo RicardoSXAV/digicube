@@ -29,6 +29,7 @@
     "UtilAccessor",
     "MixinCamera",
     "mounted.MixinMinecraft",
+    "MixinSubmitNodeCollection",
     "MixinEntityRenderer",
     "MixinEntityRenderDispatcher",
     "MixinHumanoidModel",
