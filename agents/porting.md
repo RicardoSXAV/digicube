@@ -28,7 +28,9 @@ The layout already anticipates this, so no rewrite is required:
    order the Fabric entry points first use each family. Every binding's `init(modBus)` runs in a `@Mod`
    constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
    `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
-   and reads them there, never in `init`.
+   and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
+   each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
+   while it is built, just before it loads the saved bindings.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the

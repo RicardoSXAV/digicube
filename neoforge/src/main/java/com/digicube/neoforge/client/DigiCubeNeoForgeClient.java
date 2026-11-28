@@ -1,6 +1,7 @@
 package com.digicube.neoforge.client;
 
 import com.digicube.Constants;
+import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.neoforge.client.bind.ClientEventLifecycleBinding;
 import com.digicube.neoforge.client.bind.ClientKeyMappingBinding;
 import com.digicube.neoforge.client.bind.ClientNetworkingBinding;
@@ -21,10 +22,12 @@ import net.neoforged.fml.common.Mod;
 public final class DigiCubeNeoForgeClient {
 
     public DigiCubeNeoForgeClient(IEventBus modBus) {
+        // One party session for the client, as in DigiCubeFabricClient: every family that touches it gets this one.
+        PartyClient party = new PartyClient();
         // One binding per client Fabric API family, in the order DigiCubeFabricClient first uses each.
         ClientEventLifecycleBinding.init(modBus);
         ClientNetworkingBinding.init(modBus);
-        ClientKeyMappingBinding.init(modBus);
+        ClientKeyMappingBinding.init(modBus, party);
         EventClientPlayerBinding.init(modBus);
         ClientRenderingBinding.init(modBus);
         ClientScreenBinding.init(modBus);
