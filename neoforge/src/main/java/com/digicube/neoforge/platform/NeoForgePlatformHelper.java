@@ -1,6 +1,8 @@
 package com.digicube.neoforge.platform;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
+import com.digicube.neoforge.bind.AttachmentBinding;
 import com.digicube.neoforge.bind.GameRuleBinding;
 import com.digicube.neoforge.bind.ObjectBuilderBinding;
 import com.digicube.platform.services.IPlatformHelper;
@@ -87,5 +89,10 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
         // The event reads the level from the player; an uncancelled event answers null, Fabric's PASS.
         InteractionResult result = CommonHooks.onItemRightClick(player, hand);
         return result == null ? InteractionResult.PASS : result;
+    }
+
+    @Override
+    public CombatMarkStore combatMarks() {
+        return AttachmentBinding.combatMarks();
     }
 }
