@@ -73,6 +73,12 @@ last image. Disposable collectors check target identity, all geometry branches, 
 and native drain cleanup; no GPU drawing or extra capture occurs. `[client-submit-routing] PASS` precedes the
 ordinary scene verdict. These observations do not establish water, ice or GUI pixel identity.
 
+With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations of `Cube.compile` after the
+last image. `CubeHookDiagnostics` records ordinary and native paths, vertex arguments, repeated marking, fresh
+unmarked cubes and consumer failures on disposable cubes, checking that poses and geometry stay unchanged.
+`[client-cube-hook] PASS` precedes the ordinary scene verdict; rendered images and the transformed injection
+structure remain separate checks.
+
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`); `./gradlew :<module>:<task>` runs one alone. The compiled client models
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its

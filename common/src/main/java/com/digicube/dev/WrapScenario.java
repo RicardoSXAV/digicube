@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digimon.ConstrictionCoil;
@@ -8,7 +8,6 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,7 +69,7 @@ public final class WrapScenario {
                 for (int cx = -3; cx <= 2; cx++) for (int cz = -3; cz <= 2; cz++) level.setChunkForced(cx, cz, true);
                 com.digicube.spawn.WildSpawner.clear(level);
                 build(level);
-                rider = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "WrapRider"));
+                rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "WrapRider"));
                 steps = plan();
                 if (ONLY != null) steps.removeIf(step -> !step.name().contains(ONLY));
                 stepIndex = 0;
