@@ -7,7 +7,6 @@
   "client": [
     "MixinCamera",
     "MixinSubmitNodeCollection",
-    "MixinItemInHandRenderer",
     "MixinHud"
   ],
   "server": [],
