@@ -20,25 +20,35 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * {@code DIGICUBE_CLIENT_SCENARIO=marks} (development only, inert otherwise): the combat marks as a client receives
  * them. It makes the scenes world ({@link SceneWorld}), joins it and stages it, then on the integrated server Burns
  * bodies the way a Digimon's fire does ({@link DigimonEntity#scorch}) and reads every frame on the client: a cow whose
  * fire runs out, one doused by water, one put out as a dousing shot does it, and the tamer itself (the view's fire);
- * then a cow Inked and Exposed, whose emblems show and then clear. A Burned body must never be drawn under vanilla's
- * fire with its Burn gone (the Burn's renderers hide vanilla's fire only while the Burn lasts), nor carry a Burn while
- * not alight: the fire flag and the readouts reach the client together. Each case logs
- * {@code [client-marks] PASS|FAIL <case> ...}; the run ends with {@code [client-scenario] PASS|FAIL marks cases=<n>
- * failed=<n>} and quits. {@code MixinMinecraft} runs it at the end of each client tick and at the start of each frame.
+ * then a cow Inked and Exposed, whose emblems show and then clear; last, an Inked cow out of the tamer's tracking range
+ * comes back beside it and is paired again, three times. A Burned body must never be drawn under vanilla's fire with
+ * its Burn gone (the Burn's renderers hide vanilla's fire only while the Burn lasts), nor carry a Burn while not alight:
+ * the fire flag and the readouts reach the client together. A body paired again must reach the client with its marks,
+ * and no readout may reach the client before the body does (the loader logs a warning naming an attachment). Each case
+ * logs {@code [client-marks] PASS|FAIL <case> ...}; the run ends with {@code [client-scenario] PASS|FAIL marks
+ * cases=<n> failed=<n>} and quits. {@code MixinMinecraft} runs it at the end of each client tick and at the start of each frame.
  */
 public final class MarksScenario {
 
@@ -54,6 +64,10 @@ public final class MarksScenario {
     private static final int WATER_TICKS = 10;
     /** The Inked and Exposed case's effects, in ticks. */
     private static final int MARK_TICKS = 60;
+    /** The pairing case: where its cow waits out of the tamer's tracking range, in a chunk kept loaded, and comes back to. */
+    private static final double FAR_X = 408.5, NEAR_X = 0.5, PAIRING_Z = 4.5;
+    /** The pairing case's cycles, its Inked in ticks, and the ticks the cow stays out of range and then beside the tamer. */
+    private static final int PAIRING_CYCLES = 3, PAIRING_INK_TICKS = 100, FAR_TICKS = 15, NEAR_TICKS = 20;
 
     private static MarksScenario run;
 
@@ -91,6 +105,7 @@ public final class MarksScenario {
         burnCase("shot", -2.5, 4.5, 200, Douse.SHOT, false);
         burnCase("view", 0, 0, 60, Douse.NONE, true);
         markCase();
+        pairingCase();
     }
 
     public static void tick(Minecraft minecraft) {
@@ -207,6 +222,81 @@ public final class MarksScenario {
         });
     }
 
+    /**
+     * A cow in a chunk kept loaded out of the tamer's tracking range is Inked there, then brought beside the tamer, where
+     * the tracker pairs it with the client again; three cycles. Its readouts drain every tick, so each pairing finds them
+     * changed since their last send. The client must lose the cow while it is away and have it back, Inked, each time,
+     * and no warning or error naming an attachment may be logged meanwhile: a readout sent before the body's spawn packet
+     * reaches a client that does not know the body yet, and the loader warns of it.
+     */
+    private void pairingCase() {
+        int[] id = {-1};
+        int[] away = {0}, back = {0};
+        List<String> inks = new ArrayList<>();
+        AttachmentWarnings warnings = new AttachmentWarnings();
+        int chunkX = BlockPos.containing(FAR_X, SceneWorld.Y, PAIRING_Z).getX() >> 4;
+        int chunkZ = BlockPos.containing(FAR_X, SceneWorld.Y, PAIRING_Z).getZ() >> 4;
+        add("pairing: placing the body out of range", WAIT_LIMIT, onServer(server -> {
+            ServerLevel level = server.overworld();
+            level.setChunkForced(chunkX, chunkZ, true);
+            Mob cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+            if (cow == null) throw new IllegalStateException("no cow");
+            cow.snapTo(FAR_X, SceneWorld.Y, PAIRING_Z, 180, 0);
+            cow.setNoAi(true);
+            cow.setNoGravity(true);
+            cow.setInvulnerable(true);
+            level.addFreshEntity(cow);
+            id[0] = cow.getId();
+        }));
+        add("pairing: loading the body out of range", WAIT_LIMIT,
+                onServerUntil(server -> server.overworld().getEntity(id[0]) != null));
+        add("pairing: listening for attachment warnings", WAIT_LIMIT, minecraft -> {
+            warnings.listen();
+            return true;
+        });
+        for (int cycle = 1; cycle <= PAIRING_CYCLES; cycle++) {
+            String name = "pairing: cycle " + cycle;
+            add(name + ", Inking the body out of range", WAIT_LIMIT, onServer(server -> {
+                LivingEntity cow = (LivingEntity) server.overworld().getEntity(id[0]);
+                cow.teleportTo(FAR_X, SceneWorld.Y, PAIRING_Z);
+                cow.addEffect(new MobEffectInstance(DCEffects.INKED, PAIRING_INK_TICKS));
+            }));
+            add(name + ", waiting out of range", WAIT_LIMIT, wait(FAR_TICKS));
+            add(name + ", away", WAIT_LIMIT, minecraft -> {
+                if (minecraft.level.getEntity(id[0]) == null) away[0]++;
+                return true;
+            });
+            add(name + ", bringing the body beside the tamer", WAIT_LIMIT, onServer(server ->
+                    server.overworld().getEntity(id[0]).teleportTo(NEAR_X, SceneWorld.Y, PAIRING_Z)));
+            add(name + ", waiting beside the tamer", WAIT_LIMIT, wait(NEAR_TICKS));
+            add(name + ", back", WAIT_LIMIT, minecraft -> {
+                float ink = minecraft.level.getEntity(id[0]) instanceof CombatMarkState marks
+                        ? CombatMarkState.inkRemaining(marks.digicube$marks()) : -1;
+                if (ink > 0) back[0]++;
+                inks.add(String.format(Locale.ROOT, "%.2f", ink));
+                return true;
+            });
+        }
+        add("pairing: done listening", WAIT_LIMIT, minecraft -> {
+            warnings.close();
+            return true;
+        });
+        add("pairing: clearing up", WAIT_LIMIT, onServer(server -> {
+            ServerLevel level = server.overworld();
+            level.getEntity(id[0]).discard();
+            level.setChunkForced(chunkX, chunkZ, false);
+        }));
+        add("pairing: verdict", WAIT_LIMIT, minecraft -> {
+            List<String> seen = warnings.seen();
+            boolean pass = away[0] == PAIRING_CYCLES && back[0] == PAIRING_CYCLES && warnings.heard() && seen.isEmpty();
+            verdict((pass ? "PASS" : "FAIL") + " pairing: " + PAIRING_CYCLES + " cycles, away from the client in "
+                    + away[0] + ", back Inked in " + back[0] + " (ink " + String.join(", ", inks) + "); log heard "
+                    + warnings.heard() + ", attachment warnings " + seen.size()
+                    + (seen.isEmpty() ? "" : ": " + String.join(" | ", seen)));
+            return true;
+        });
+    }
+
     private void verdict(String line) {
         cases++;
         if (line.startsWith("FAIL")) failures.add(line);
@@ -246,6 +336,24 @@ public final class MarksScenario {
         return minecraft.player != null && minecraft.player.tickCount >= FIRST_JOIN_TICKS;
     }
 
+    /** Asks the integrated server, on its own thread, each client tick until {@code test} holds there. */
+    private static Action onServerUntil(Predicate<MinecraftServer> test) {
+        CompletableFuture<?>[] pending = {null};
+        boolean[] held = {false};
+        return minecraft -> {
+            MinecraftServer server = minecraft.getSingleplayerServer();
+            if (server == null) throw new IllegalStateException("no integrated server");
+            if (pending[0] == null || pending[0].isDone()) {
+                if (pending[0] != null) pending[0].join();
+                if (held[0]) return true;
+                pending[0] = server.submit(() -> {
+                    held[0] = test.test(server);
+                });
+            }
+            return false;
+        };
+    }
+
     /** Runs {@code work} once on the integrated server's thread; done when it has run (a failure is thrown). */
     private static Action onServer(Consumer<MinecraftServer> work) {
         CompletableFuture<?>[] done = {null};
@@ -259,6 +367,57 @@ public final class MarksScenario {
             done[0].join();
             return true;
         };
+    }
+
+    /**
+     * Every warning or error naming an attachment, logged on any thread while it listens: a loader's warning that a client
+     * got an attachment for a body it does not know. It must hear its own cue first, so a capture that misses the game's
+     * log cannot pass.
+     */
+    private static final class AttachmentWarnings extends AbstractAppender {
+        private static final String NAME = "DigiCubeClientMarksAttachments";
+        private static final String CUE = "[client-marks] pairing: listening for attachment warnings";
+        private final List<String> seen = Collections.synchronizedList(new ArrayList<>());
+        private volatile boolean heard;
+
+        private AttachmentWarnings() {
+            super(NAME, null, null, true, Property.EMPTY_ARRAY);
+        }
+
+        @Override
+        public void append(LogEvent event) {
+            String message = event.getMessage().getFormattedMessage();
+            if (CUE.equals(message)) heard = true;
+            if (event.getLevel().isMoreSpecificThan(Level.WARN)
+                    && (message.toLowerCase(Locale.ROOT).contains("attachment")
+                    || String.valueOf(event.getLoggerName()).toLowerCase(Locale.ROOT).contains("attachment")))
+                seen.add(message.replace('\n', ' '));
+        }
+
+        private void listen() {
+            start();
+            LoggerContext context = LoggerContext.getContext(false);
+            context.getConfiguration().getRootLogger().addAppender(this, Level.INFO, null);
+            context.updateLoggers();
+            Constants.LOG.info(CUE);
+        }
+
+        private void close() {
+            LoggerContext context = LoggerContext.getContext(false);
+            context.getConfiguration().getRootLogger().removeAppender(NAME);
+            context.updateLoggers();
+            stop();
+        }
+
+        private boolean heard() {
+            return heard;
+        }
+
+        private List<String> seen() {
+            synchronized (seen) {
+                return List.copyOf(seen);
+            }
+        }
     }
 
     /** One body's frames on the client. */

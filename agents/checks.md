@@ -96,8 +96,11 @@ makes the scenes world (`SceneWorld`, not frozen), sets bodies alight as a Digim
 and reads every frame on the client at the start of `Minecraft.renderFrame`: a cow whose fire runs out, one doused by
 water, one put out as a dousing shot does, the tamer itself (its view's fire), and a cow Inked and Exposed whose
 emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
-Burn with no fire. Each case logs `[client-marks] PASS|FAIL <case>` with its frame counts; the run quits with
-`[client-scenario] PASS|FAIL marks cases=5 failed=<n>`.
+Burn with no fire. Last, `pairing`: a cow Inked in a forced chunk out of the tamer's tracking range comes back beside
+it three times; each time the client must lose it, then have it back Inked, and no warning or error naming an
+attachment may be logged (a readout sent before the spawn packet reaches a client that does not know the body). Each
+case logs `[client-marks] PASS|FAIL <case>` with its counts; the run quits with
+`[client-scenario] PASS|FAIL marks cases=6 failed=<n>`.
 
 `DIGICUBE_SCENARIO=mark_tracker_checks` (`MarkTrackerScenario`) records a real vanilla `ServerEntity` tracker's
 movement, head and velocity packets for a moving, turning cow outside the level's entity list. The unmarked control
