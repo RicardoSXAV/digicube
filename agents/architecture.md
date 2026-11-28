@@ -86,6 +86,12 @@ interface you must add a matching file there**, or the mod crashes on startup wi
 Do not create a service for a one-off. Services are for capabilities that genuinely
 differ per loader.
 
+For development scenarios, `IPlatformHelper.ridingStandInPlayer` and `mortalStandInPlayer` retain the loader's
+specialized passenger and damage behavior for battle and death checks. `beforeItemUse` invokes the loader's actual
+item-use callbacks for the recall refusal check. `CombatScenario.tickItemScenarios` runs Digivice and recall checks
+at their earlier end-of-level-tick slot, before natural spawning; `CombatScenario.tick` dispatches the other scenarios
+after spawning. Both `_reload` variants use the item dispatcher, preserving custody's original callback order.
+
 ### What goes where
 
 | Put it in `common/` | Put it in `fabric/` |
