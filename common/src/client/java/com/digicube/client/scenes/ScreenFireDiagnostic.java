@@ -3,6 +3,7 @@ package com.digicube.client.scenes;
 import com.digicube.Constants;
 import com.digicube.entity.CombatMarkState;
 import com.digicube.fabric.client.render.BurnedVisuals;
+import com.digicube.platform.Services;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -251,7 +252,8 @@ final class ScreenFireDiagnostic {
         final LocalPlayer player;
         final List<Saved> values = new ArrayList<>();
         final Slot<Byte> flags;
-        final Slot<Integer> marks;
+        /** The player's two mark readouts as this client holds them ({@link com.digicube.entity.CombatMarkStore}). */
+        final int marks, marks2;
         final Slot<Float> health;
         final Map<Integer, Float> last;
         final boolean hadLast;
@@ -271,7 +273,8 @@ final class ScreenFireDiagnostic {
             this.player = player;
             // Discover and validate every field before the first mutation.
             flags = slot(player, Entity.class, "DATA_SHARED_FLAGS_ID");
-            marks = slot(player, LivingEntity.class, "digicube$MARKS2");
+            marks = ((CombatMarkState) player).digicube$marks();
+            marks2 = ((CombatMarkState) player).digicube$marks2();
             health = slot(player, LivingEntity.class, "DATA_HEALTH_ID");
             originalDirty = player.getEntityData().isDirty();
             originalNoPhysics = player.noPhysics;
@@ -300,7 +303,7 @@ final class ScreenFireDiagnostic {
 
         void stage(Mark mark, View view, BlockPos witness, boolean blocked, boolean water) {
             flags.item.setValue((byte) ((flags.original & ~1) | (mark.onFire ? 1 : 0)));
-            marks.item.setValue((marks.original & ~(CombatMarkState.BURN_UNITS << 8))
+            Services.PLATFORM.combatMarks().set(player, marks, (marks2 & ~(CombatMarkState.BURN_UNITS << 8))
                     | CombatMarkState.pack2(0, false, mark.burn));
             health.item.setValue(mark.alive ? Math.max(1F, health.original) : 0F);
             write(fireTicks, player, 0); // Client synchronized flag, without remaining-fire fallback.
@@ -323,13 +326,14 @@ final class ScreenFireDiagnostic {
                 catch (RuntimeException problem) { if (failure == null) failure = problem; else failure.addSuppressed(problem); }
             }
             flags.restore();
-            marks.restore();
+            Services.PLATFORM.combatMarks().set(player, marks, marks2);
             health.restore();
             player.noPhysics = originalNoPhysics;
             if (hadLast) last.put(player.getId(), oldLast); else last.remove(player.getId());
             if (failure != null) throw failure;
             flags.verify();
-            marks.verify();
+            require(((CombatMarkState) player).digicube$marks() == marks
+                    && ((CombatMarkState) player).digicube$marks2() == marks2, "mark readout restoration failed");
             health.verify();
             require(player.getEntityData().isDirty() == originalDirty, "aggregate entity-data dirtiness changed");
             require(player.noPhysics == originalNoPhysics, "noPhysics restoration failed");

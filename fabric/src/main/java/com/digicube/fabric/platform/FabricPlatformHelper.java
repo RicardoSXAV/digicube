@@ -1,5 +1,6 @@
 package com.digicube.fabric.platform;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.fabric.mode.FabricModes;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.platform.services.IPlatformHelper;
@@ -94,6 +95,11 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand) {
         return UseItemCallback.EVENT.invoker().interact(player, level, hand);
+    }
+
+    @Override
+    public CombatMarkStore combatMarks() {
+        return FabricCombatMarkStore.INSTANCE;
     }
 
     /**

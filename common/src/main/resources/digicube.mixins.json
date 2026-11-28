@@ -7,6 +7,7 @@
     "MixinGiveCommand",
     "MixinLivingEntity",
     "MixinLevel",
+    "MixinServerEntity",
     "MixinServerLevel"
   ],
   "client": [
@@ -29,12 +30,14 @@
     "UtilAccessor",
     "MixinCamera",
     "mounted.MixinMinecraft",
+    "MixinSubmitNodeCollection",
     "MixinEntityRenderer",
     "MixinEntityRenderDispatcher",
     "MixinHumanoidModel",
     "MixinModelPartCube",
     "MixinLivingEntityRenderer",
     "MixinScreenEffectRenderer",
+    "MixinItemInHandRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",
     "MixinHud",
