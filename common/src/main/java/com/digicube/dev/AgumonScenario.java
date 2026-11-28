@@ -25,7 +25,7 @@ import java.util.*;
  * leaping claws land (from 1.2 to 3.6 blocks out, on small and big bodies), never before the landing and never at the
  * cost of a fall; and the Burn a ball leaves, which water puts out. The prey is driven along a scripted path (walking
  * and sprinting speeds of a player, jumps with vanilla gravity) and never fights back. Opt-in through
- * {@link CombatScenario} as {@code agumon_checks}.
+ * {@link CombatScenario} as {@code agumon_checks}; the run ends with {@code [scenario] PASS|FAIL agumon_checks}.
  */
 final class AgumonScenario {
     /**
@@ -312,6 +312,7 @@ final class AgumonScenario {
         done = true;
         for (String line : SUMMARY) Constants.LOG.info("[agumon-checks] {}", line);
         Constants.LOG.info("[agumon-checks] RESULT {} passed={} failed={}", failed == 0 ? "PASS" : "FAIL", passed, failed);
+        Constants.LOG.info("[scenario] {} agumon_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", passed, failed, passed + failed);
         level.getServer().halt(false);
     }
 }

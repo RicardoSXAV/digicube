@@ -23,6 +23,7 @@ public class DigiCubeFabric implements ModInitializer {
     public void onInitialize() {
         DigiCube.init();
         FabricPayloadTypes.register();
+        com.digicube.fabric.platform.FabricCombatMarkStore.init();
         com.digicube.fabric.mode.FabricModes.init();
         com.digicube.fabric.digivice.FabricDigivices.init();
         DCCreativeTabs.init();
@@ -37,11 +38,6 @@ public class DigiCubeFabric implements ModInitializer {
         ServerTickEvents.END_LEVEL_TICK.register(WildSpawner::tick);
         // Headless combat rehearsals on a development server (DIGICUBE_SCENARIO); inert otherwise.
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.dev.CombatScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.ShellmonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.DarkTyrannomonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.KabuterimonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.SeadramonScenario::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.WrapScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.BattleScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.AnalyzerScenario::tick);
         ServerTickEvents.END_LEVEL_TICK.register(com.digicube.fabric.dev.OrderScenario::tick);
