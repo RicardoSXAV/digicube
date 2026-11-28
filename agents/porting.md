@@ -11,13 +11,21 @@ The layout already anticipates this, so no rewrite is required:
    `neoForge { version = neoforge_version }`; its client and server runs play in
    `neoforge/runs/client` and `neoforge/runs/server`.
 3. `neoforge/src/main/resources/META-INF/neoforge.mods.toml` carries every field of
-   `fabric.mod.json` from the same properties; `digicube.neoforge.mixins.json` lists the
-   NeoForge-only mixins.
+   `fabric.mod.json` from the same properties. Its `[[mixins]]` name the shared `digicube.mixins.json` and then
+   `digicube.neoforge.mixins.json`, which lists the NeoForge-only mixins, in `fabric.mod.json`'s order. Every
+   shared mixin applies once to NeoForge's patched classes, when its target loads. Mixin logs each application
+   (`Mixing ... from digicube.mixins.json`) at DEBUG, which the dev runs' INFO logging drops; the JVM property
+   `mixin.debug.verbose=true` logs it at INFO. Where a patch adds NeoForge code at an injection point, the hook runs
+   beside that code: `MixinMinecraft`'s end of tick right after `ClientTickEvent.Post`, `MixinCamera`'s field of
+   view after `ViewportEvent.ComputeFov`, `MixinLivingEntity`'s `hurtServer` change before NeoForge's damage
+   events; a cancel in `MixinGuiGraphicsExtractor` or `MixinScreenEffectRenderer` also skips NeoForge's item
+   decorators or its fire-overlay event.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
-   sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. `NetworkingBinding` is the
-   one `RegisterPayloadHandlersEvent` listener: every `DCPayloads` type on an `optional()` registrar, version `"1"`,
-   the clientbound ones without a handler. `ClientNetworkingBinding` gives each of those a handler in
+   sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
+   `FMLEnvironment`, `FMLPaths`; a missing config directory is made at the call, as on Fabric). `NetworkingBinding`
+   is the one `RegisterPayloadHandlersEvent` listener: every `DCPayloads` type on an `optional()` registrar, version
+   `"1"`, the clientbound ones without a handler. `ClientNetworkingBinding` gives each of those a handler in
    `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
    development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
    `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
@@ -41,7 +49,9 @@ The layout already anticipates this, so no rewrite is required:
    order the Fabric entry points first use each family. Every binding's `init(modBus)` runs in a `@Mod`
    constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
    `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
-   and reads them there, never in `init`.
+   and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
+   each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
+   while it is built, just before it loads the saved bindings.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
@@ -50,6 +60,13 @@ The layout already anticipates this, so no rewrite is required:
    ([architecture.md](architecture.md#shared-client-code)).
 7. `./gradlew build` runs the Fabric module's client regression tests on NeoForge too
    ([checks.md](checks.md#the-client-tests-on-neoforge)).
+8. `ClientRenderingBinding` registers model layers and entity renderers in `EntityRenderersEvent`, and HUD
+   elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
+   `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
+   added layers with the HUD hidden and, after the hotbar, in spectator mode, so each element carries its anchor's
+   condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
+   `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
+   `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
 
 `neoforge_version` is already pinned in `gradle.properties`.
 
