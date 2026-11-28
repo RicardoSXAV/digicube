@@ -36,7 +36,8 @@ the row (`mark_freeze_resist`) and never counts toward it. The first readout is 
 the second (`digicube$marks2`: Exposed bits 0-7, Burn 8-14, the Freeze gauge 15-21, the ice 22-28, its flash 29, frost
 resistance 30, bit 31 free).
 
-Every living entity's two tracked ints (`MixinLivingEntity`) drive `CombatMarkBadges` in `common/src/client`.
+Every living entity's two ints (`CombatMarkStore`, [architecture](architecture.md#data-on-vanilla-entities)) drive
+`CombatMarkBadges` in `common/src/client`.
 `EntityRenderHooks.extract` fills the marks; `FabricBodyVisuals` wires row extraction and submits. Add marks there
 and as `CombatMark` constants, never new synced fields. The Analyzer's guide and record use `CombatMark.of(attack)`
 for the mark from a move's data and kind, and `showing(marks, marks2)` for the same emblems as the badges.

@@ -30,7 +30,8 @@ import java.util.UUID;
  * every {@link AnalyzerWitness#INTERVAL_TICKS} ticks. The Gabumon goes on record after a second in sight, the other two
  * do not; a Burn on the Gabumon is recorded the moment its emblem shows, an Exposed on the hidden Tsunomon only once
  * the wall is gone, and the Tsunomon with it. The developer panel's actions then empty the record and fill it whole.
- * The verdict line starts with {@code [analyzer-checks] RESULT}.
+ * The verdict line starts with {@code [analyzer-checks] RESULT} and the run ends with
+ * {@code [scenario] PASS|FAIL analyzer_checks}.
  */
 public final class AnalyzerScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
@@ -147,6 +148,8 @@ public final class AnalyzerScenario {
         for (DigimonEntity digimon : new DigimonEntity[]{ahead, behind, hidden}) if (digimon != null) digimon.discard();
         Constants.LOG.info("[analyzer-checks] RESULT {} of {} checks passed{}", passed.size(), passed.size() + failures.size(),
                 failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
+        Constants.LOG.info("[scenario] {} analyzer_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL",
+                passed.size(), failures.size(), passed.size() + failures.size());
         level.getServer().halt(false);
     }
 }
