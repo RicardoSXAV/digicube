@@ -1,5 +1,6 @@
 package com.digicube.platform.services;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -87,4 +88,11 @@ public interface IPlatformHelper {
     ServerPlayer standInPlayer(ServerLevel level);
     /** Invokes the loader's registered before-item-use callbacks and returns their result unchanged. */
     InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
+
+    /**
+     * Where every living entity keeps its combat marks' two readouts ({@link CombatMarkStore}): the loader's data
+     * attachments, synced to the clients tracking the body. Vanilla's synced entity data is no place for them, since a
+     * mod may not add it to a class it does not own.
+     */
+    CombatMarkStore combatMarks();
 }

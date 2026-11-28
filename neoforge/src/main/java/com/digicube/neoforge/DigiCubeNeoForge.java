@@ -2,6 +2,7 @@ package com.digicube.neoforge;
 
 import com.digicube.Constants;
 import com.digicube.DigiCube;
+import com.digicube.neoforge.bind.AttachmentBinding;
 import com.digicube.neoforge.bind.CommandBinding;
 import com.digicube.neoforge.bind.CreativeTabBinding;
 import com.digicube.neoforge.bind.EntityBinding;
@@ -37,6 +38,7 @@ public final class DigiCubeNeoForge {
         LoaderBinding.init(modBus);
         ObjectBuilderBinding.init(modBus);
         NetworkingBinding.init(modBus);
+        AttachmentBinding.init(modBus);
         GameRuleBinding.init(modBus);
         EventLifecycleBinding.init(modBus);
         EntityEventBinding.init(modBus);
