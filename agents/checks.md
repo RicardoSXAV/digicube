@@ -46,6 +46,8 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `spawn_checks` | wild spawning in real biomes near the world spawn: species per region, levels in band, room for big bodies | [domain.md](domain.md#wild-spawning) |
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](testing.md#registry-dump) |
 | `scenes` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | fixed images of the game | [Client scenes](testing.md#client-scenes) |
+| `marks` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | combat marks as a client reads them, frame by frame: a Burn ends with its fire, emblems show and clear | [Client marks](#client-marks) |
+| `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
@@ -86,3 +88,24 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 `:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
 and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
+
+## Client marks
+
+**Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
+makes the scenes world (`SceneWorld`, not frozen), sets bodies alight as a Digimon's fire does (`DigimonEntity.scorch`)
+and reads every frame on the client at the start of `Minecraft.renderFrame`: a cow whose fire runs out, one doused by
+water, one put out as a dousing shot does, the tamer itself (its view's fire), and a cow Inked and Exposed whose
+emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
+Burn with no fire. Last, `pairing`: a cow Inked in a forced chunk out of the tamer's tracking range comes back beside
+it three times; each time the client must lose it, then have it back Inked, and no warning or error naming an
+attachment may be logged (a readout sent before the spawn packet reaches a client that does not know the body). Each
+case logs `[client-marks] PASS|FAIL <case>` with its counts; the run quits with
+`[client-scenario] PASS|FAIL marks cases=6 failed=<n>`.
+
+`DIGICUBE_SCENARIO=mark_tracker_checks` (`MarkTrackerScenario`) records a real vanilla `ServerEntity` tracker's
+movement, head and velocity packets for a moving, turning cow outside the level's entity list. The unmarked control
+updates at its three-tick interval; draining Inked and Exposed readouts each keep intermediate movement updates.
+Velocity tracking is disabled in the probe: changing a mark must not force velocity packets. Each case logs its
+packet ticks and payloads, followed by `[scenario] PASS|FAIL mark_tracker_checks`. A fourth case changes both packed
+words and returns them to zero between sends: pairing must leave that pending update intact, and an ordinary send
+must consume it so subsequent ticks return to the unmarked interval.
