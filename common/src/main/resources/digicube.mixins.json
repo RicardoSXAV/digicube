@@ -38,6 +38,7 @@
     "MixinScreenEffectRenderer",
     "MixinItemInHandLayer",
     "MixinGuiGraphicsExtractor",
+    "MixinHud",
     "MixinCreateWorldGameTab",
     "MixinWorldListEntry"
   ],
