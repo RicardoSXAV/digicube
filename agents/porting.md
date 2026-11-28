@@ -15,7 +15,8 @@ The layout already anticipates this, so no rewrite is required:
    NeoForge-only mixins.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
-   sends use `ClientPacketDistributor`, and the config directory is `FMLPaths.CONFIGDIR`. Client keys use
+   sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
+   `FMLEnvironment`, `FMLPaths`; a missing config directory is made at the call, as on Fabric). Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts

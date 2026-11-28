@@ -2,6 +2,7 @@ package com.digicube.neoforge.platform;
 
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.neoforge.bind.GameRuleBinding;
+import com.digicube.neoforge.bind.LoaderBinding;
 import com.digicube.neoforge.bind.ObjectBuilderBinding;
 import com.digicube.platform.services.IPlatformHelper;
 import com.mojang.authlib.GameProfile;
@@ -15,9 +16,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -34,12 +32,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public boolean isModLoaded(String modId) {
-        return ModList.get().isLoaded(modId);
+        return LoaderBinding.isModLoaded(modId);
     }
 
     @Override
     public boolean isDevelopmentEnvironment() {
-        return !FMLEnvironment.isProduction();
+        return LoaderBinding.isDevelopmentEnvironment();
     }
 
     @Override
@@ -59,12 +57,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public Path gameDirectory() {
-        return FMLPaths.GAMEDIR.get();
+        return LoaderBinding.gameDirectory();
     }
 
     @Override
     public Path configDirectory() {
-        return FMLPaths.CONFIGDIR.get();
+        return LoaderBinding.configDirectory();
     }
 
     @Override
