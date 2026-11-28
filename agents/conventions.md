@@ -58,8 +58,8 @@ runs it on the server thread. Common code that sends asks `Services.PLATFORM.can
 payload and sends with `sendToPlayer`.
 
 A HUD element goes in through the loader's HUD helper (`FabricHud.after` or `replace` on
-Fabric) against a `HudPlacements.Anchor`, which each helper maps to its loader's own layer id;
-the helper records the placement for the client dump. Never call the loader's HUD registry.
+Fabric, `ClientRenderingBinding`'s on NeoForge) against a `HudPlacements.Anchor`, which each helper maps to its
+loader's own layer id; the helper records the placement for the client dump. Never call the loader's HUD registry.
 
 ### Checklist: adding an item
 

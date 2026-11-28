@@ -11,7 +11,9 @@
   ],
   "client": [
     "client.GameRuleListAccessor",
-    "client.MixinGameRuleListVisitor"
+    "client.MixinGameRuleListVisitor",
+    "MixinLevelExtractor",
+    "MixinLevelRenderer"
   ],
   "server": [],
   "injectors": {
