@@ -20,6 +20,11 @@ The layout already anticipates this, so no rewrite is required:
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
    `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
+   marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
+   readout only when it changed, since `setData` syncs on every call
+   ([architecture.md](architecture.md#data-on-vanilla-entities)). Until the binding registers its synced types, the
+   store keeps nothing: the server reads its own copy and clients read no marks.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family
