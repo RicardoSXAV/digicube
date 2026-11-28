@@ -41,7 +41,8 @@ public final class DigiCubeNeoForgeClient {
         StarterClient starter = new StarterClient();
         ShotAudio shotAudio = new ShotAudio();
         // One binding per client Fabric API family, in the order DigiCubeFabricClient first uses each.
-        ClientEventLifecycleBinding.init(modBus);
+        ClientEventLifecycleBinding.init(modBus, evolutionAudio, breathAudio, party, starter, locator, dev,
+                aerialMount, shotAudio);
         ClientNetworkingBinding.init(modBus, evolutionAudio, breathAudio, party, starter, locator, dev, shotAudio);
         ClientKeyMappingBinding.init(modBus, party);
         EventClientPlayerBinding.init(modBus);

@@ -20,6 +20,9 @@ The layout already anticipates this, so no rewrite is required:
    view after `ViewportEvent.ComputeFov`, `MixinLivingEntity`'s `hurtServer` change before NeoForge's damage
    events; a cancel in `MixinGuiGraphicsExtractor` or `MixinScreenEffectRenderer` also skips NeoForge's item
    decorators or its fire-overlay event.
+   `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
+   `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
+   `ClientTickEvent` waits for the game to load and ends the tick before that hook.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
