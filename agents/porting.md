@@ -27,7 +27,9 @@ The layout already anticipates this, so no rewrite is required:
    store keeps nothing: the server reads its own copy and clients read no marks.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
-   fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". Each Fabric API family
+   fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
+   dependency in `neoforge.mods.toml` is ordered `AFTER`: register events reach mods in that order, and
+   `Mob.createMobAttributes` needs NeoForge's own attributes (`neoforge:swim_speed`) bound. Each Fabric API family
    the Fabric entry points use has one binding class, `com.digicube.neoforge.bind` (client ones in
    `com.digicube.neoforge.client.bind`), called from `DigiCubeNeoForge` or `DigiCubeNeoForgeClient` in the
    order the Fabric entry points first use each family. Every binding's `init(modBus)` runs in a `@Mod`
