@@ -94,6 +94,8 @@ public final class ClientScenes {
                 add("diagnostics/screen-fire", "observing isolated screen effects", WAIT_LIMIT, ScreenFireDiagnostic::run);
             if ("1".equals(System.getenv("DIGICUBE_SUBMIT_ROUTING_DIAGNOSTICS")))
                 add("diagnostics/submit-routing", "observing isolated submit routing", WAIT_LIMIT, ClientSubmitRoutingDiagnostics::run);
+            if ("1".equals(System.getenv("DIGICUBE_CUBE_HOOK_DIAGNOSTICS")))
+                add("diagnostics/cube-hook", "observing native cube compilation", WAIT_LIMIT, CubeHookDiagnostics::run);
         }
     }
 
