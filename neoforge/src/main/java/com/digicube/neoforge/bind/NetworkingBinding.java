@@ -7,6 +7,8 @@ import com.digicube.digivice.DigiviceCursorPayload;
 import com.digicube.digivice.Digivices;
 import com.digicube.entity.ai.AerialInputPayload;
 import com.digicube.mode.DigiCubeModes;
+import com.digicube.party.PartyActionPayload;
+import com.digicube.party.PartyNetworking;
 import com.digicube.registry.DCPayloads;
 import com.digicube.starter.StarterChoicePayload;
 import com.digicube.starter.StarterFlow;
@@ -68,6 +70,7 @@ public final class NetworkingBinding {
     private static Map<CustomPacketPayload.Type<?>, Receiver<?>> receivers() {
         Map<CustomPacketPayload.Type<?>, Receiver<?>> receivers = new HashMap<>();
         put(receivers, DigiviceCursorPayload.TYPE, (server, player, payload) -> DigiviceCursorPayload.handle(player, payload));
+        put(receivers, PartyActionPayload.TYPE, (server, player, payload) -> PartyNetworking.handle(player, payload));
         put(receivers, StarterChoicePayload.TYPE, StarterFlow::handle);
         put(receivers, DevActionPayload.TYPE, DevPanel::handle);
         put(receivers, AerialInputPayload.TYPE, (server, player, payload) -> AerialInputPayload.handle(player, payload));
@@ -118,6 +121,7 @@ public final class NetworkingBinding {
      */
     public static void joined(MinecraftServer server, ServerPlayer player) {
         DigiCubeModes.joined(server, player);
+        PartyNetworking.join(player);
         StarterFlow.offer(server, player, false);
     }
 
@@ -131,6 +135,7 @@ public final class NetworkingBinding {
     public static void disconnected(ServerGamePacketListenerImpl listener) {
         MinecraftServer server = listener.player.level().getServer();
         server.execute(() -> Digivices.disconnect(server, listener.getPlayer()));
+        PartyNetworking.disconnect(listener.player);
         StarterFlow.disconnect(server, listener.player);
     }
 }
