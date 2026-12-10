@@ -23,6 +23,9 @@ The layout already anticipates this, so no rewrite is required:
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
+   `MixinLivingEntityDeath` and `MixinServerPlayerDeath` call `EntityEventBinding` where Fabric's living-entity death
+   events fire: `hurtServer`'s lethal check, before the totem (`LivingDeathEvent` comes after it), and after the
+   drops, at the death broadcast of `die` or the end of `ServerPlayer.die` (no NeoForge event comes there).
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
