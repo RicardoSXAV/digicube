@@ -1,11 +1,10 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digivice.*;
 import com.digicube.platform.Services;
 import com.digicube.registry.DCItems;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -313,12 +312,12 @@ public final class RecallScenario {
         return digimon;
     }
     private ServerPlayer player(ServerLevel level) {
-        var player=FakePlayer.get(level,new GameProfile(UUID.randomUUID(),"RecallTest"));
+        var player=Services.PLATFORM.standInPlayer(level,new GameProfile(UUID.randomUUID(),"RecallTest"));
         player.getInventory().clearContent();player.getInventory().setSelectedSlot(0);player.setPos(50,300,3);
         player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(DCItems.RECALL_CHIP));return player;
     }
     private void prepareDisk(ServerLevel level) {
-        var p=FakePlayer.get(level,new GameProfile(DISK_OWNER,"RecallDisk"));p.getInventory().clearContent();
+        var p=Services.PLATFORM.standInPlayer(level,new GameProfile(DISK_OWNER,"RecallDisk"));p.getInventory().clearContent();
         Digivices.replace(p,new ItemStack(DCItems.DIGIVICE));
         var stack=p.getInventory().removeItemNoUpdate(0);stack.set(DataComponents.CUSTOM_NAME,Component.literal("Distant keepsake"));
         level.getChunkAt(new BlockPos(10050,300,3));
@@ -331,7 +330,7 @@ public final class RecallScenario {
         if(tick++==0) {
             var saved=data.device(DISK_OWNER);var address=saved.drop().orElseThrow();diskEntity=address.entity();
             check(level.getEntity(diskEntity)==null && !level.getChunkSource().hasChunk(628,0),"restart begins with distant source chunk unloaded");
-            diskPlayer=FakePlayer.get(level,new GameProfile(DISK_OWNER,"RecallDisk"));diskPlayer.getInventory().clearContent();diskPlayer.setPos(50,300,3);
+            diskPlayer=Services.PLATFORM.standInPlayer(level,new GameProfile(DISK_OWNER,"RecallDisk"));diskPlayer.getInventory().clearContent();diskPlayer.setPos(50,300,3);
             diskPlayer.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(DCItems.RECALL_CHIP));
             check(use(diskPlayer,InteractionHand.MAIN_HAND) instanceof InteractionResult.Success
                     && diskPlayer.getMainHandItem().getHoverName().getString().equals("Distant keepsake"),"recall across a real disk restart preserves the distant stack");
