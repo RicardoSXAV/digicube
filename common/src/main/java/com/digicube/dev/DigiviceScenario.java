@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.digivice.*;
@@ -6,7 +6,6 @@ import com.digicube.platform.Services;
 import com.digicube.registry.DCEntityTypes;
 import com.digicube.registry.DCItems;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
@@ -135,8 +134,8 @@ public final class DigiviceScenario {
             level.setBlock(new BlockPos(x,299,z), Blocks.STONE.defaultBlockState(),3);
             for (int y=300;y<308;y++) level.setBlock(new BlockPos(x,y,z),Blocks.AIR.defaultBlockState(),3);
         }
-        owner = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "DeviceOwner"));
-        stranger = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "OtherTamer"));
+        owner = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "DeviceOwner"));
+        stranger = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "OtherTamer"));
         owner.setPos(50,301,3); stranger.setPos(50,301,3);
         owner.getInventory().clearContent(); stranger.getInventory().clearContent();
         ItemStack legacy = new ItemStack(DCItems.DIGIVICE);
@@ -179,7 +178,7 @@ public final class DigiviceScenario {
         boolean kept = level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY);
         for (boolean keep : new boolean[]{false,true}) for (boolean vanishing : new boolean[]{false,true}) {
             level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY,keep,level.getServer());
-            var mortal = new MortalPlayer(level);
+            var mortal = Services.PLATFORM.mortalStandInPlayer(level, new GameProfile(UUID.randomUUID(), "DeathTest"));
             mortal.setPos(52,301,9);
             ItemStack deathDevice = Digivices.issue(level.getServer(),mortal.getUUID());
             if (vanishing) deathDevice.enchant(level.registryAccess()
@@ -235,7 +234,7 @@ public final class DigiviceScenario {
         }
     }
     private void replacements(ServerLevel level) {
-        var recipient = FakePlayer.get(level,new GameProfile(UUID.randomUUID(),"ReplacementTest"));
+        var recipient = Services.PLATFORM.standInPlayer(level,new GameProfile(UUID.randomUUID(),"ReplacementTest"));
         recipient.setPos(52,301,9);
         var old = spawn(level,Digivices.issue(level.getServer(),recipient.getUUID()),recipient.position());
         ItemStack stale = old.stack().copy();
@@ -295,8 +294,5 @@ public final class DigiviceScenario {
         for(int x=3;x<=4;x++)level.setChunkForced(x,0,false);
         level.getServer().halt(false);
     }
-    private static final class MortalPlayer extends FakePlayer {
-        private MortalPlayer(ServerLevel level) { super(level,new GameProfile(UUID.randomUUID(),"DeathTest")); }
-        @Override public boolean isInvulnerableTo(ServerLevel level,net.minecraft.world.damagesource.DamageSource source) { return false; }
-    }
+
 }

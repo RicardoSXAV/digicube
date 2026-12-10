@@ -23,7 +23,6 @@ public final class FabricDigivices {
                 server.execute(() -> Digivices.disconnect(server, handler.getPlayer())));
         ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, existing) -> Digivices.allowLoad(entity, level));
         ServerTickEvents.END_SERVER_TICK.register(Digivices::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(new com.digicube.fabric.dev.DigiviceScenario()::tick);
-        ServerTickEvents.END_LEVEL_TICK.register(new com.digicube.fabric.dev.RecallScenario()::tick);
+        ServerTickEvents.END_LEVEL_TICK.register(com.digicube.dev.CombatScenario::tickItemScenarios);
     }
 }
