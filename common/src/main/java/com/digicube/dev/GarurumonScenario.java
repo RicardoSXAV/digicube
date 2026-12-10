@@ -485,12 +485,17 @@ public final class GarurumonScenario {
         castTick = frozenAt = shatterAt = airStart = pathDoneAt = -1;
         castInAir = false;
         shatterDamage = gaugePeak = breathTwist = breathTurn = breathLimit = 0;
-        for (var dummy : dummies) dummy.discard();
-        dummies.clear();
-        if (hunter != null) { hunter.discard(); hunter = null; }
+        discardStaged();
         mount.readyAttacks();
         steps.get(stepIndex).start().run();
         record();
+    }
+
+    /** Discards the dummies and the wild hunter, whichever stand: a body left standing is saved with the shared dev world. */
+    private static void discardStaged() {
+        for (var dummy : dummies) dummy.discard();
+        dummies.clear();
+        if (hunter != null) { hunter.discard(); hunter = null; }
     }
 
     /** One tick of what the checks read: where the mount is, whether it stands, the damage the dummies took this tick. */
@@ -682,6 +687,8 @@ public final class GarurumonScenario {
 
     private static void finish(ServerLevel level) {
         done = true;
+        discardStaged();
+        if (mount != null) { mount.discard(); mount = null; }
         Constants.LOG.info("[garurumon] RESULT {} of {} checks passed{}", passed, total, failures.isEmpty() ? "" : "; failed: " + String.join(" | ", failures));
         Constants.LOG.info("[scenario] {} garurumon_checks passed={} failed={} total={}", failures.isEmpty() ? "PASS" : "FAIL", passed, failures.size(), total);
         level.getServer().halt(false);
