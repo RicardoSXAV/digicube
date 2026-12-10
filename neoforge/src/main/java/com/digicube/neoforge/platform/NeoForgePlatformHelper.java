@@ -3,6 +3,7 @@ package com.digicube.neoforge.platform;
 import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.neoforge.bind.AttachmentBinding;
+import com.digicube.neoforge.bind.EventPlayerBinding;
 import com.digicube.neoforge.bind.GameRuleBinding;
 import com.digicube.neoforge.bind.LoaderBinding;
 import com.digicube.neoforge.bind.ObjectBuilderBinding;
@@ -19,7 +20,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
-import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -98,9 +98,8 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand) {
-        // The event reads the level from the player; an uncancelled event answers null, Fabric's PASS.
-        InteractionResult result = CommonHooks.onItemRightClick(player, hand);
-        return result == null ? InteractionResult.PASS : result;
+        // The callback the server's item use runs first, before vanilla's cooldown check, as Fabric's UseItemCallback.
+        return EventPlayerBinding.useItem(player, level, hand);
     }
 
     @Override
