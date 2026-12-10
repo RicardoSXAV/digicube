@@ -24,7 +24,7 @@ public abstract class MixinPlayerListJoin {
     @Shadow @Final private MinecraftServer server;
 
     @Inject(method = "placeNewPlayer", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/game/ClientboundPlayerAbilitiesPacket;<init>(Lnet/minecraft/world/entity/player/Abilities;)V"))
+            target = "Lnet/minecraft/network/protocol/game/ClientboundPlayerAbilitiesPacket;<init>(Lnet/minecraft/world/entity/player/Abilities;)V"), allow = 1)
     private void digicube$joined(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo info) {
         NetworkingBinding.joined(server, player);
     }

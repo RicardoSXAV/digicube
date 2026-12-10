@@ -23,18 +23,18 @@ import java.util.concurrent.atomic.AtomicReference;
 @Mixin(Connection.class)
 public abstract class MixinConnectionDisconnect {
 
-    @Shadow private volatile PacketListener packetListener;
+    @Shadow private PacketListener packetListener;
 
     /** The game listener whose disconnect already ran. */
     @Unique private final AtomicReference<ServerGamePacketListenerImpl> digicube$disconnected = new AtomicReference<>();
 
-    @Inject(method = "channelInactive", at = @At("HEAD"))
+    @Inject(method = "channelInactive", at = @At("HEAD"), allow = 1)
     private void digicube$channelInactive(ChannelHandlerContext context, CallbackInfo info) {
         digicube$disconnect();
     }
 
     @Inject(method = "handleDisconnection", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketListener;onDisconnect(Lnet/minecraft/network/DisconnectionDetails;)V"))
+            target = "Lnet/minecraft/network/PacketListener;onDisconnect(Lnet/minecraft/network/DisconnectionDetails;)V"), allow = 1)
     private void digicube$handleDisconnection(CallbackInfo info) {
         digicube$disconnect();
     }
