@@ -13,12 +13,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -83,6 +85,18 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public ServerPlayer ridingStandInPlayer(ServerLevel level, GameProfile profile) {
+        return new RidingPlayer(level, profile);
+    }
+
+    @Override
+    public ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile) {
+        // NeoForge's FakePlayer makes die() a no-op, so no fake player can stand in for the real player death the
+        // Digivice checks stage; until a dedicated mortal player exists here, those checks fail loudly.
+        throw new UnsupportedOperationException("NeoForge has no mortal stand-in player: its FakePlayer cannot die");
+    }
+
+    @Override
     public InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand) {
         // The event reads the level from the player; an uncancelled event answers null, Fabric's PASS.
         InteractionResult result = CommonHooks.onItemRightClick(player, hand);
@@ -92,5 +106,47 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     public CombatMarkStore combatMarks() {
         return AttachmentBinding.combatMarks();
+    }
+
+    /**
+     * NeoForge's fake player refuses every ride, as Fabric's does, so this one seats itself the way {@code rider_checks}
+     * does, but only where the mount's own passenger rule ({@code canAddPassenger}) lets it: the rule under test decides.
+     */
+    private static final class RidingPlayer extends FakePlayer {
+        RidingPlayer(ServerLevel level, GameProfile profile) { super(level, profile); }
+
+        @Override
+        public boolean startRiding(Entity vehicle, boolean force, boolean sendEvent) {
+            try {
+                var rule = Entity.class.getDeclaredMethod("canAddPassenger", Entity.class);
+                rule.setAccessible(true);
+                if (!force && !(boolean) rule.invoke(vehicle, this)) return false;
+                var seat = Entity.class.getDeclaredField("vehicle");
+                var riders = Entity.class.getDeclaredField("passengers");
+                seat.setAccessible(true);
+                riders.setAccessible(true);
+                seat.set(this, vehicle);
+                riders.set(vehicle, com.google.common.collect.ImmutableList.of(this));
+                return true;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("cannot seat the fake rider", e);
+            }
+        }
+
+        @Override
+        public void stopRiding() {
+            Entity vehicle = getVehicle();
+            if (vehicle == null) return;
+            try {
+                var seat = Entity.class.getDeclaredField("vehicle");
+                var riders = Entity.class.getDeclaredField("passengers");
+                seat.setAccessible(true);
+                riders.setAccessible(true);
+                seat.set(this, null);
+                riders.set(vehicle, com.google.common.collect.ImmutableList.of());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("cannot unseat the fake rider", e);
+            }
+        }
     }
 }
