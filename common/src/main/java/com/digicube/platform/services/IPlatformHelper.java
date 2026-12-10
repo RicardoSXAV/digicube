@@ -86,6 +86,13 @@ public interface IPlatformHelper {
 
     /** As {@link #standInPlayer(ServerLevel, GameProfile)}, with the loader's default profile. */
     ServerPlayer standInPlayer(ServerLevel level);
+
+    /** A new stand-in player whose riding and dismounting exercise the vehicle's passenger rule. */
+    ServerPlayer ridingStandInPlayer(ServerLevel level, GameProfile profile);
+
+    /** A new stand-in player that accepts damage, for real player-death and inventory lifecycle checks. */
+    ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile);
+
     /** Invokes the loader's registered before-item-use callbacks and returns their result unchanged. */
     InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
 
