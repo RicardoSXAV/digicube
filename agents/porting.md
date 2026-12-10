@@ -23,6 +23,11 @@ The layout already anticipates this, so no rewrite is required:
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
+   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
+   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
+   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
+   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
+   its client events send the use packet whatever they answer.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
@@ -35,8 +40,8 @@ The layout already anticipates this, so no rewrite is required:
    in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
-   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
-   `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` runs
+   `EventPlayerBinding.useItem`, the item use callback the server runs first.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
