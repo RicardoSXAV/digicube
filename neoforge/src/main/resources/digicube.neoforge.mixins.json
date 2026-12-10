@@ -7,7 +7,8 @@
     "GameRuleCommandAccessor",
     "MixinGameRule",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate"
+    "MixinGameRuleUpdate",
+    "MixinServerLevelEntityCallbacks"
   ],
   "client": [
     "client.GameRuleListAccessor",
