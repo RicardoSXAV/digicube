@@ -55,6 +55,12 @@ The layout already anticipates this, so no rewrite is required:
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
    each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
    while it is built, just before it loads the saved bindings.
+   `EventLifecycleBinding` gives each server lifecycle event one listener that calls its handlers in Fabric's
+   order: `ServerStartedEvent` (two statements before Fabric's, still before the first tick), `ServerTickEvent.Post`,
+   `LevelTickEvent.Post` for server levels (after the level's tick, as on Fabric, but outside vanilla's "Exception
+   ticking world" wrapper) and `EntityJoinLevelEvent`, cancelled to refuse an entity. `MixinServerLevelEntityCallbacks`
+   loads and unloads entities where Fabric does, at the end of `onTrackingStart` and the head of `onTrackingEnd`:
+   NeoForge's join event misses entities coming back into reach, and its leave event comes after teardown.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
