@@ -1,4 +1,4 @@
-package com.digicube.fabric.dev;
+package com.digicube.dev;
 
 import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerRecord;
@@ -11,7 +11,6 @@ import com.digicube.entity.CombatMarkState;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.platform.Services;
 import com.mojang.authlib.GameProfile;
-import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -92,7 +91,7 @@ public final class AnalyzerScenario {
             for (int y = 300; y < 312; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
         }
         wall(level, Blocks.STONE);
-        player = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "AnalyzerTester"));
+        player = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "AnalyzerTester"));
         // Facing +z: yaw 0.
         player.snapTo(0.5, 300, -12.5, 0, 0);
         player.setYHeadRot(0);
