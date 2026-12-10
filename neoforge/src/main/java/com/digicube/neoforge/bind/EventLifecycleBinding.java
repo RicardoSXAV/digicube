@@ -5,6 +5,7 @@ import com.digicube.dev.CombatScenario;
 import com.digicube.digivice.Digivices;
 import com.digicube.mode.DigiCubeModes;
 import com.digicube.party.PartyManager;
+import com.digicube.party.PartyNetworking;
 import com.digicube.spawn.WildSpawner;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -75,11 +76,13 @@ public final class EventLifecycleBinding {
     /** {@code END_SERVER_TICK}. */
     private static void endServerTick(MinecraftServer server) {
         Digivices.tick(server);
+        PartyNetworking.tick(server);
         BattleTest.tick(server);
     }
 
-    /** {@code END_LEVEL_TICK}: natural spawning comes before the scenarios. */
+    /** {@code END_LEVEL_TICK}: the Digivice's item scenarios, then natural spawning, then the other scenarios. */
     private static void endLevelTick(ServerLevel level) {
+        CombatScenario.tickItemScenarios(level);
         WildSpawner.tick(level);
         // Headless combat rehearsals on a development server (DIGICUBE_SCENARIO); inert otherwise.
         CombatScenario.tick(level);
