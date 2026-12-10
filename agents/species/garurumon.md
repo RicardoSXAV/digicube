@@ -93,7 +93,9 @@ roar under slowly gliding whistles with glassy ice chips).
   that freezes and the pounce that shatters, fire put out and water frozen; then wild, its body after its head at its
   pivot's rate, eased, and onto a path behind it (stepping round on the spot first, never walking sideways) at a walk and
   hurried; the AI's pounce, its breath at prey off to its side (the body at most its hurried rate, the aim within the
-  neck's twist), its freeze and shatter, and its leap onto a ledge.
+  neck's twist), its freeze and shatter, and its leap onto a ledge. Before it halts it discards the mount, the wild
+  hunter and the dummies, so the saved dev world keeps no Digimon in front of the next scenario's player
+  (`analyzer_checks` puts every Digimon its player sees on record).
 - `:fabric:nativeGarurumonTest`: every paw's toe line stands still on the ground at its lattice's pace (the walk's
   columns, the gallop, back and aside), and turning on the spot still in the world as the body turns over it (a pair
   never touching), each paw is heard once a stride in its gait's order (the walk's four beats, the gallop's hind pair
