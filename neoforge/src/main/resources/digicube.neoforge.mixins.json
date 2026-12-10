@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "GameRuleCommandAccessor",
+    "MixinConnectionDisconnect",
     "MixinGameRule",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate"
+    "MixinGameRuleUpdate",
+    "MixinPlayerListJoin"
   ],
   "client": [
     "client.GameRuleListAccessor",
