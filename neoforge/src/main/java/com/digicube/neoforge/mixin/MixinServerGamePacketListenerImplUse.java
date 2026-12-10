@@ -25,10 +25,12 @@ public abstract class MixinServerGamePacketListenerImplUse {
     @Shadow public ServerPlayer player;
 
     @Inject(method = "handleInteract", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/server/level/ServerPlayer;getItemInHand(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;"),
+            target = "Lnet/minecraft/server/level/ServerPlayer;"
+                    + "getItemInHand(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;"),
             cancellable = true)
     private void digicube$useEntity(ServerboundInteractPacket packet, CallbackInfo info, @Local Entity target) {
-        EntityHitResult hit = new EntityHitResult(target, packet.location().add(target.getX(), target.getY(), target.getZ()));
+        EntityHitResult hit = new EntityHitResult(target,
+                packet.location().add(target.getX(), target.getY(), target.getZ()));
         InteractionResult result = EventPlayerBinding.useEntity(player, player.level(), packet.hand(), target, hit);
         if (result != InteractionResult.PASS) info.cancel();
     }

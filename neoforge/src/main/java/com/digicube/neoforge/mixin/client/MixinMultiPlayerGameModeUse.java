@@ -45,7 +45,9 @@ public abstract class MixinMultiPlayerGameModeUse {
     }
 
     @Inject(method = "useItemOn", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;startPrediction(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V"),
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;startPrediction("
+                    + "Lnet/minecraft/client/multiplayer/ClientLevel;"
+                    + "Lnet/minecraft/client/multiplayer/prediction/PredictiveAction;)V"),
             cancellable = true)
     private void digicube$useBlock(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
                                    CallbackInfoReturnable<InteractionResult> info) {
@@ -53,7 +55,8 @@ public abstract class MixinMultiPlayerGameModeUse {
         InteractionResult result = EventPlayerBinding.useBlock(player, player.level(), hand, hit);
         if (result == InteractionResult.PASS) return;
         if (result.consumesAction()) {
-            startPrediction((ClientLevel) player.level(), sequence -> new ServerboundUseItemOnPacket(hand, hit, sequence));
+            startPrediction((ClientLevel) player.level(),
+                    sequence -> new ServerboundUseItemOnPacket(hand, hit, sequence));
         }
         info.setReturnValue(result);
     }

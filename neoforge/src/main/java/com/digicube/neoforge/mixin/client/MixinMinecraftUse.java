@@ -28,7 +28,10 @@ public abstract class MixinMinecraftUse {
     @Shadow public LocalPlayer player;
 
     @Inject(method = "startUseItem", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/EntityHitResult;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"),
+            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;interact("
+                    + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;"
+                    + "Lnet/minecraft/world/phys/EntityHitResult;Lnet/minecraft/world/InteractionHand;)"
+                    + "Lnet/minecraft/world/InteractionResult;"),
             cancellable = true)
     private void digicube$useEntity(CallbackInfo info, @Local InteractionHand hand, @Local EntityHitResult hit,
                                     @Local Entity entity) {
@@ -39,7 +42,8 @@ public abstract class MixinMinecraftUse {
             ((Minecraft) (Object) this).getConnection()
                     .send(new ServerboundInteractPacket(entity.getId(), hand, location, player.isShiftKeyDown()));
         }
-        if (result instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.CLIENT) {
+        if (result instanceof InteractionResult.Success success
+                && success.swingSource() == InteractionResult.SwingSource.CLIENT) {
             player.swing(hand);
         }
         info.cancel();
