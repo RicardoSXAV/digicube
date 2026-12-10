@@ -20,6 +20,9 @@ The layout already anticipates this, so no rewrite is required:
    view after `ViewportEvent.ComputeFov`, `MixinLivingEntity`'s `hurtServer` change before NeoForge's damage
    events; a cancel in `MixinGuiGraphicsExtractor` or `MixinScreenEffectRenderer` also skips NeoForge's item
    decorators or its fire-overlay event.
+   The Fabric module's `MixinCamera` is an event on NeoForge: `Camera.alignWithEntity` posts
+   `CalculateDetachedCameraDistanceEvent` and hands the distance its listeners leave to `getMaxZoom`, the argument
+   that mixin changes, so `CameraDistanceListener` applies `MountCameraDistance` there, after every other listener.
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
