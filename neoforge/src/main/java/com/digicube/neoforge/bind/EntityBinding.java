@@ -13,11 +13,12 @@ import java.util.Objects;
  * {@code NeoForgePlatformHelper} hands out where the Fabric helper calls {@code FakePlayer.get}.
  *
  * <p>NeoForge's fake player is Fabric's in what a scenario reads: a server player of the level that is never added to
- * it, Fabric's default profile, survival play, no advancement ever granted, no stat counted, no ride taken, and a
- * connection that sends nothing and has no channel. It differs where no scenario looks: the invulnerable flag refuses
- * damage where Fabric refuses every source (so a bypassing source gets through, mobs never target it and it cannot
- * die), its connection ignores teleports and dismount positions, and a body is kept until its level unloads where
- * Fabric keeps it only while held.
+ * it, Fabric's default profile, survival play, no advancement ever granted, no stat counted, no ride taken, no damage
+ * from any source, and a connection that sends nothing and has no channel. It differs where no scenario looks: its
+ * invulnerable flag, with vanilla's rule for a client that has not loaded (its connection never ticks), refuses the
+ * damage that Fabric's own check refuses, so no mob ever takes it for an enemy, and its {@code die} does nothing; its
+ * connection ignores teleports and dismount positions; and a body is kept until its level unloads where Fabric keeps it
+ * only while held.
  */
 public final class EntityBinding {
 
