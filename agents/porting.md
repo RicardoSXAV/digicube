@@ -44,6 +44,9 @@ The layout already anticipates this, so no rewrite is required:
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
    `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
+   mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
+   cases of `digivice_checks` fail on NeoForge.
    `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
    marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
    readout only when it changed, since `setData` syncs on every call

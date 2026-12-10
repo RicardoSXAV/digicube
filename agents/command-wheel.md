@@ -83,7 +83,7 @@ Every attack is AUTO by default: nothing changes for a tamer who never opens the
 - `:fabric:commandWheelTest` (`CommandWheelRegressionTest`): the keys and their reasons, pointing, the layout and
   the strip offset, attack refusals, the icon and glyph sizes.
 - `:common:partyTest`: the manual set saved and edited in stored data, the mask, the snapshot and order codecs.
-- `DIGICUBE_SCENARIO=order_checks` (`fabric/.../dev/OrderScenario`): a wild hunter against a still dummy. A manual
+- `DIGICUBE_SCENARIO=order_checks` (`common/.../dev/OrderScenario`): a wild hunter against a still dummy. A manual
   move is never cast (Agumon, Garurumon's pounce, Mojyamon's throws), all manual follows and waits, an order casts,
   walks in from 19 blocks, lapses, is refused cooling and kept near ready, the crosshair picks through the partner
   and not through a wall, the settings survive a save. Verdict: `[order-checks] RESULT 10 of 10 checks passed`.
