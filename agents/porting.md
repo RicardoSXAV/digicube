@@ -67,7 +67,11 @@ The layout already anticipates this, so no rewrite is required:
    elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
    `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
    added layers with the HUD hidden and, after the hotbar, in spectator mode, so each element carries its anchor's
-   condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
+   condition. The Fabric module's `MixinHud` is a layer too: NeoForge's `Hud` draws the selected item's name only
+   from the `SELECTED_ITEM_NAME` layer, through a two-argument `extractSelectedItemName` it adds (the mixin's
+   name-only selector would bind to the one-argument method nothing calls there), so `SelectedItemNameLayer` wraps
+   that layer and skips it while `RecallVisuals` holds a recalled Digivice's name back. Level submits and the end
+   of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
 

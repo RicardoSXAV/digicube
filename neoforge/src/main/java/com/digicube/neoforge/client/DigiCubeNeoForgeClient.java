@@ -47,6 +47,8 @@ public final class DigiCubeNeoForgeClient {
         ClientKeyMappingBinding.init(modBus, party);
         EventClientPlayerBinding.init(modBus);
         ClientRenderingBinding.init(modBus, party, locator, dev, aerialMount);
+        // The Fabric module's MixinHud: the recalled Digivice's name held back on NeoForge's selected item name layer.
+        SelectedItemNameLayer.init(modBus);
         ClientScreenBinding.init(modBus);
         ClientParticleBinding.init(modBus);
 
