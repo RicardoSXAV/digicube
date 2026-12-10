@@ -55,6 +55,10 @@ The layout already anticipates this, so no rewrite is required:
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
    each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
    while it is built, just before it loads the saved bindings.
+   `EventClientPlayerBinding`'s pre-attack check runs from the client mixin `MixinMinecraftPreAttack` at Fabric's
+   points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
+   waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
+   NeoForge's `InteractionKeyMappingTriggered` fires later, past both methods' early returns, and cancels less.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
