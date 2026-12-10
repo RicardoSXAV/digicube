@@ -12,6 +12,8 @@
   "client": [
     "client.GameRuleListAccessor",
     "client.MixinGameRuleListVisitor",
+    "client.MixinGuiScreenTick",
+    "client.MixinScreenInit",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
     "MixinMinecraftTicks"
