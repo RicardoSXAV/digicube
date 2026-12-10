@@ -3,6 +3,7 @@ package com.digicube.neoforge.platform;
 import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.neoforge.bind.AttachmentBinding;
+import com.digicube.neoforge.bind.EntityBinding;
 import com.digicube.neoforge.bind.GameRuleBinding;
 import com.digicube.neoforge.bind.LoaderBinding;
 import com.digicube.neoforge.bind.ObjectBuilderBinding;
@@ -19,7 +20,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.nio.file.Path;
@@ -74,12 +74,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public ServerPlayer standInPlayer(ServerLevel level, GameProfile profile) {
-        return FakePlayerFactory.get(level, profile);
+        return EntityBinding.standInPlayer(level, profile);
     }
 
     @Override
     public ServerPlayer standInPlayer(ServerLevel level) {
-        return FakePlayerFactory.getMinecraft(level);
+        return EntityBinding.standInPlayer(level);
     }
 
     @Override

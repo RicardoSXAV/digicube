@@ -35,7 +35,10 @@ The layout already anticipates this, so no rewrite is required:
    in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
-   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` posts
+   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
+   profile, survival, no advancement or stat, nothing sent. Unlike Fabric's, the invulnerable flag refuses damage
+   (mobs never target it, it cannot die), its connection ignores teleports and dismount positions, and a body is kept
+   until its level unloads; no scenario reads these. `beforeItemUse` posts
    `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
    `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
    marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
