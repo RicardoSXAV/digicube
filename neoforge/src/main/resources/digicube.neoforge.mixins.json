@@ -14,7 +14,9 @@
     "client.MixinGameRuleListVisitor",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
-    "MixinMinecraftTicks"
+    "MixinMinecraftTicks",
+    "client.KeyMappingClicksAccessor",
+    "client.MixinMinecraftPreAttack"
   ],
   "server": [],
   "injectors": {
