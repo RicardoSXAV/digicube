@@ -77,7 +77,7 @@ read it from there.
 | [agents/architecture.md](agents/architecture.md) | a new class, loader hook, mixin, platform service (`IPlatformHelper`) or resource file; the layout; client vs server; `assets/` vs `data/` |
 | [agents/conventions.md](agents/conventions.md) | a new identifier (`Constants.id`), registry entry (`DC*`), item (checklist), translation key or Creative tab entry; formatting |
 | [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, `runs/` folders, crash logs |
-| [agents/releasing.md](agents/releasing.md) | a release: version numbers, tags and their changelog, the CurseForge upload, the jar |
+| [agents/releasing.md](agents/releasing.md) | releases: versions, tags, changelog, CurseForge, jar; issues (milestones, `in progress`) |
 | [agents/branches.md](agents/branches.md) | work for a later release (`update/` branches, worktrees), merging into `main`, agents sharing a checkout |
 | [agents/testing.md](agents/testing.md), [poses](agents/scene-poses.md) | server scenarios, balance, gait checks; client pose images |
 | [agents/checks.md](agents/checks.md) | the index of every named check and regression task |
