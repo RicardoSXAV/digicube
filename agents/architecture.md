@@ -13,7 +13,7 @@ digicube/
 ├── README.md               <- human setup guide
 ├── gradle.properties       <- ALL version numbers and mod identity
 ├── settings.gradle         <- which modules exist
-├── build.gradle            <- Gradle plugin versions only
+├── build.gradle            <- Gradle plugin versions and the release upload
 ├── buildSrc/               <- shared build logic ("convention plugins")
 │   └── src/main/groovy/
 │       ├── multiloader-common.gradle   <- applied to every module
