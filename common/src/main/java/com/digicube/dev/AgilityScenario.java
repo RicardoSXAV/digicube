@@ -36,7 +36,8 @@ import java.util.Locale;
  * crouch's roll (crouched outside its window and after it) and a run, leap and tuck that rolls on landing; then the AI's own
  * answers (a duck under a shot standing, a roll under one at a run, a leap clear of a tectonic wave) and a kinetic
  * shot's falloff and launch measured near and far. Opt-in through {@link CombatScenario} as {@code agility_checks};
- * {@code DIGICUBE_AGILITY_ONLY=<prefix>} runs the checks whose names start so.
+ * {@code DIGICUBE_AGILITY_ONLY=<prefix>} runs the checks whose names start so. The run ends with
+ * {@code [scenario] PASS|FAIL agility_checks}.
  */
 final class AgilityScenario {
     private static final AABB ARENA = new AABB(-14, CombatScenario.FLOOR_Y - 6, -14, 15, CombatScenario.FLOOR_Y + 9, 15);
@@ -727,6 +728,7 @@ final class AgilityScenario {
         DigimonSpeciesRegistry.replace(DigimonSpeciesBootstrap.bundled(Constants.id("golemon")));
         for (String line : SUMMARY) Constants.LOG.info("[agility-checks] {}", line);
         Constants.LOG.info("[agility-checks] RESULT {} passed={} failed={}", failed == 0 && passed > 0 ? "PASS" : "FAIL", passed, failed);
+        Constants.LOG.info("[scenario] {} agility_checks passed={} failed={} total={}", failed == 0 && passed > 0 ? "PASS" : "FAIL", passed, failed, passed + failed);
         level.getServer().halt(false);
     }
 }
