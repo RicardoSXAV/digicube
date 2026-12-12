@@ -6,6 +6,8 @@
   "mixins": [
     "GameRuleCommandAccessor",
     "MixinGameRule",
+    "MixinPathfindingContext",
+    "MixinWalkNodeEvaluator",
     "MixinGameRuleCommandVisitor",
     "MixinGameRuleUpdate"
   ],
