@@ -6,16 +6,22 @@
   "mixins": [
     "GameRuleCommandAccessor",
     "MixinGameRule",
+    "MixinServerLevelEntityCallbacks",
     "MixinGameRuleCommandVisitor",
     "MixinGameRuleUpdate",
-    "MixinServerLevelEntityCallbacks"
+    "MixinEntityAttachmentTransfer",
+    "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
     "client.GameRuleListAccessor",
     "client.MixinGameRuleListVisitor",
+    "client.MixinGuiScreenTick",
+    "client.MixinScreenInit",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
-    "MixinMinecraftTicks"
+    "MixinMinecraftTicks",
+    "client.KeyMappingClicksAccessor",
+    "client.MixinMinecraftPreAttack"
   ],
   "server": [],
   "injectors": {
