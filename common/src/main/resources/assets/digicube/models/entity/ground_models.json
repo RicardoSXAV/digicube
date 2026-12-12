@@ -881,119 +881,18 @@
       "attack_blend_in": 2,
       "attack_blend_out": 3,
       "look": {
-        "path": [
-          "root",
-          "pelvis",
-          "abdomen",
-          "chest",
-          "neck_turn",
-          "neck",
-          "head_turn",
-          "head"
-        ],
+        "path": ["root", "trunk", "head_turn", "head"],
         "yaw": 40,
-        "pitch": 25,
-        "carry": [
-          {
-            "path": [
-              "root",
-              "pelvis",
-              "abdomen",
-              "chest",
-              "neck_turn"
-            ],
-            "share": 0.3,
-            "yaw": 15,
-            "pitch": 10
-          }
-        ]
+        "pitch": 25
       },
       "paws": {
         "feet": [
-          {
-            "path": [
-              "root",
-              "pelvis",
-              "abdomen",
-              "chest",
-              "shoulder_L",
-              "fore_upper_L",
-              "fore_lower_L",
-              "forepaw_L"
-            ],
-            "toe": [0, 3.5, -9.66]
-          },
-          {
-            "path": [
-              "root",
-              "pelvis",
-              "abdomen",
-              "chest",
-              "shoulder_R",
-              "fore_upper_R",
-              "fore_lower_R",
-              "forepaw_R"
-            ],
-            "toe": [0, 3.5, -9.66]
-          },
-          {
-            "path": [
-              "root",
-              "pelvis",
-              "hip_L",
-              "hind_upper_L",
-              "hind_lower_L",
-              "hindpaw_L"
-            ],
-            "toe": [0, 3.5, -9.66],
-            "hind": true
-          },
-          {
-            "path": [
-              "root",
-              "pelvis",
-              "hip_R",
-              "hind_upper_R",
-              "hind_lower_R",
-              "hindpaw_R"
-            ],
-            "toe": [0, 3.5, -9.66],
-            "hind": true
-          }
+          {"path": ["root", "trunk", "left_shoulder", "left_upper_arm", "left_forearm", "left_hand"], "toe": [0, 3.0, -10.0]},
+          {"path": ["root", "trunk", "right_shoulder", "right_upper_arm", "right_forearm", "right_hand"], "toe": [0, 3.0, -10.0]},
+          {"path": ["root", "trunk", "left_hip", "left_thigh", "left_shin", "left_foot"], "toe": [0, 2.72, -6.62], "hind": true},
+          {"path": ["root", "trunk", "right_hip", "right_thigh", "right_shin", "right_foot"], "toe": [0, 2.72, -6.62], "hind": true}
         ]
-      },
-      "expressions": [
-        {
-          "clip": "idle",
-          "from": 24.0,
-          "until": 26.5,
-          "texture": "elecmon_blink"
-        },
-        {
-          "clip": "idle",
-          "from": 72.0,
-          "until": 74.5,
-          "texture": "elecmon_blink"
-        },
-        {
-          "clip": "idle",
-          "from": 128.0,
-          "until": 130.5,
-          "texture": "elecmon_blink"
-        },
-        {
-          "clip": "nine_tails",
-          "from": 4.2,
-          "until": 9.0,
-          "texture": "elecmon_blink"
-        },
-        {
-          "clip": "sparkling_thunder",
-          "from": 13.2,
-          "until": 14.6,
-          "texture": "elecmon_blink"
-        }
-      ]
+      }
     },
     "kabuterimon": {
       "culling_margin": 7,
