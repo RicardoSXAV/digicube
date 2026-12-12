@@ -44,8 +44,9 @@ The layout already anticipates this, so no rewrite is required:
    is kept until its level unloads; no scenario reads these. `beforeItemUse` posts
    `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
-   mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
-   cases of `digivice_checks` fail on NeoForge.
+   mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` makes a
+   `NeoForgeMortalStandIn` instead: a `ServerPlayer` with Fabric's fake-player no-ops, nothing sent and the real
+   `die`, which `digivice_checks` needs for its death cases.
    `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
    marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
    readout only when it changed, since `setData` syncs on every call

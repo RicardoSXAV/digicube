@@ -26,14 +26,20 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * An unconnected mortal player for developer death scenarios. Ordinary stand-in factories use their own players.
- * The inherited false fake-player marker keeps ordinary game-mode and advancement construction; real death and
- * its world effects remain active. Only the fixture's own outgoing packets are discarded.
+ * Real death and its world effects remain active. Only the fixture's own outgoing packets are discarded.
  */
 final class NeoForgeMortalStandIn extends ServerPlayer {
     NeoForgeMortalStandIn(ServerLevel level, GameProfile profile) {
         super(level.getServer(), level, profile, ClientInformation.createDefault());
         connection = new SilentPacketListener(this);
     }
+
+    /**
+     * NeoForge's fake-player marker, read while the player is built: false keeps the world's game mode and ordinary
+     * advancements, as on Fabric, which has no marker; true forces survival and inert advancements.
+     */
+    @Override
+    public boolean isFakePlayer() { return false; }
 
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) { return false; }
