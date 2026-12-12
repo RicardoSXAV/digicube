@@ -35,7 +35,14 @@ The layout already anticipates this, so no rewrite is required:
    `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
    development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
    `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
-   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
+   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Each
+   serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that registrar, which queues the
+   packet itself with its listener on the server's packet processor and there `server.execute`s the shared receiver;
+   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in their order at
+   Fabric's points, from loader mixins: joining inside `PlayerList.placeNewPlayer` as the abilities packet is built
+   (`MixinPlayerListJoin`), leaving once per game listener at the head of `Connection.channelInactive` or before the
+   listener's `onDisconnect` in `handleDisconnection`, whichever comes first (`MixinConnectionDisconnect`); NeoForge's
+   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` come later. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
