@@ -96,7 +96,7 @@ read it from there.
 | [agents/command-wheel.md](agents/command-wheel.md) | the command wheel (`CommandWheelScreen`, `CommandWheelReadout`): its orders, layout, pointing and cursor; universal control: AUTO per attack (`ManualAttacks`) and attack orders (`DigimonEntity.orderAttack`, `AttackOrders`) |
 | [agents/dev-panel.md](agents/dev-panel.md) | the developer panel (`DevCatalog`, `DevActions`), battle testing (`BattleTest`) |
 | [agents/game-modes.md](agents/game-modes.md) | the world's DigiCube Mode, TAMER or CLASSIC (`DigiCubeModes`): its lock, Create World and the world list, what each mode changes, CLASSIC's raising |
-| [agents/porting.md](agents/porting.md) | adding NeoForge or moving to a new Minecraft version |
+| [agents/porting.md](agents/porting.md) | the `neoforge/` module, or a new Minecraft version |
 
 **Species.** Work on one species starts at its guide under `agents/species/`, named by the species id:
 [agumon](agents/species/agumon.md), [betamon](agents/species/betamon.md), [centalmon](agents/species/centalmon.md) (Centarumon),

@@ -87,6 +87,20 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
+### Checks on NeoForge
+
+The runners are shared code: both loaders take the same variables and names and log the same verdict lines.
+`DIGICUBE_SCENARIO` goes with `:neoforge:runServer`, which writes to `neoforge/runs/server/` (`logs/latest.log`,
+`digicube_dump.json`; accept its own `eula.txt` once). `DIGICUBE_CLIENT_SCENARIO` goes with `:neoforge:runClient`,
+which plays in `neoforge/runs/client-scenarios/` ([build-and-run.md](build-and-run.md)):
+
+```powershell
+$env:DIGICUBE_SCENARIO='dump'; .\gradlew.bat :neoforge:runServer --console=plain
+```
+
+Fabric's result on the same commit is the reference NeoForge's is compared with. What the stand-in players cannot do on
+NeoForge is in [porting.md](porting.md#adding-neoforge).
+
 ### The client tests on NeoForge
 
 `neoforge/build.gradle` compiles `fabric/src/nativeTest` beside the NeoForge module's own classes and registers every

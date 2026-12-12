@@ -5,9 +5,9 @@ cutting a hotfix while `main` holds unreleased work; the rules for several agent
 
 ## Main ships
 
-`main` holds only what can ship: every commit on it passes `./gradlew build`, and the next release takes all of it
-([releasing.md](releasing.md)). A version is a tag on `main`, never a branch. A task that names no branch works on
-`main`.
+`main` holds only what can ship: every commit on it passes `./gradlew build`, which builds and tests every loader
+module, and the next release takes all of it ([releasing.md](releasing.md)). A version is a tag on `main`, never a
+branch. A task that names no branch works on `main`.
 
 | Work | Where it goes |
 |---|---|
@@ -32,8 +32,8 @@ Branch names are lower case with hyphens. An update's branch takes the name the 
   time, so agents on the same update share its worktree and follow the rule above there.
 - A search from this checkout's root skips `.claude/` (ripgrep honours `.gitignore`; `grep -r` needs
   `--exclude-dir=.claude`): it would find each worktree's copy of every file, and an edit there lands on that branch.
-- A worktree builds and runs on its own (its own `build/` and `runs/`, so it starts with no dev world); the Gradle and
-  Loom caches are shared, so it builds as fast as the main checkout.
+- A worktree builds and runs on its own (each module's own `build/` and `runs/`, so it starts with no dev world); the
+  Gradle and Loom caches are shared, so it builds as fast as the main checkout.
 
 ## An update for a later release
 
@@ -47,7 +47,9 @@ The steps are the same for a `feature/` or `port/` branch.
 
 2. Work and commit there, one concern per commit ([AGENTS.md](../AGENTS.md#5-commits)).
 3. Bring `main` in often, at least after every release, so the final merge stays small: `git merge main` in the
-   worktree. Merge, never rebase: a rebase rewrites commits another agent or the remote already has.
+   worktree. Merge, never rebase: a rebase rewrites commits another agent or the remote already has. On a port to a
+   new loader, whatever the merge adds or changes in `fabric/` gets its counterpart in the new module
+   ([porting.md](porting.md#adding-neoforge)) on that branch.
 4. A fix the released game needs too goes onto `main` first, in the shared checkout, and reaches the branch with the
    next `git merge main`. Made only on the branch, it would wait for the whole update.
 5. The update lands when it is solid and the user approves it. In the worktree, `git merge main`, then

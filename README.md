@@ -4,7 +4,7 @@ A Digimon mod for Minecraft Java Edition. Find, tame, raise, train and digivolve
 partner Digimon.
 
 - **Minecraft** 26.2 · **Fabric** loader · **Java** 25
-- NeoForge support is planned; the project is already structured for it.
+- NeoForge support is being built in the `neoforge/` module; it is not released yet.
 
 > Unofficial fan project. Digimon is a trademark of Bandai. Do not ship assets you
 > did not make.
@@ -752,12 +752,13 @@ runs as part of `build`.
 ```
 common/   the mod itself: domain model, items, registration, assets. No loader code.
 fabric/   a thin adapter that boots common/ on Fabric.
+neoforge/ a thin adapter that boots common/ on NeoForge.
 buildSrc/ shared build logic.
 ```
 
-Nearly everything you write goes in `common/`. The `fabric/` module only holds the entry
-point and the few things Fabric does differently. That split is what makes adding NeoForge
-later a new folder rather than a rewrite.
+Nearly everything you write goes in `common/`. A loader module only holds the entry points
+and the few things its loader does differently, so supporting another loader is a new folder
+rather than a rewrite.
 
 AI coding agents start at **[AGENTS.md](AGENTS.md)**: the rules every task follows and a map
 of the topic guides in [`agents/`](agents/), which hold the full conventions, naming rules and
@@ -784,7 +785,7 @@ To try it in your real Minecraft: install Fabric Loader for 26.2, drop that jar 
 
 Working:
 
-- Build system for Minecraft 26.2 on Fabric, structured for NeoForge later
+- Build system for Minecraft 26.2 on Fabric, with a NeoForge module in progress
 - Platform abstraction via `ServiceLoader`
 - A dedicated DigiCube Creative tab with the Digivice as its icon and first item
 - One item, `digicube:digivice`, with model, texture, translation and Creative access

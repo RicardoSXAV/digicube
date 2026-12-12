@@ -24,6 +24,14 @@ through the resolver in `settings.gradle` if it is not installed.
 ```
 
 ```bash
+./gradlew :neoforge:runClient
+```
+
+```bash
+./gradlew :neoforge:runServer
+```
+
+```bash
 ./gradlew clean
 ```
 
@@ -31,19 +39,22 @@ through the resolver in `settings.gradle` if it is not installed.
 ./gradlew --refresh-dependencies
 ```
 
-`build` compiles and assembles the jars and is the gate before calling anything done.
-`runClient` and `runServer` launch Minecraft with the mod already loaded.
+`build` compiles both loader modules, runs their regression tests and assembles their jars; it is the gate
+before calling anything done. `runClient` and `runServer` launch Minecraft with the mod already loaded, on the
+loader of the module named. Name the module: a bare `runClient` starts one game per loader.
 `--refresh-dependencies` is needed after changing versions in `gradle.properties`.
 
 The first `build` downloads and decompiles Minecraft and takes **10–30 minutes**.
-Later builds take seconds. Shipped jars land in `fabric/build/libs/`; ignore the
-`-sources` and `-javadoc` ones.
+A new `neoforge_version` makes the next one prepare Minecraft again for that module.
+Later builds take seconds. Each loader's jar lands in its own `build/libs/`
+(`fabric/build/libs/`, `neoforge/build/libs/`); ignore the `-sources` and `-javadoc` ones.
 
 Dev-run game files (worlds, logs, configs) live in `fabric/runs/client/` and
 `fabric/runs/server/` and are git-ignored. Crash logs are at `runs/*/logs/latest.log` —
 **read the actual stack trace before theorising about a cause.**
 
-NeoForge normally uses `neoforge/runs/client/` and `neoforge/runs/server/`. When
+NeoForge normally uses `neoforge/runs/client/` and `neoforge/runs/server/`, so the two loaders never share a
+world, a config or an accepted `eula.txt`. When
 `DIGICUBE_CLIENT_SCENARIO` is nonblank, `:neoforge:runClient` instead uses
 `neoforge/runs/client-scenarios/`. Before Java starts, a run prerequisite generates
 `config/fml.toml` there with `earlyWindowControl = false`; the configuration is checked
