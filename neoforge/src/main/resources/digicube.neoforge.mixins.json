@@ -9,16 +9,22 @@
     "GameRuleCommandAccessor",
     "MixinGameRule",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate"
+    "MixinGameRuleUpdate",
+    "MixinEntityAttachmentTransfer",
+    "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
     "client.MixinMinecraftUse",
     "client.MixinMultiPlayerGameModeUse",
     "client.GameRuleListAccessor",
     "client.MixinGameRuleListVisitor",
+    "client.MixinGuiScreenTick",
+    "client.MixinScreenInit",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
-    "MixinMinecraftTicks"
+    "MixinMinecraftTicks",
+    "client.KeyMappingClicksAccessor",
+    "client.MixinMinecraftPreAttack"
   ],
   "server": [],
   "injectors": {

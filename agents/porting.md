@@ -20,14 +20,12 @@ The layout already anticipates this, so no rewrite is required:
    view after `ViewportEvent.ComputeFov`, `MixinLivingEntity`'s `hurtServer` change before NeoForge's damage
    events; a cancel in `MixinGuiGraphicsExtractor` or `MixinScreenEffectRenderer` also skips NeoForge's item
    decorators or its fire-overlay event.
+   The Fabric module's `MixinCamera` is an event on NeoForge: `Camera.alignWithEntity` posts
+   `CalculateDetachedCameraDistanceEvent` and hands the distance its listeners leave to `getMaxZoom`, the argument
+   that mixin changes, so `CameraDistanceListener` applies `MountCameraDistance` there, after every other listener.
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
-   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
-   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
-   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
-   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
-   its client events send the use packet whatever they answer.
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
@@ -40,16 +38,27 @@ The layout already anticipates this, so no rewrite is required:
    in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
-   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players, and `beforeItemUse` runs
+   `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
+   profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
+   mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body
+   is kept until its level unloads; no scenario reads these. `beforeItemUse` runs
    `EventPlayerBinding.useItem`, the item use callback the server runs first.
+   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
+   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
+   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
+   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
+   its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
-   `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
-   marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
-   readout only when it changed, since `setData` syncs on every call
-   ([architecture.md](architecture.md#data-on-vanilla-entities)). Until the binding registers its synced types, the
-   store keeps nothing: the server reads its own copy and clients read no marks.
+   `combatMarks()` hands out `AttachmentBinding`'s store: `digicube:combat_marks` and `digicube:combat_marks2`,
+   synced attachments with no serializer, sent at once to the body itself and its trackers and to a new tracker in
+   the pairing bundle after the spawn packet. It is called only from the tracker's ordinary send, and it sets a
+   readout only when it changed and removes one only when present, since `setData` and `removeData` sync on every
+   call; it reads with `getExistingDataOrNull`, as `getData` creates and syncs
+   ([architecture.md](architecture.md#data-on-vanilla-entities)). NeoForge copies only saved attachments to a new
+   body, so `MixinEntityAttachmentTransfer` (a dimension change) and `MixinPlayerListAttachmentTransfer` (leaving the
+   End) copy both readouts where Fabric's attachment API copies them.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
@@ -63,6 +72,10 @@ The layout already anticipates this, so no rewrite is required:
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
    each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
    while it is built, just before it loads the saved bindings.
+   `EventClientPlayerBinding`'s pre-attack check runs from the client mixin `MixinMinecraftPreAttack` at Fabric's
+   points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
+   waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
+   NeoForge's `InteractionKeyMappingTriggered` fires later, past both methods' early returns, and cancels less.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
@@ -78,6 +91,12 @@ The layout already anticipates this, so no rewrite is required:
    condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+9. `ClientScreenBinding` hooks Create World's DigiCube Mode section where Fabric's screen events run. The client
+   mixin `MixinScreenInit` runs `AFTER_INIT` at the tail of `Screen.init(int, int)`, on every call, and of `resize`:
+   NeoForge's `ScreenEvent.Init.Post` skips a re-initialisation and a resize. `MixinGuiScreenTick` runs the screen's
+   tick right after `Gui.tick` ticks it, since NeoForge has no screen tick event. The cards draw in
+   `ScreenEvent.Render.Post` on the open screen only (NeoForge also posts it for background layers), and a refused
+   Enter cancels `ScreenEvent.KeyPressed.Pre`, which skips `keyPressed` and counts the key as handled.
 
 `neoforge_version` is already pinned in `gradle.properties`.
 

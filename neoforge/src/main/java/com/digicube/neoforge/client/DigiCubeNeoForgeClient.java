@@ -49,6 +49,8 @@ public final class DigiCubeNeoForgeClient {
         ClientRenderingBinding.init(modBus, party, locator, dev, aerialMount);
         ClientScreenBinding.init(modBus);
         ClientParticleBinding.init(modBus);
+        // The Fabric module's MixinCamera: the mount framing on NeoForge's detached camera distance.
+        CameraDistanceListener.init();
 
         Constants.LOG.info("DigiCube client initialised.");
     }
