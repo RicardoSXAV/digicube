@@ -9,7 +9,9 @@
     "MixinPathfindingContext",
     "MixinWalkNodeEvaluator",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate"
+    "MixinGameRuleUpdate",
+    "MixinEntityAttachmentTransfer",
+    "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
     "client.GameRuleListAccessor",

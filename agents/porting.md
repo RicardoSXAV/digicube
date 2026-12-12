@@ -46,11 +46,14 @@ The layout already anticipates this, so no rewrite is required:
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
-   `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
-   marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
-   readout only when it changed, since `setData` syncs on every call
-   ([architecture.md](architecture.md#data-on-vanilla-entities)). Until the binding registers its synced types, the
-   store keeps nothing: the server reads its own copy and clients read no marks.
+   `combatMarks()` hands out `AttachmentBinding`'s store: `digicube:combat_marks` and `digicube:combat_marks2`,
+   synced attachments with no serializer, sent at once to the body itself and its trackers and to a new tracker in
+   the pairing bundle after the spawn packet. It is called only from the tracker's ordinary send, and it sets a
+   readout only when it changed and removes one only when present, since `setData` and `removeData` sync on every
+   call; it reads with `getExistingDataOrNull`, as `getData` creates and syncs
+   ([architecture.md](architecture.md#data-on-vanilla-entities)). NeoForge copies only saved attachments to a new
+   body, so `MixinEntityAttachmentTransfer` (a dimension change) and `MixinPlayerListAttachmentTransfer` (leaving the
+   End) copy both readouts where Fabric's attachment API copies them.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
