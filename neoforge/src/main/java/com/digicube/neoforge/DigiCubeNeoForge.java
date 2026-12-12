@@ -3,6 +3,7 @@ package com.digicube.neoforge;
 import com.digicube.Constants;
 import com.digicube.DigiCube;
 import com.digicube.neoforge.bind.AttachmentBinding;
+import com.digicube.neoforge.bind.ClientModCheck;
 import com.digicube.neoforge.bind.CommandBinding;
 import com.digicube.neoforge.bind.CreativeTabBinding;
 import com.digicube.neoforge.bind.EntityBinding;
@@ -46,5 +47,7 @@ public final class DigiCubeNeoForge {
         EventPlayerBinding.init(modBus);
         CommandBinding.init(modBus);
         EntityBinding.init(modBus);
+        // Fabric API's registry sync refuses a client without DigiCube; NeoForge leaves that to the mod.
+        ClientModCheck.init(modBus);
     }
 }

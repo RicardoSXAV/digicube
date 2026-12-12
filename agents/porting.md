@@ -34,7 +34,10 @@ The layout already anticipates this, so no rewrite is required:
    `"1"`, the clientbound ones without a handler. `ClientNetworkingBinding` gives each of those a handler in
    `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
    development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
-   `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
+   `client.execute`s the shared receiver. `ClientModCheck` refuses, during configuration, a client that is not
+   NeoForge's or negotiated no DigiCube channel: on Fabric the registry sync of Fabric API refuses it, and NeoForge
+   would place it in the world, where it fails on the first DigiCube id. The channels stay optional, or a client with
+   DigiCube could not join a server without it. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
    in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Each
    serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that registrar, which queues the
    packet itself with its listener on the server's packet processor and there `server.execute`s the shared receiver;

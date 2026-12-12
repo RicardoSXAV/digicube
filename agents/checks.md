@@ -99,6 +99,9 @@ A task added to `fabric/build.gradle` gets its row in that table too, with the s
 against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
 creating particles.
 
+`:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients a NeoForge server refuses for lacking
+DigiCube (`ClientModCheck`) and that the message reads in English on a client without its translation.
+
 ## Client marks
 
 **Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
