@@ -180,4 +180,6 @@ the directional gait plays the lattices; the control clears the sideways input i
 ## Wide bodies and pathing
 
 Keep a big body's width off exactly 2.0: vanilla steers to path node + `(int)(width + 1) / 2`, which jumps
-half a block there, and the facing walk then circles a spot it never reaches (Mojyamon is 1.95).
+half a block there, and the facing walk then circles a spot it never reaches (Mojyamon is 1.95). A node counts as
+reached at its block's centre or at that steering point (`SteeringArrival`), on every loader: NeoForge's patched vanilla
+measures only from the steering point, so the centre is checked in shared code.

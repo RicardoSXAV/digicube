@@ -36,8 +36,8 @@ public final class DigimonAmphibiousNavigation extends AmphibiousPathNavigation 
         // (across only: a swimmer sinks or climbs onto a node's level on its own, and one held off it by a block and a
         // half hung over its prey, too high to wrap it)
         boolean wide = mob.isInWater() || mob instanceof DigimonEntity digimon && digimon.serpent() != null;
-        SteeringArrival.advance(path, mob, before, wide ? Math.max(maxDistanceToWaypoint, SWIM_REACH) : maxDistanceToWaypoint,
-                getMaxVerticalDistanceToWaypoint());
+        SteeringArrival.advance(path, mob, before, maxDistanceToWaypoint,
+                wide ? Math.max(maxDistanceToWaypoint, SWIM_REACH) : maxDistanceToWaypoint, getMaxVerticalDistanceToWaypoint());
     }
 
     @Override
