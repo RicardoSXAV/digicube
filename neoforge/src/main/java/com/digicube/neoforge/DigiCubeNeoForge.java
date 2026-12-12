@@ -5,6 +5,7 @@ import com.digicube.DigiCube;
 import com.digicube.neoforge.bind.AttachmentBinding;
 import com.digicube.neoforge.bind.CommandBinding;
 import com.digicube.neoforge.bind.CreativeTabBinding;
+import com.digicube.neoforge.bind.DeathDropBinding;
 import com.digicube.neoforge.bind.EntityBinding;
 import com.digicube.neoforge.bind.EntityEventBinding;
 import com.digicube.neoforge.bind.EventLifecycleBinding;
@@ -46,5 +47,7 @@ public final class DigiCubeNeoForge {
         EventPlayerBinding.init(modBus);
         CommandBinding.init(modBus);
         EntityBinding.init(modBus);
+        // Not a Fabric API family: where NeoForge's patched vanilla drops a dead player's items differently.
+        DeathDropBinding.init(modBus);
     }
 }
