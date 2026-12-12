@@ -87,6 +87,12 @@ The layout already anticipates this, so no rewrite is required:
    condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+9. `ClientScreenBinding` hooks Create World's DigiCube Mode section where Fabric's screen events run. The client
+   mixin `MixinScreenInit` runs `AFTER_INIT` at the tail of `Screen.init(int, int)`, on every call, and of `resize`:
+   NeoForge's `ScreenEvent.Init.Post` skips a re-initialisation and a resize. `MixinGuiScreenTick` runs the screen's
+   tick right after `Gui.tick` ticks it, since NeoForge has no screen tick event. The cards draw in
+   `ScreenEvent.Render.Post` on the open screen only (NeoForge also posts it for background layers), and a refused
+   Enter cancels `ScreenEvent.KeyPressed.Pre`, which skips `keyPressed` and counts the key as handled.
 
 `neoforge_version` is already pinned in `gradle.properties`.
 
