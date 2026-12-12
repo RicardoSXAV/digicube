@@ -37,7 +37,11 @@ The layout already anticipates this, so no rewrite is required:
    `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
    in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
-   Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
+   Render-data keys are identity-keyed `ContextKey`s; null clears a slot. An entity state keeps them in DigiCube's
+   own map (`EntityRenderData`, `MixinEntityRenderState`): NeoForge clears its own render data
+   (`RenderStateExtensions.onUpdateEntityRenderState`) right after the extraction that fills ours, so nothing would
+   reach the drawing. A level state keeps them in NeoForge's, cleared before each frame's extraction, as on Fabric.
+   The client's `render_data` check pins both ([checks.md](checks.md#render-data-on-neoforge)).
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
    profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
    mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body

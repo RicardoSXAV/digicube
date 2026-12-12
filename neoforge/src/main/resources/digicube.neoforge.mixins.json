@@ -13,6 +13,7 @@
   ],
   "client": [
     "client.GameRuleListAccessor",
+    "client.MixinEntityRenderState",
     "client.MixinGameRuleListVisitor",
     "client.MixinGuiScreenTick",
     "client.MixinScreenInit",
