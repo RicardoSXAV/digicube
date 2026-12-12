@@ -2,7 +2,7 @@
 
 Read this before changing the command wheel (`CommandWheelScreen`, `CommandWheelReadout`, `CommandIcons`) or
 universal control: which attacks a partner uses on its own (AUTO, `ManualAttacks`) and the attack orders the wheel
-gives (`DigimonEntity.orderAttack`, `AttackOrders`, `PartyManager.attack` and `auto`).
+gives (`DigimonEntity.orderAttack`, `AttackOrders`, `PartyManager.attack` and `auto`), and the party HUD scene checks.
 
 ## Opening, layout and pointing
 
@@ -72,10 +72,52 @@ Every attack is AUTO by default: nothing changes for a tamer who never opens the
 
 ## Checks
 
+- `DIGICUBE_CLIENT_SCENARIO=scenes`: the `wheel` group opens the registered command-wheel mapping through
+  `KeyMapping.click`, selects and aims through the normal client handler, and captures each screen at age twenty.
+  Vanilla clicks and Q/E reach Hold, Follow, both AUTO switches, refused and accepted attack orders, Call off,
+  Recall and the aimed Ride offer; server predicates confirm their state before the next view. The temporary
+  northern fixture uses separate party, device, Analyzer and scan registries while the staged tamer stays frozen
+  to the south. Cleanup restores those objects, the inventory and game mode, and reopens the Digivice: its final
+  image must equal `tamer/digivice_analyzer` pixel for pixel. No level tick is stepped for these screens.
+
 - `:fabric:commandWheelTest` (`CommandWheelRegressionTest`): the keys and their reasons, pointing, the layout and
   the strip offset, attack refusals, the icon and glyph sizes.
 - `:common:partyTest`: the manual set saved and edited in stored data, the mask, the snapshot and order codecs.
-- `DIGICUBE_SCENARIO=order_checks` (`fabric/.../dev/OrderScenario`): a wild hunter against a still dummy. A manual
+- `DIGICUBE_SCENARIO=order_checks` (`common/.../dev/OrderScenario`): a wild hunter against a still dummy. A manual
   move is never cast (Agumon, Garurumon's pounce, Mojyamon's throws), all manual follows and waits, an order casts,
   walks in from 19 blocks, lapses, is refused cooling and kept near ready, the crosshair picks through the partner
   and not through a wall, the settings survive a save. Verdict: `[order-checks] RESULT 10 of 10 checks passed`.
+  Before each case clock starts, the hunter's AI is held while all 16 forced chunks load and both bodies tick
+  at their exact original placements. `NoAi` also skips travel; grounding follows during the unchanged five
+  settling ticks, after the prior AI flag is restored at a full vanilla
+  goal-selection boundary: `Mob.serverAiStep` selects new goals only on alternate `(tickCount + id)` phases.
+  This keeps the first target at tick 5 on the same scheduling phase regardless of earlier entity allocations;
+  IDs and ages are never rewritten. The order still arrives at tick 20, with every case window and assertion
+  unchanged. Setup has its own 30-second failure bound. `DIGICUBE_ORDER_TRACE=true` records readiness, IDs,
+  ages, goal phase, running goals, paths and placements; the run ends with `[scenario] PASS|FAIL order_checks`.
+
+## HUD scene checks
+
+`DIGICUBE_CLIENT_SCENARIO=scenes`, group `hud` (`HudScenes`), draws the actual registered party strip, vanilla HUD
+and toast queue over the fixed world camera. It opens the staged tamer's Digivice normally to obtain its shared
+`PartySession`, closes it with Esc, then sends fixed snapshots through the server's normal payload transport.
+`party_original` shows the deployed party; `party_states` covers REST and DEFEATED card presentation. Those two
+states in party slots are protocol fixtures: current gameplay stows defeated partners in the Digivice. Down selects
+the next card (`party_selected`); the command wheel's middle-button tap and Q produce `NO TARGET` (`order_refused`).
+Species and mark discovery payloads and DATA/READY scan payloads produce four fully visible toasts.
+
+`SceneContext.renderWith` wraps synchronous camera pinning and frame rendering; its default runs the unchanged
+capture path. Local sampling must restore every changed field in `finally`, before asynchronous screenshot readback.
+`HudPresentation.atAge` samples the existing card tick/memory and snapshot countdown at age 40 and restores them.
+`ClientScenes.requirePresentationThread` permits sampling only during development scenes on the client thread.
+The two toast accessors read vanilla's visible instances: the real 600 ms slide must finish first, then only the
+instance's `fullyVisibleFor` is sampled at 1000 ms for drawing and restored. No process-wide clock is replaced.
+
+`rider_attacks` creates a Golemon partner in temporary party/Analyzer/scan registries, stages TAMER's full evolved
+charge, and sends the normal RIDE request. Its actual rider enables the attack tiles replacing mount hearts. The
+60-tick vanilla mounting hint expires naturally before capture. Only
+the capture samples first person, the fixed viewpoint and local mount age 20. `restored` removes the mount, puts the
+original registries and party back, and restores selection, aim, HUD memory, hand pose, discovery news and hidden state.
+Compare both complete runs image by image on the same graphics fingerprint, including every earlier scene; inspect
+all HUD frames; an exact pixel assertion requires `party_original` and `restored` to match. These fixtures decide no
+timing or visual tolerance.

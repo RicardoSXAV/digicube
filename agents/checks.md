@@ -46,8 +46,38 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `spawn_checks` | wild spawning in real biomes near the world spawn: species per region, levels in band, room for big bodies | [domain.md](domain.md#wild-spawning) |
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](testing.md#registry-dump) |
 | `scenes` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | fixed images of the game | [Client scenes](testing.md#client-scenes) |
+| `marks` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | combat marks as a client reads them, frame by frame: a Burn ends with its fire, emblems show and clear | [Client marks](#client-marks) |
+| `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
+
+With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate frames before
+`world_base/hud_shown`, exercising fenced lightmap buffers without advancing a tick between draws. Each capture
+submits its completed draw and readback before another can reuse those buffers. All saved images stay identical;
+`DIGICUBE_SCENES_GC=true` can collect before each saved capture in the same run.
+
+With client `scenes`, `DIGICUBE_HOOK_DIAGNOSTICS=1` observes loaded Camera, Hud and first-person hand hooks
+once, after the last in-world capture. It adds no images, ticks, input or sounds: private collectors observe
+nonzero camera inputs, recalled-name suppression/replay and actual recall/egg/grip submissions beside nonzero
+opposite-hand, third-person and foreign-player controls (26 cases), then restore fixture fields, references and
+the camera option before `[client-hook-diagnostics] PASS`. The ordinary scene verdict remains required.
+This does not test natural recall arrival, audio, mounted camera distance or other loaders' outer render events.
+The detached foreign-player fixture allocates a random seed normally; shared seed allocation is not rolled back.
+
+With client `scenes`, `DIGICUBE_SCREEN_FIRE_DIAGNOSTICS=1` observes transformed screen effects after the last image.
+Disposable collectors record fire, block, water and item submissions; local presentation state and the shader-light
+reference are restored even on injected failure. `[client-screen-fire] PASS` precedes the ordinary scene verdict.
+
+With client `scenes`, `DIGICUBE_SUBMIT_ROUTING_DIAGNOSTICS=1` observes transformed submit routing after the
+last image. Disposable collectors check target identity, all geometry branches, captured poses, explicit orders
+and native drain cleanup; no GPU drawing or extra capture occurs. `[client-submit-routing] PASS` precedes the
+ordinary scene verdict. These observations do not establish water, ice or GUI pixel identity.
+
+With client `scenes`, `DIGICUBE_CUBE_HOOK_DIAGNOSTICS=1` runs 19 CPU observations of `Cube.compile` after the
+last image. `CubeHookDiagnostics` records ordinary and native paths, vertex arguments, repeated marking, fresh
+unmarked cubes and consumer failures on disposable cubes, checking that poses and geometry stay unchanged.
+`[client-cube-hook] PASS` precedes the ordinary scene verdict; rendered images and the transformed injection
+structure remain separate checks.
 
 `./gradlew build` runs every regression task hooked into `check` (the `tasks.named('check')` lines in
 `common/build.gradle` and `fabric/build.gradle`, and the task table in `neoforge/build.gradle`);
@@ -64,3 +94,28 @@ Fabric task over it under the same name, main class, working directory and evide
 into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated` Minecraft artifact, because
 NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
 A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
+
+`:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
+against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
+creating particles.
+
+## Client marks
+
+**Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
+makes the scenes world (`SceneWorld`, not frozen), sets bodies alight as a Digimon's fire does (`DigimonEntity.scorch`)
+and reads every frame on the client at the start of `Minecraft.renderFrame`: a cow whose fire runs out, one doused by
+water, one put out as a dousing shot does, the tamer itself (its view's fire), and a cow Inked and Exposed whose
+emblems show and clear. A Burned body must never have a frame on fire with no Burn (vanilla's fire would show) nor a
+Burn with no fire. Last, `pairing`: a cow Inked in a forced chunk out of the tamer's tracking range comes back beside
+it three times; each time the client must lose it, then have it back Inked, and no warning or error naming an
+attachment may be logged (a readout sent before the spawn packet reaches a client that does not know the body). Each
+case logs `[client-marks] PASS|FAIL <case>` with its counts; the run quits with
+`[client-scenario] PASS|FAIL marks cases=6 failed=<n>`.
+
+`DIGICUBE_SCENARIO=mark_tracker_checks` (`MarkTrackerScenario`) records a real vanilla `ServerEntity` tracker's
+movement, head and velocity packets for a moving, turning cow outside the level's entity list. The unmarked control
+updates at its three-tick interval; draining Inked and Exposed readouts each keep intermediate movement updates.
+Velocity tracking is disabled in the probe: changing a mark must not force velocity packets. Each case logs its
+packet ticks and payloads, followed by `[scenario] PASS|FAIL mark_tracker_checks`. A fourth case changes both packed
+words and returns them to zero between sends: pairing must leave that pending update intact, and an ordinary send
+must consume it so subsequent ticks return to the unmarked interval.

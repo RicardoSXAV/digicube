@@ -1,10 +1,14 @@
 package com.digicube.platform.services;
 
+import com.digicube.entity.CombatMarkStore;
 import com.digicube.mode.DigiCubeMode;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,4 +86,20 @@ public interface IPlatformHelper {
 
     /** As {@link #standInPlayer(ServerLevel, GameProfile)}, with the loader's default profile. */
     ServerPlayer standInPlayer(ServerLevel level);
+
+    /** A new stand-in player whose riding and dismounting exercise the vehicle's passenger rule. */
+    ServerPlayer ridingStandInPlayer(ServerLevel level, GameProfile profile);
+
+    /** A new stand-in player that accepts damage, for real player-death and inventory lifecycle checks. */
+    ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile);
+
+    /** Invokes the loader's registered before-item-use callbacks and returns their result unchanged. */
+    InteractionResult beforeItemUse(ServerPlayer player, Level level, InteractionHand hand);
+
+    /**
+     * Where every living entity keeps its combat marks' two readouts ({@link CombatMarkStore}): the loader's data
+     * attachments, synced to the clients tracking the body. Vanilla's synced entity data is no place for them, since a
+     * mod may not add it to a class it does not own.
+     */
+    CombatMarkStore combatMarks();
 }

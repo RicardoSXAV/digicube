@@ -127,6 +127,11 @@ with it, a fine shudder near top speed and its burst, the view tilting into the 
 round an agile flyer on every client: dust or spray thrown out under a body flying low (the downwash), air streaming past it at speed, a ring
 bursting round it as it breaks past `BOOM`, a ring of dust at a takeoff and a landing (heavier the faster it came down).
 
+The shared client `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
+factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
+camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping, NeoForge's camera distance event on the
+same value ([porting.md](porting.md#adding-neoforge)). Keep these disjoint hooks once each.
+
 ## The steady handling
 
 A sheet without `agility` (Digmon) keeps the steady handling: `AerialHandling.target`, `step` and, with a `dive` block,

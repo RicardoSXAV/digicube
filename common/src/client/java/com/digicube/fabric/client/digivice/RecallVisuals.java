@@ -52,7 +52,10 @@ import java.util.UUID;
  * banner until then. Dying, changing dimension or switching the hand's item ends it and shows the device at once.
  */
 public final class RecallVisuals {
-    public interface HudAccess { void digicube$replayHighlight(); }
+    public interface HudAccess {
+        boolean digicube$hideRecalledName();
+        void digicube$replayHighlight();
+    }
     /** The hand's give on the catch: a damped swing along the device's arrival. */
     private static final float RECOIL_OMEGA = 17.5F, RECOIL_DECAY = .09F, RECOIL_MAX = .045F;
     /** recall_flight.ogg swells to its peak this long after it starts. */

@@ -3,6 +3,34 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+def unattendedClient = providers.environmentVariable('DIGICUBE_CLIENT_SCENARIO')
+        .map { !it.isBlank() }.getOrElse(false)
+def scenarioDirectory = layout.projectDirectory.dir('runs/client-scenarios')
+def scenarioConfig = scenarioDirectory.file('config/fml.toml').asFile
+def scenarioConfigText = 'earlyWindowControl = false\n'
+def verifyScenarioConfig = {
+    if (!scenarioConfig.isFile() || scenarioConfig.getText('UTF-8') != scenarioConfigText) {
+        throw new GradleException('Unattended client requires the generated early-window configuration')
+    }
+}
+def prepareClientScenarioConfig = tasks.register('prepareClientScenarioConfig') {
+    description = 'Generate the FML configuration for unattended client scenarios.'
+    outputs.file(scenarioConfig)
+    // FML adds its other defaults after reading this file; each scenario starts from the same configuration.
+    outputs.upToDateWhen { false }
+    onlyIf { unattendedClient }
+    doLast {
+        java.nio.file.Files.createDirectories(scenarioConfig.parentFile.toPath())
+        java.nio.file.Files.writeString(scenarioConfig.toPath(), scenarioConfigText)
+    }
+}
+def verifyClientScenarioConfig = tasks.register('verifyClientScenarioConfig') {
+    description = 'Check the unattended client configuration without starting Minecraft.'
+    dependsOn prepareClientScenarioConfig
+    onlyIf { unattendedClient }
+    doLast { verifyScenarioConfig() }
+}
+
 neoForge {
     version = neoforge_version
 
@@ -15,7 +43,8 @@ neoForge {
         client {
             client()
             ideName = 'DigiCube Client (NeoForge)'
-            gameDirectory = project.file('runs/client')
+            gameDirectory = unattendedClient ? scenarioDirectory.asFile : project.file('runs/client')
+            if (unattendedClient) taskBefore(verifyClientScenarioConfig)
             // A fixed name keeps the offline UUID, and with it the owned Digivice and party, across launches.
             programArguments.addAll('--username', 'Dev')
         }
@@ -37,6 +66,43 @@ neoForge {
             layout.buildDirectory.file("moddev/artifacts/vanilla-${minecraft_version}.jar").get().asFile)
 }
 
+tasks.matching { it.name == 'runClient' }.configureEach {
+    if (unattendedClient) {
+        doFirst('verify unattended client configuration') { launchTask ->
+            if (launchTask.gameDirectory.get().asFile != scenarioDirectory.asFile) {
+                throw new GradleException('Unattended client must use its separate game directory')
+            }
+            verifyScenarioConfig()
+        }
+    }
+}
+
+def clientScenarioLaunchTest = tasks.register('clientScenarioLaunchTest') {
+    description = 'Check the actual client/server run models and launch dependencies without starting Minecraft.'
+    doLast {
+        def client = neoForge.runs.getByName('client')
+        def server = neoForge.runs.getByName('server')
+        def clientTask = tasks.named('runClient').get()
+        def serverTask = tasks.named('runServer').get()
+        def expectedClient = unattendedClient ? scenarioDirectory.asFile : project.file('runs/client')
+        assert client.gameDirectory.get().asFile == expectedClient
+        assert clientTask.gameDirectory.get().asFile == expectedClient
+        assert server.gameDirectory.get().asFile == project.file('runs/server')
+        assert serverTask.gameDirectory.get().asFile == project.file('runs/server')
+        assert client.programArguments.get() == ['--username', 'Dev']
+        assert server.programArguments.get().isEmpty()
+        assert client.ideName.get() == 'DigiCube Client (NeoForge)'
+        assert server.ideName.get() == 'DigiCube Server (NeoForge)'
+        def preflight = verifyClientScenarioConfig.get()
+        assert client.tasksBefore.collect { it.get() }.contains(preflight) == unattendedClient
+        assert clientTask.taskDependencies.getDependencies(clientTask).contains(preflight) == unattendedClient
+        assert !serverTask.taskDependencies.getDependencies(serverTask).contains(preflight)
+        assert preflight.taskDependencies.getDependencies(preflight).contains(prepareClientScenarioConfig.get())
+        logger.lifecycle('[client-launch] PASS run model unattended={}', unattendedClient)
+    }
+}
+tasks.named('check') { dependsOn clientScenarioLaunchTest }
+
 // The client regression tests of fabric/src/nativeTest, compiled here against this module's classes and run as plain
 // programs (no window, no FML): the same tasks, main classes, working directories and evidence properties as in
 // fabric/build.gradle, and the same ones hooked into `check`. They run on plain Minecraft, as on Fabric, where no
@@ -54,8 +120,8 @@ sourceSets {
                 sourceSets.main.runtimeClasspath.filter { it != patchedMinecraft.get().asFile }
     }
 }
-// Task, main class under com.digicube.fabric.client, working directory under build/, the property whose value is
-// passed as the evidence file (none when null), and whether `check` runs it.
+// Task, main class (relative to com.digicube.fabric.client unless fully qualified), build/ working directory,
+// the evidence-file property (none when null), and whether `check` runs it.
 [
         ['nativeFlightTest', 'model.NativeFlightRegressionTest', 'native-flight-test', null, true],
         ['nativeGesomonTest', 'model.NativeGesomonRegressionTest', 'native-gesomon-test', 'gesomonEvidence', true],
@@ -92,12 +158,13 @@ sourceSets {
         ['digiviceDropReview', 'render.DigiviceDropReview', 'digivice-drop-review', 'digiviceDropEvidence', false],
         ['digiviceLocatorTest', 'digivice.DigiviceLocatorRegressionTest', 'digivice-locator-test', null, true],
         ['recallReview', 'render.RecallReview', 'recall-review', 'recallEvidence', true],
+        ['clientDumpProviderTest', 'com.digicube.client.ClientDumpProviderRegressionTest', 'client-dump-provider-test', null, true],
 ].each { row ->
     def (String taskName, String testClass, String dirName, String evidence, boolean inCheck) = row
     def test = tasks.register(taskName, JavaExec) {
         dependsOn tasks.named('nativeTestClasses')
         classpath = sourceSets.nativeTest.runtimeClasspath
-        mainClass = "com.digicube.fabric.client.${testClass}"
+        mainClass = testClass.startsWith('com.digicube.') ? testClass : "com.digicube.fabric.client.${testClass}"
         if (evidence != null && project.hasProperty(evidence)) args project.property(evidence)
         workingDir = layout.buildDirectory.dir(dirName).get().asFile
         doFirst { workingDir.mkdirs() }
