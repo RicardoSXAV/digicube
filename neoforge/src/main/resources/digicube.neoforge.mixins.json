@@ -7,16 +7,22 @@
     "GameRuleCommandAccessor",
     "MixinGameRule",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate",
     "MixinLivingEntityDeath",
-    "MixinServerPlayerDeath"
+    "MixinServerPlayerDeath",
+    "MixinGameRuleUpdate",
+    "MixinEntityAttachmentTransfer",
+    "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
     "client.GameRuleListAccessor",
     "client.MixinGameRuleListVisitor",
+    "client.MixinGuiScreenTick",
+    "client.MixinScreenInit",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
-    "MixinMinecraftTicks"
+    "MixinMinecraftTicks",
+    "client.KeyMappingClicksAccessor",
+    "client.MixinMinecraftPreAttack"
   ],
   "server": [],
   "injectors": {

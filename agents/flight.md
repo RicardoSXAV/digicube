@@ -129,7 +129,8 @@ bursting round it as it breaks past `BOOM`, a ring of dust at a takeoff and a la
 
 The shared client `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
 factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
-camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping. Keep these disjoint hooks once each.
+camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping, NeoForge's camera distance event on the
+same value ([porting.md](porting.md#adding-neoforge)). Keep these disjoint hooks once each.
 
 ## The steady handling
 
