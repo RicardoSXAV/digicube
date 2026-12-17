@@ -2,7 +2,7 @@
   "format": 1,
   "models": {
     "muchomon": {
-      "culling_margin": 2,
+      "culling_margin": 3,
       "walk_blend": true,
       "attack_blend_in": 2,
       "attack_blend_out": 3,
@@ -66,7 +66,23 @@
           "until": 190.0,
           "texture": "muchomon_blink"
         }
-      ]
+      ],
+      "attack_effects": {
+        "effect": "muchomon_fx",
+        "unshaded": true,
+        "clips": {
+          "tropical_beak_jab": "tropical_beak_jab",
+          "tropical_beak_samba": "tropical_beak_samba",
+          "tropical_beak_drop": "tropical_beak_drop",
+          "counter_slap": "counter_slap",
+          "counter_slap_hit": "counter_slap_hit",
+          "counter_slap_stumble": "counter_slap_stumble",
+          "sway_1": "sway_1",
+          "sway_2": "sway_2",
+          "sway_3": "sway_3",
+          "idle": "song"
+        }
+      }
     },
     "agumon": {
       "culling_margin": 2,
