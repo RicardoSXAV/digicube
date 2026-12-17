@@ -47,4 +47,4 @@ never outside a developer fight. Check with `DIGICUBE_SCENARIO=battle_checks`
 spawns, scans or evolves into them, and scenarios and scene captures never see them. `/muchomon <clip>` (`ClipViewer`)
 stands that body in front of the player and repeats one clip on it as animation alone; a gait is walked over the ground at
 its own pace, `show` goes through every clip, `stop` lets it stand, `clear` removes it. The client plays the clip over the
-gait (`ClipView`, `DigimonRenderState.viewedClip`). Adding the species to the catalog takes it off the list.
+gait (`ClipView`, `DigimonRenderState.viewedClip`) with its `attack_effects` clip, when it has one. Adding the species to the catalog takes it off the list.

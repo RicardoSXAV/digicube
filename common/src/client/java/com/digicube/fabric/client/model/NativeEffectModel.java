@@ -35,6 +35,8 @@ public final class NativeEffectModel extends EntityModel<NativeEffectState> {
     public boolean has(String clip) { return animation.has(clip); }
     /** Whether the clip loops (a projectile's flight that plays on its age rather than stopping at a hold). */
     public boolean loops(String clip) { return animation.loops(clip); }
+    /** The clip's length in ticks. */
+    public float length(String clip) { return animation.length(clip); }
     @Override public void setupAnim(NativeEffectState state) {
         super.setupAnim(state);cells.values().forEach(p->p.visible=true);
         animation.hideMembranes();animation.apply(state.clip,state.tick,1);

@@ -356,6 +356,8 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
                 state.attackEffectName = effects.effect();
             }
         }
+        if (state.viewedClip != null && models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)
+            com.digicube.fabric.client.dev.ClipView.effect(ground.definition().attackEffects(), attackEffects, state);
         if (entity.isFlyingMovement() || (entity.canSwim() && state.swimAnimationAmount > 0.01F) || state.isBeingRidden
                 || state.attackAnimation.isStarted() && state.attackDefinition != null && state.attackDefinition.locksBodyFacing()) {
             // Swimming, riding and committed attacks turn the entire creature.

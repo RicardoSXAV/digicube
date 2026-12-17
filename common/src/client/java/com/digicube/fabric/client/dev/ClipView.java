@@ -2,8 +2,14 @@ package com.digicube.fabric.client.dev;
 
 import com.digicube.dev.ClipViewer;
 import com.digicube.fabric.client.model.NativeAnimationSet;
+import com.digicube.fabric.client.model.NativeEffectModel;
+import com.digicube.fabric.client.model.NativeGroundModel;
 import com.digicube.fabric.client.render.DigimonRenderState;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Map;
 
 /**
  * Client side of {@link ClipViewer}, for development: the one body being looked at and the clip it plays, over its gait. A
@@ -29,6 +35,26 @@ public final class ClipView {
         if (state.viewedClip == null) return;
         if (since < 0) since = state.ageInTicks;
         state.viewedTick = state.ageInTicks - since;
+    }
+
+    /** The viewed clip's own effect ({@code attack_effects}), on the clip's clock and hidden through its rests. */
+    public static void effect(NativeGroundModel.AttackEffects effects, Map<String, NativeEffectModel> models, DigimonRenderState state) {
+        String name = effects == null ? null : effects.clips().get(state.viewedClip);
+        if (name == null) return;
+        var model = models.get(effects.effect());
+        float length = model.length(name);
+        float tick = state.viewedTick % (model.loops(name) ? length : length + REST);
+        if (tick >= length) return;
+        var fx = state.attackEffect;
+        fx.root = null;
+        fx.clip = name;
+        fx.tick = tick;
+        fx.scale = state.modelScale;
+        fx.offset = Vec3.ZERO;
+        fx.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+        fx.outlineColor = 0;
+        fx.unshaded = effects.unshaded();
+        state.attackEffectName = effects.effect();
     }
 
     /** The share of the pose the clip has now; its tick is left in {@code state.viewedTick}. */
