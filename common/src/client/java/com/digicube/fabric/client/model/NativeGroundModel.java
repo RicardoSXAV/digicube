@@ -296,6 +296,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
      * idle's own clock (Elecmon's blinks), otherwise the species' texture.
      */
     public Identifier texture(DigimonRenderState state) {
+        if (state.viewedClip != null) return definition.texture();
         if (state.attackAnimation.isStarted())
             return definition.texture(state.attackAnimationName, state.attackAnimation.getTimeInMillis(state.ageInTicks) / 50F);
         return animations.has("idle") ? definition.texture("idle", state.ageInTicks % animations.length("idle")) : definition.texture();
@@ -485,6 +486,12 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         animations.hideMembranes();
         if (carriedPart != null) carriedPart.visible = state.boneCarried;
         for (ModelPart part : riderHidden) part.visible = !state.isBeingRidden;
+        if (state.viewedClip != null && animations.has(state.viewedClip)) {
+            float weight = com.digicube.fabric.client.dev.ClipView.weigh(animations, state);
+            applyGround(state, 1 - weight);
+            if (weight > 0) animations.apply(state.viewedClip, state.viewedTick, weight);
+            return;
+        }
         // In its shell the body plays its spin's performance, and the shell turns and wobbles.
         if (spinPart != null && state.spinPhase != null) {
             spinPose(state);

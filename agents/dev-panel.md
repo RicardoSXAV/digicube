@@ -40,3 +40,11 @@ tag every five ticks and `BattleReadout` draws it as a HUD bar. A staged fighter
 player on a right click (`mobInteract`) and hands them the reins; this is the only place a right click mounts,
 never outside a developer fight. Check with `DIGICUBE_SCENARIO=battle_checks`
 (`[battle-checks] RESULT n of n checks passed`).
+
+## Looking at a body before it is in the game
+
+`SpeciesPreviews` registers sheets named in its list in a development environment alone, outside `species.json`: nothing
+spawns, scans or evolves into them, and scenarios and scene captures never see them. `/muchomon <clip>` (`ClipViewer`)
+stands that body in front of the player and repeats one clip on it as animation alone; a gait is walked over the ground at
+its own pace, `show` goes through every clip, `stop` lets it stand, `clear` removes it. The client plays the clip over the
+gait (`ClipView`, `DigimonRenderState.viewedClip`). Adding the species to the catalog takes it off the list.

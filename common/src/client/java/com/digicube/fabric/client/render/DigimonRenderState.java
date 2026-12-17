@@ -194,4 +194,8 @@ public class DigimonRenderState extends LivingEntityRenderState {
      * it up in their baked animation map.
      */
     public String attackAnimationName;
+
+    /** A clip looked at on this body in development (ClipView), or null, and its clock in ticks. */
+    public String viewedClip;
+    public float viewedTick;
 }
