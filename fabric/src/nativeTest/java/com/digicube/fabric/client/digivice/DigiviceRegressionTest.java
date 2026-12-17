@@ -133,6 +133,7 @@ public final class DigiviceRegressionTest {
         try {
             marks();
             tree();
+            scanRow();
         } finally {
             Util.shutdownExecutors();
         }
@@ -177,6 +178,16 @@ public final class DigiviceRegressionTest {
         MarkLife.Frame cold = MarkLife.at(guide.get(CombatMark.COLD), MarkLife.REST + IceCombo.COLD_CHARGE_TICKS);
         check(cold.draw() == MarkLife.Draw.TIMER && cold.amount() == 1 && cold.caption().equals("slowed"), "Cold charges, then its timer starts full");
         check(MarkLife.at(crack, MarkLife.REST).caption().equals("hit") && (int) MarkLife.at(crack, MarkLife.REST).args()[0] == 1, "Crack counts its charges");
+    }
+
+    /** The SCAN page's row: five bays inside the content, every family reachable by clicking along it. */
+    private static void scanRow() {
+        check((ScanPage.BAYS - 1) * ScanPage.BAY_STEP + ScanPage.BAY_WIDTH <= DigiviceScreen.CONTENT_WIDTH, "the bays fit the content");
+        for (int size = 1; size <= 9; size++) for (int selected = 0; selected < size; selected++) {
+            int first = ScanPage.first(selected, size), last = first + Math.min(ScanPage.BAYS, size) - 1;
+            check(first >= 0 && last < size && first <= selected && selected <= last, "family " + selected + " of " + size + " is in view when selected");
+            check((selected == 0 || first < selected) && (selected == size - 1 || selected < last), "its neighbours too");
+        }
     }
 
     /** The digivolution tree: the beta families, room on the sheet, and the choice, the binding and the news as a partner sees them. */
