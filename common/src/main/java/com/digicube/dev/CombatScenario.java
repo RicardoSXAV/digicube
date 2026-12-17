@@ -39,7 +39,8 @@ public final class CombatScenario {
     private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
     private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
-    private static final int HALF = 14, TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
+    static final int HALF = 14;
+    private static final int TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
     private static final boolean BENCHMARK=Boolean.parseBoolean(System.getenv("DIGICUBE_BENCHMARK"));
     private static final String MOVE=System.getenv("DIGICUBE_SCENARIO_ATTACK");
     private static double damage;
@@ -86,6 +87,7 @@ public final class CombatScenario {
         if (NAME.equals("tentomon_checks")) { TentomonScenario.tick(level); return; }
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
         if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
+        if (NAME.equals("muchomon_checks")) { MuchomonScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }

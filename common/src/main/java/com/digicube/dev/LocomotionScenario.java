@@ -272,14 +272,17 @@ public final class LocomotionScenario {
     // ---------------------------------------------------------------------------------------------------------- stand-ins
 
     /** A stand-in player with no client: in the player list (so partners find their tamer and wild ones look at them). */
-    private static ServerPlayer join(ServerLevel level, String name, Vec3 at) {
+    static ServerPlayer join(ServerLevel level, String name, Vec3 at) { return join(level, name, at, packet -> {}); }
+
+    /** A stand-in player whose packets, as the server sends them, go to {@code sent}. */
+    static ServerPlayer join(ServerLevel level, String name, Vec3 at, java.util.function.Consumer<net.minecraft.network.protocol.Packet<?>> sent) {
         MinecraftServer server = level.getServer();
         var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), name);
         ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.accept(packet); }
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { sent.accept(packet); }
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { sent.accept(packet); }
             @Override public boolean isConnected() { return true; }
             @Override public void flushChannel() {}
         };
@@ -292,7 +295,7 @@ public final class LocomotionScenario {
         return player;
     }
 
-    private static void leave(ServerLevel level, ServerPlayer player) {
+    static void leave(ServerLevel level, ServerPlayer player) {
         level.getServer().getPlayerList().getPlayers().remove(player);
         level.getServer().getPlayerList().getPlayersByUUID().remove(player.getUUID());
         player.discard();
