@@ -70,6 +70,10 @@
       "attack_effects": {
         "effect": "muchomon_fx",
         "unshaded": true,
+        "face_camera": [
+          "note",
+          "crack"
+        ],
         "clips": {
           "tropical_beak_jab": "tropical_beak_jab",
           "tropical_beak_samba": "tropical_beak_samba",
