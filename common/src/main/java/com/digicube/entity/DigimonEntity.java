@@ -5307,7 +5307,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         DigimonAttack ordered = standingOrder();
         // an order for a move cast only on the wing is carried out by a sortie (DigimonFlightGoal), never from the ground
         if (ordered != null) return !com.digicube.digimon.WingCasts.only(ordered) && orderStrikes(ordered, target) ? ordered : null;
-        List<DigimonAttack> moves = aiAttacks();
+        List<DigimonAttack> moves = closingIn(aiAttacks());
         DigimonAttack wrap = wrapWanted(target);
         if (wrap != null) return wrapStrikes(wrap, target) ? wrap : null;
         DigimonAttack pounceMove = moves.stream().filter(PounceAttacks::handles).findFirst().orElse(null);
@@ -5324,6 +5324,15 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             if (!tactics().preferClose()) break;
         }
         return chosen;
+    }
+
+    /** The last tick of holding the next shot to go in for a blow ({@link DigimonTactics#closeIn}). */
+    private int closeInUntil;
+
+    /** {@code moves} without its shots while the body goes in for a blow it has ready; all of them otherwise. */
+    private List<DigimonAttack> closingIn(List<DigimonAttack> moves) {
+        if (tickCount >= closeInUntil || moves.stream().noneMatch(move -> !move.isRanged() && isAttackReady(move))) return moves;
+        return moves.stream().filter(move -> !move.isRanged()).toList();
     }
 
     /** Whether an ordered move would go from here now: ready and within its reach (a wrap's strike measures its own). */
@@ -5566,7 +5575,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         // An order takes up a stance for its own move, a retreating kick's included.
         DigimonAttack ordered = standingOrder();
         if (ordered != null) return List.of(ordered);
-        var moves = aiAttacks();
+        var moves = closingIn(aiAttacks());
         DigimonAttack wrap = wrapWanted(target);
         if (wrap != null) return List.of(wrap);
         boolean frozen = target.hasEffect(DCEffects.FROZEN);
@@ -5944,6 +5953,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      */
     private void beginAttack(DigimonAttack attack, int index, LivingEntity target, Player rider) {
         if (rider == null) orderCarriedOut(attack);
+        closeInUntil = attack.isRanged() && tactics().closeIn() > 0 ? tickCount + attack.durationTicks() + tactics().closeIn() : 0;
         lastCombatTick = tickCount;
         // Fighting from the sky is dear: each cast on the wing takes its share of the whole flight reserve.
         if (canFly() && isFlyingMovement() && flightReserve() != null) flightReserve().spendAttack();
