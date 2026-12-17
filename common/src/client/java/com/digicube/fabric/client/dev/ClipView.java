@@ -54,6 +54,7 @@ public final class ClipView {
         fx.lightCoords = LightCoordsUtil.FULL_BRIGHT;
         fx.outlineColor = 0;
         fx.unshaded = effects.unshaded();
+        fx.faceCamera = effects.faceCamera();
         state.attackEffectName = effects.effect();
     }
 

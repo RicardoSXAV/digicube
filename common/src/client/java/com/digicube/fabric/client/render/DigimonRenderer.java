@@ -204,6 +204,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         }
         if (!state.isInvisible && state.attackEffectName != null) {
             state.attackEffect.yaw = state.bodyRot;
+            state.attackEffect.cameraYaw = cameraState.yRot;
             TectonicWaveRenderer.submitEffect(attackEffects.get(state.attackEffectName), state.attackEffectName, state.attackEffect, poseStack, collector);
         }
         if (state.riderAim.heights != null) {
@@ -352,7 +353,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
                 fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
                 // Fire and claw light are their own light. The facing is the body's, taken when drawn.
                 fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0;
-                fx.unshaded = effects.unshaded();
+                fx.unshaded = effects.unshaded(); fx.faceCamera = effects.faceCamera();
                 state.attackEffectName = effects.effect();
             }
         }

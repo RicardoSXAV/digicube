@@ -45,6 +45,10 @@ public final class NativeEffectModel extends EntityModel<NativeEffectState> {
             top.setPos(state.root[0],state.root[1],state.root[2]);
             top.setRotation(state.root[3],state.root[4],state.root[5]);
         }
+        // a flat picture whose front is +x: its own xRot rocks it in its plane, so only the yaw is taken over
+        if(!state.faceCamera.isEmpty())cells.forEach((name,cell)->{
+            for(String start:state.faceCamera)if(name.startsWith(start))cell.yRot=(float)Math.toRadians(state.cameraYaw-state.yaw-90);
+        });
         if(state.aimPitch!=0) {
             double a=Math.toRadians(state.aimPitch), c=Math.cos(a), s=Math.sin(a);
             double y=24-state.aimPivot.y*16/state.scale, z=-state.aimPivot.z*16/state.scale;

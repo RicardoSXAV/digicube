@@ -93,10 +93,12 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
     /**
      * Caster-anchored clips of one effect model ({@code attack_effects}), drawn in the caster's frame while the attack
      * animation of the same name plays and on its clock: a charge in the mouth, a streak behind a claw.
-     * {@code unshaded} draws the sprites in their own colours, however a piece turns.
+     * {@code unshaded} draws the sprites in their own colours, however a piece turns; {@code faceCamera} names the starts
+     * of the parts that turn to the camera about the vertical.
      */
-    public record AttackEffects(String effect, Map<String, String> clips, boolean followRoot, java.util.List<String> follow, boolean unshaded) {
-        public AttackEffects(String effect, Map<String, String> clips, boolean followRoot) { this(effect, clips, followRoot, null, false); }
+    public record AttackEffects(String effect, Map<String, String> clips, boolean followRoot, java.util.List<String> follow, boolean unshaded,
+                                java.util.List<String> faceCamera) {
+        public AttackEffects(String effect, Map<String, String> clips, boolean followRoot) { this(effect, clips, followRoot, null, false, java.util.List.of()); }
         public AttackEffects(String effect, Map<String, String> clips) { this(effect, clips, false); }
     }
     /**
@@ -1609,7 +1611,9 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         java.util.List<String> follow=null;
         if(e.has("follow")){var names=new java.util.ArrayList<String>();e.getAsJsonArray("follow").forEach(n->names.add(n.getAsString()));
             if(names.isEmpty())throw new IllegalArgumentException("Attack effects follow no part");follow=java.util.List.copyOf(names);}
-        return new AttackEffects(e.get("effect").getAsString(),Map.copyOf(clips),GsonHelper.getAsBoolean(e,"follow_root",false),follow,GsonHelper.getAsBoolean(e,"unshaded",false));
+        var cards=new java.util.ArrayList<String>();if(e.has("face_camera"))e.getAsJsonArray("face_camera").forEach(n->cards.add(n.getAsString()));
+        return new AttackEffects(e.get("effect").getAsString(),Map.copyOf(clips),GsonHelper.getAsBoolean(e,"follow_root",false),follow,
+                GsonHelper.getAsBoolean(e,"unshaded",false),java.util.List.copyOf(cards));
     }
 
     private static Map<Identifier, Definition> readDefinitions() {
