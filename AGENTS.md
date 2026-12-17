@@ -14,8 +14,8 @@ Digimon.
 | Thing | Value | Why it matters |
 |---|---|---|
 | Minecraft | `26.2` | Year-based versioning; `26.x` is **not** `1.21.x`. Tutorials written for 1.20/1.21 are often wrong here. |
-| Java | **25** | Set by `java_version` in `gradle.properties`. Records, sealed types, pattern matching and `switch` expressions are all fair game. |
-| Mappings | **Mojang official (mojmap)** | Class names are `Identifier`, `Item`, `Level`, `Player`, `ItemStack`. Note `Identifier` — Mojang **renamed `ResourceLocation` to `Identifier`** in the 26.x mappings, so pre-26 tutorials and muscle memory are wrong here. `World` and `PlayerEntity` are Yarn names and do not exist. |
+| Java | **25** | Set by `java_version` in `gradle.properties`. Records, sealed types, pattern matching and `switch` expressions are fair game. |
+| Mappings | **Mojang official (mojmap)** | Class names are `Identifier`, `Item`, `Level`, `Player`, `ItemStack`; 26.x **renamed `ResourceLocation` to `Identifier`**, so pre-26 tutorials are wrong here. Yarn's `World` and `PlayerEntity` do not exist. |
 | Loader today | **Fabric** | The `fabric/` module. |
 | Loader later | **NeoForge** | No `neoforge/` module yet; [agents/porting.md](agents/porting.md) covers adding it. |
 | Build | Gradle 9.5 + MultiLoader layout | No Architectury — its API has no `26.x` release. |
@@ -43,19 +43,14 @@ read it from there.
 4. **Never invent an API.** If you are not certain a Minecraft or Fabric method exists in `26.2`, do not guess a
    plausible name. A wrong guess costs a full Gradle build to discover; `ResourceLocation` was one.
 
-   Ctrl-click the symbol in IntelliJ, or check the real jar directly — it is the ground truth and it answers in a
-   second:
+   Ctrl-click the symbol in IntelliJ, or check the real jar, the ground truth:
 
    ```bash
    jar tf ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/26.2/minecraft-merged-deobf-26.2.jar | grep -i identifier
-   ```
-
-   ```bash
    javap -cp ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/26.2/minecraft-merged-deobf-26.2.jar net.minecraft.world.item.Item
    ```
 
-   Use `jar tf | grep` to find where a class lives, and `javap` to read its exact method signatures before calling
-   one. When the docs and reality disagree, **the decompiled Minecraft source in the IDE is the truth.**
+   `jar tf | grep` finds where a class lives, `javap` its exact signatures. When the docs and reality disagree, **the decompiled Minecraft source in the IDE is the truth.**
 5. **`common/` must never import a loader.** No `net.fabricmc.*`, no `net.neoforged.*`. See
    [agents/architecture.md](agents/architecture.md).
 6. **Client code must never run on a dedicated server.** Client code with no loader API is shared in
@@ -84,7 +79,8 @@ read it from there.
 | [agents/domain.md](agents/domain.md) | species sheets (`DigimonSpecies`), evolution and growth, ownership, the first partner (`StarterFlow`), levels and XP (`Progression`), defeat, healing and food, drops (`DigimonDrops`, Digimeat), creative play, the scan and Digitama (`Scan`, `DigitamaItem`), spawning and its regions, whom wild Digimon fight (`WildGrudge`) |
 | [agents/combat.md](agents/combat.md) | crits (`CriticalHits`), combat marks (`CombatMarkState`, `FreezeMark`), attacks as data (`DigimonAttack`, `IceCombo`, `PounceAttacks`, `BreathAttacks`), tactics (`DigimonTactics`) and matchup balance, wraps (`ConstrictionCoil`), ink, projectiles |
 | [agents/authored-attacks.md](agents/authored-attacks.md) | a move in `authored_attacks.json` (`AuthoredVolumeAttack`): bursts at the target, travelling sweeps and dashes, leaps, discharges (`ArcDischarge`), whole turns in a clip, particle styles, sound cues, stacked uses, volleys |
-| [agents/compound-attacks.md](agents/compound-attacks.md) | moves cast as other attacks' forms (`compound_attacks.json`, `CompoundAttacks`): drawn-weapon stances (`AttackStance`), gauges (`attackLanded`), chained strikes |
+| [agents/compound-attacks.md](agents/compound-attacks.md) | moves cast as other attacks' forms (`compound_attacks.json`, `CompoundAttacks`): drawn-weapon stances (`AttackStance`), gauges (`attackLanded`, open gauges), chained strikes |
+| [agents/counter-moves.md](agents/counter-moves.md) | stances that answer a blow (`counter_attacks.json`, `CounterAttacks`) and their AI (`DancerBrain`) |
 | [agents/animation.md](agents/animation.md) | models and clips as native JSON (`NativeAnimationSet`); `assetTest`; attack clip names; `ground_models.json` keys (`look`, `attack_effects`, `paws`, `cloth`, `tails`, `ropes`, `spine`); serpent bodies (`SerpentSpine`); rescaling a species |
 | [agents/locomotion.md](agents/locomotion.md) | speeds and strides (`DigimonGait`), gait clips (`GaitDriver`), gait changes, pivots, turning (`SteadyBodyControl`), the head (`GlanceGoal`), strolls, following (`FollowOwnerGoal`), swimming on a path, ice (`IceSlip`), stepping down, hovering, `travel_facing`, pathing |
 | [agents/agility.md](agents/agility.md) | a body's own leap, crouch, roll and tuck (`body.leap`, `body.crouch`, `_crouch` twins), the AI's duck/roll/leap clear, blows' `launch`, shots' `falloff` |
@@ -107,6 +103,7 @@ read it from there.
 walking turns, aimed pounces), [ikkakumon](agents/species/ikkakumon.md), [leomon](agents/species/leomon.md) (and compound moves),
 [meramon](agents/species/meramon.md) (and fire breaths),
 [mojyamon](agents/species/mojyamon.md) (and thrown weapons), [monochromon](agents/species/monochromon.md) (and held rushes),
+[muchomon](agents/species/muchomon.md) (and flowers),
 [pukamon](agents/species/pukamon.md) (Bukamon), [pyocomon](agents/species/pyocomon.md) (Yokomon),
 [seadramon](agents/species/seadramon.md) (serpents), [shellmon](agents/species/shellmon.md) (and shell spins, water jets),
 [tentomon](agents/species/tentomon.md) (and fighting on the wing).
@@ -160,8 +157,7 @@ never switch its branch; a branch gets a worktree ([agents/branches.md](agents/b
 
 ## 6. Things not to do
 
-- Don't add a dependency without a concrete reason. Every one is a compatibility risk and another thing players
-  must install.
+- Don't add a dependency without a concrete reason: each is a compatibility risk and one more install.
 - Don't write a mixin when an event or an API method exists. Mixins break on every update and conflict with other
   mods.
 - Don't use `System.out.println`. Use `Constants.LOG`.

@@ -43,8 +43,8 @@ never outside a developer fight. Check with `DIGICUBE_SCENARIO=battle_checks`
 
 ## Looking at a body before it is in the game
 
-`SpeciesPreviews` registers sheets named in its list in a development environment alone, outside `species.json`: nothing
+`SpeciesPreviews` registers sheets named in its list (empty while every body is in the catalog) in a development environment alone, outside `species.json`: nothing
 spawns, scans or evolves into them, and scenarios and scene captures never see them. `/muchomon <clip>` (`ClipViewer`)
 stands that body in front of the player and repeats one clip on it as animation alone; a gait is walked over the ground at
 its own pace, `show` goes through every clip, `stop` lets it stand, `clear` removes it. The client plays the clip over the
-gait (`ClipView`, `DigimonRenderState.viewedClip`) with its `attack_effects` clip, when it has one. Adding the species to the catalog takes it off the list.
+gait (`ClipView`, `DigimonRenderState.viewedClip`) with its `attack_effects` clip, when it has one. Adding the species to the catalog takes it off the list; the viewer goes on working on the catalog's body.

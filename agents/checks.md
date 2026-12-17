@@ -37,6 +37,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `recall_checks`, `recall_checks_reload` | the recall chip | [digivice-item.md](digivice-item.md#the-recall-chip) |
 | `betamon_checks` | Betamon's dash and discharge, case by case | [species/betamon.md](species/betamon.md#checks) |
 | `elecmon_checks` | Elecmon's discharge and whirl, case by case | [species/elecmon.md](species/elecmon.md#checks) |
+| `muchomon_checks` | Muchomon's Tropical Beak, Rhythm and Counter Slap, his fighting mind in whole fights (Digimon, vanilla mobs, a player, a ledge, a pool's bank), and the flower he borrows as a tamer sees it; `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so | [species/muchomon.md](species/muchomon.md#checks) |
 | `pyocomon_checks` | Yokomon's Petal Slam and Bubbles, case by case, then its steps and hops | [species/pyocomon.md](species/pyocomon.md#checks) |
 | `tentomon_checks` | Tentomon's two claws on the ground, on the wing and swooping low, Petit Thunder refused on the ground, the fight he flies from takeoff to landing | [species/tentomon.md](species/tentomon.md#checks) |
 | `kabuterimon_checks` | Kabuterimon flown by a stand-in rider (takeoff to landing) and his moves (Beet Horn, Mega Blaster, stacked shots, the reserve they cost) | [species/kabuterimon.md](species/kabuterimon.md#checks) |

@@ -69,9 +69,23 @@ and starts the move's cooldown clock as it sees the sheathe end. `NativeGroundMo
 Every hit funnel calls `DigimonEntity.attackLanded(attack, victim)` once for each body a blow hurts (`hitWithAttack`,
 which kinetic shots, authored volumes, bones and arcs go through; a pounce's bite; a horn or fist's contact; a spin's
 blow; melee; a wrap's squeeze; a breath's or stream's pulse). A gauge it fills rises by its amount, up to its capacity.
-It never drains; a cast spends it whole and there is no cooldown. It is saved (`AttackGauges`, by move id) and the sheet's
+It never drains (unless `lapse` says so); a cast spends it whole and there is no cooldown. It is saved (`AttackGauges`, by move id) and the sheet's
 first gauge move's share is synced (`DATA_GAUGE`). Orders on it are refused until it is full
 (`gui.digicube.wheel.refused.charging`, read out with the share: `CommandWheelReadout.Refusal.CHARGING`).
+
+## Open gauges
+
+A gauge with `"open": true` does not gate its move: the move is cast at any level, and the level picks the form
+(Muchomon's Tropical Beak).
+
+- A form's `min_gauge` is the level it needs; list the highest first. `spend: true` on a form empties the gauge as it is cast.
+- `rest` on the compound: ticks between the end of one form and the next cast.
+- `lapse` on the gauge: ticks without a landed hit of its `fill` list after which all of it is lost at once. It runs only on a
+  body in the world.
+- `tempo`: how many times faster the body moves in a fight with the gauge full.
+- `fill` takes a number a landed hit, each blow of a flurry counted, and may name an attack of another move (a counter's answer).
+- `sway` in `ground_models.json`: a clip for each level from empty to full. A body in a fight blends between them by the
+  gauge as the client eases it: the whole body standing, the upper body over a gait.
 
 ## Chained strikes
 
