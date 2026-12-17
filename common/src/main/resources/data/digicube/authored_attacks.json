@@ -204,6 +204,63 @@
       ]
     ]
   },
+  "petal_slam": {
+    "kind": "BOX_SWEEP",
+    "power": 1.1,
+    "cooldown": 18,
+    "duration": 18,
+    "hit_tick": 8,
+    "range": 2.2,
+    "knockback": 0.7,
+    "hit_interval": 18,
+    "max_hits": 1,
+    "aimed": true,
+    "root_travel": true,
+    "impact_tick": 8.6,
+    "hit_windows": [
+      [
+        7.6,
+        10
+      ]
+    ],
+    "effect": "petal_slam_fx",
+    "contact_parts": [
+      "hit_star",
+      "hit_ring",
+      "hit_petal_0",
+      "hit_petal_1",
+      "hit_petal_2",
+      "hit_petal_3",
+      "hit_petal_4",
+      "hit_petal_5",
+      "hit_petal_6",
+      "hit_grain_0",
+      "hit_grain_1",
+      "hit_grain_2",
+      "hit_grain_3",
+      "hit_grain_4",
+      "hit_grain_5",
+      "hit_grain_6",
+      "hit_grain_7"
+    ],
+    "sounds": {
+      "wind_up": {
+        "sound": "minecraft:block.azalea_leaves.break",
+        "volume": 0.8,
+        "pitch": 1.4
+      },
+      "release": {
+        "sound": "minecraft:block.cherry_leaves.break",
+        "volume": 0.7,
+        "pitch": 1.5
+      },
+      "contact": {
+        "sound": "minecraft:block.spore_blossom.break",
+        "volume": 1.0,
+        "pitch": 1.1
+      }
+    }
+  },
   "hardest_punch": {
     "kind": "BOX_SWEEP",
     "power": 1.3,

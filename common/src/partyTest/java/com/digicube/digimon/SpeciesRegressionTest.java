@@ -20,7 +20,7 @@ public final class SpeciesRegressionTest {
             DigimonSpeciesBootstrap.registerBuiltIn();
             com.digicube.entity.ConstrictionRegressionTest.run();
             CompoundAttacksRegressionTest.run();
-            check(DigimonSpeciesRegistry.size() == 28, "all bundled species loaded");
+            check(DigimonSpeciesRegistry.size() == 29, "all bundled species loaded");
             var monochromon = DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon"));
             var monochromonGait = monochromon.locomotion().groundGait();
             var monochromonRiding = monochromon.body().mount().orElseThrow().riderAttacks();
@@ -253,6 +253,18 @@ public final class SpeciesRegressionTest {
                     "Flipper Slap alternates flippers once per cast; Bubbles leaves Bukamon's own mouth");
             check(routes(pukamon).equals(List.of(Evolution.atLevel(Constants.id("gomamon"), 10), Evolution.atLevel(Constants.id("ganimon"), 10))),
                     "Bukamon grows into Gomamon or Crabmon at level 10");
+            var pyocomon = DigimonSpeciesRegistry.getOrThrow(Constants.id("pyocomon"));
+            var petals = pyocomon.attacks().getFirst();
+            var yokomonBubbles = pyocomon.attacks().get(1);
+            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).isEmpty()
+                    && pyocomon.baseSpeed() == mochimon.baseSpeed() && pyocomon.locomotion().walkSpeed() == mochimon.locomotion().walkSpeed()
+                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace, with no growth yet");
+            check(petals.kind() == DigimonAttack.Kind.BOX_SWEEP && AuthoredAttacks.get(petals).maxHits() == 1 && CrackMark.charges(petals) == 0
+                    && yokomonBubbles.id().equals(bubble.id()) && yokomonBubbles.power() == bubble.power() && yokomonBubbles.motion() != null
+                    && yokomonBubbles.motion() != inflatedBubbles.motion(), "Petal Slam lands once; Bubbles leaves Yokomon's own mouth");
+            var hops = pyocomon.locomotion().groundGait();
+            check(pyocomon.locomotion().strollPace() < hops.runUntil() && hops.runSpeed(pyocomon.body().modelScale()) > hops.runFrom(),
+                    "Yokomon strolls on its roots and hops at its travelling pace");
             check(tsunomon.body().equals(koromon.body()) && tsunomon.baseSpeed() == koromon.baseSpeed(),
                     "shared model scale and follow speed");
             check(routes(koromon).equals(List.of(Evolution.atLevel(Constants.id("agumon"), 10), Evolution.atLevel(Constants.id("betamon"), 10))),

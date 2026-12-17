@@ -100,8 +100,8 @@ public final class ScanScenario {
         AnalyzerWitness.observe(tamer);
         check(record.data(KOROMON) == Progression.FIRST_SIGHTING_DATA, "a family is sighted once");
         List<ScanBar> bars = Scan.bars(tamer.level().getServer(), tamer.getUUID());
-        check(bars.size() == 4 && bars.getFirst().family().equals(KOROMON) && bars.getFirst().data() == 30 && bars.getFirst().defeatsLeft() == -1,
-                "four bars, Koromon's first, no pace yet");
+        check(bars.size() == 5 && bars.getFirst().family().equals(KOROMON) && bars.getFirst().data() == 30 && bars.getFirst().defeatsLeft() == -1,
+                "five bars, Koromon's first, no pace yet");
         pass("scan_sighting", "Koromon family sighted at the first look: 30 of 100");
     }
 

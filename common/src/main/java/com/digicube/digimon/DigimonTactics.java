@@ -47,15 +47,17 @@ import java.util.Map;
  * @param stalk          share of the circling in the band done crouched, low and slow, before springing back in
  * @param spacing        chance, as a combo of blows up close ends, to get out of reach for a beat (a hop back where the body
  *                       leaps, else backing steps) and keep the band before going back in (with {@code footwork})
+ * @param closeIn        ticks after a shot in which it holds the next one and goes in for a blow instead, while one is
+ *                       ready: a small shooter that also strikes (0 = it shoots again as soon as it can)
  */
 public record DigimonTactics(double holdMin, double holdMax, float dodgeChance, int reactionTicks, boolean strafe,
                              int leadTicks, boolean pressImpaired, boolean preferClose, double chargeDistance, double chargeSpeed,
                              double fightSpeed, boolean gallop, boolean shootMoving, boolean dashDodge, double dashEngage,
                              boolean dashEscape, float duckChance, boolean leapDodge, float rollDodge, boolean footwork,
-                             float stalk, float spacing) {
+                             float stalk, float spacing, int closeIn) {
     /** The old behaviour: close in, never dodge, no prediction, list order. */
     public static final DigimonTactics DEFAULT = new DigimonTactics(0, 0, 0, 0, false, 0, false, false, 0, 0, 0,
-            false, false, false, 0, false, 0, false, 0, false, 0, 0);
+            false, false, false, 0, false, 0, false, 0, false, 0, 0, 0);
 
     public DigimonTactics {
         if (holdMin < 0 || holdMax < holdMin) throw new IllegalArgumentException("hold range " + holdMin + ".." + holdMax);
@@ -64,7 +66,7 @@ public record DigimonTactics(double holdMin, double holdMax, float dodgeChance, 
         if (rollDodge < 0 || rollDodge > 1) throw new IllegalArgumentException("roll dodge " + rollDodge);
         if (stalk < 0 || stalk > 1) throw new IllegalArgumentException("stalk " + stalk);
         if (spacing < 0 || spacing > 1) throw new IllegalArgumentException("spacing " + spacing);
-        if (reactionTicks < 0 || leadTicks < 0 || chargeDistance < 0 || chargeSpeed < 0 || fightSpeed < 0 || dashEngage < 0)
+        if (reactionTicks < 0 || leadTicks < 0 || chargeDistance < 0 || chargeSpeed < 0 || fightSpeed < 0 || dashEngage < 0 || closeIn < 0)
             throw new IllegalArgumentException("negative ticks");
     }
 
@@ -89,7 +91,7 @@ public record DigimonTactics(double holdMin, double holdMax, float dodgeChance, 
                 number(knobs, "charge_speed"), number(knobs, "fight_speed"), flag(knobs, "gallop"), flag(knobs, "shoot_moving"),
                 flag(knobs, "dash_dodge"), number(knobs, "dash_engage"), flag(knobs, "dash_escape"),
                 (float) number(knobs, "duck_chance"), flag(knobs, "leap_dodge"), (float) number(knobs, "roll_dodge"),
-                flag(knobs, "footwork"), (float) number(knobs, "stalk"), (float) number(knobs, "spacing"));
+                flag(knobs, "footwork"), (float) number(knobs, "stalk"), (float) number(knobs, "spacing"), (int) number(knobs, "close_in"));
     }
 
     private static double number(Map<String, ?> knobs, String key) {
@@ -134,6 +136,7 @@ public record DigimonTactics(double holdMin, double holdMax, float dodgeChance, 
         knobs.put("dash_engage", dashEngage); knobs.put("dash_escape", dashEscape);
         knobs.put("duck_chance", duckChance); knobs.put("leap_dodge", leapDodge);
         knobs.put("roll_dodge", rollDodge); knobs.put("footwork", footwork); knobs.put("stalk", stalk); knobs.put("spacing", spacing);
+        knobs.put("close_in", closeIn);
         return knobs;
     }
 }

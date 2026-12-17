@@ -44,6 +44,7 @@ public final class EvolutionRegressionTest {
             int raised=0;
             for(var sp:DigimonSpeciesRegistry.all())if(EvolutionRules.chooser(sp.id())){
                 var ways=EvolutionRules.routes(sp.id());
+                if(ways.isEmpty()){check(EvolutionRules.raised(sp.id(),50,new RaisingRecord()).isEmpty()&&EvolutionRules.targets(sp.id(),50).isEmpty(),sp.id()+" stays as it is until its Rookies are in the catalog");continue;}
                 for(var e:ways){
                     var r=e.raising();check(r!=null,sp.id()+" -> "+e.target()+" has a raising");raised++;
                     var t=DigimonSpeciesRegistry.getOrThrow(e.target()).attribute();

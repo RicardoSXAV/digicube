@@ -962,6 +962,24 @@
         ]
       }
     },
+    "pyocomon": {
+      "culling_margin": 2,
+      "walk_blend": true,
+      "attack_blend_in": 2,
+      "attack_blend_out": 3,
+      "look": {
+        "path": ["root", "body", "bulb"],
+        "yaw": 40,
+        "pitch": 20
+      },
+      "expressions": [
+        {"clip": "idle", "from": 30, "until": 33, "texture": "pyocomon_blink"},
+        {"clip": "idle", "from": 71, "until": 74, "texture": "pyocomon_blink"},
+        {"clip": "idle", "from": 77, "until": 80, "texture": "pyocomon_blink"},
+        {"clip": "idle", "from": 126, "until": 129, "texture": "pyocomon_blink"},
+        {"clip": "bubble_blow", "from": 6, "until": 19, "texture": "pyocomon_bubbles"}
+      ]
+    },
     "elecmon": {
       "culling_margin": 2,
       "walk_blend": true,

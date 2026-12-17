@@ -133,6 +133,7 @@ public final class DigiviceRegressionTest {
         try {
             marks();
             tree();
+            scanRow();
         } finally {
             Util.shutdownExecutors();
         }
@@ -179,6 +180,16 @@ public final class DigiviceRegressionTest {
         check(MarkLife.at(crack, MarkLife.REST).caption().equals("hit") && (int) MarkLife.at(crack, MarkLife.REST).args()[0] == 1, "Crack counts its charges");
     }
 
+    /** The SCAN page's row: five bays inside the content, every family reachable by clicking along it. */
+    private static void scanRow() {
+        check((ScanPage.BAYS - 1) * ScanPage.BAY_STEP + ScanPage.BAY_WIDTH <= DigiviceScreen.CONTENT_WIDTH, "the bays fit the content");
+        for (int size = 1; size <= 9; size++) for (int selected = 0; selected < size; selected++) {
+            int first = ScanPage.first(selected, size), last = first + Math.min(ScanPage.BAYS, size) - 1;
+            check(first >= 0 && last < size && first <= selected && selected <= last, "family " + selected + " of " + size + " is in view when selected");
+            check((selected == 0 || first < selected) && (selected == size - 1 || selected < last), "its neighbours too");
+        }
+    }
+
     /** The digivolution tree: the beta families, room on the sheet, and the choice, the binding and the news as a partner sees them. */
     private static void tree() {
         var koromon = Constants.id("koromon"); var agumon = Constants.id("agumon"); var greymon = Constants.id("greymon");
@@ -187,6 +198,9 @@ public final class DigiviceRegressionTest {
             var all = EvolutionTree.layout(Constants.id(root), 0, 0, null).all();
             check(all.size() == 7 && all.stream().allMatch(n -> EvolutionTree.family(n.id()).equals(Constants.id(root))), root + " family has every form of the beta tree");
         }
+        var lone = Constants.id("pyocomon");
+        var alone = EvolutionTree.layout(lone, 0, 0, EvolutionTree.openBranch(null, lone, lone, null));
+        check(alone.all().size() == 1 && alone.forks().isEmpty() && !EvolutionTree.offers(partner(lone, 20, 0, "", 0, "RESTING", "")), "a family of one is one form on the sheet, with nothing to grow into");
         check(EvolutionTree.parent(meramon).id().equals(agumon) && EvolutionTree.parent(meramon).level() == 20 && EvolutionTree.parent(agumon).level() == 10
                 && EvolutionTree.family(greymon).equals(koromon) && EvolutionTree.ancestor(koromon, meramon) && !EvolutionTree.ancestor(meramon, agumon), "the family's steps and their levels");
         boolean roomy = true, contained = true, spread = true;
