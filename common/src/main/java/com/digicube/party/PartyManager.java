@@ -520,7 +520,7 @@ public final class PartyManager {
         net.minecraft.world.entity.LivingEntity target = live.hasLiveTarget() ? live.getTarget() : AttackOrders.sighted(player, live);
         if (target == null) return "gui.digicube.wheel.refused.no_target";
         // a move behind a gauge waits for it to fill (no cooldown to wait out)
-        if (!live.gaugeFull(attacks.get(slot))) return "gui.digicube.wheel.refused.charging";
+        if (!live.gaugeAllows(attacks.get(slot))) return "gui.digicube.wheel.refused.charging";
         if (live.readyIn(attacks.get(slot)) > DigimonEntity.ORDER_GRACE_TICKS) return "gui.digicube.wheel.refused.cooling";
         if (!live.orderAttack(attacks.get(slot), target)) return "gui.digicube.wheel.refused.unable";
         data.session(member.owner()).sync.invalidate();

@@ -65,7 +65,7 @@ public final class DigimonSpeciesBootstrap {
         var data = java.util.stream.Stream.of(AuthoredAttacks.all().stream().map(AuthoredAttacks.Definition::attack),
                 KineticAttacks.all().stream().map(KineticAttacks.Definition::attack), ThrownAttacks.attacks().stream(),
                 WhipAttacks.attacks().stream(), PounceAttacks.attacks().stream(), BreathAttacks.attacks().stream(),
-                SpinAttacks.attacks().stream(), CompoundAttacks.attacks().stream()).flatMap(s -> s);
+                SpinAttacks.attacks().stream(), CompoundAttacks.attacks().stream(), CounterAttacks.attacks().stream()).flatMap(s -> s);
         return java.util.stream.Stream.concat(data, java.util.stream.Stream.of(PEPPER_BREATH, BUBBLE_BLOW,
                 BLUE_BLASTER, HORN_ATTACK, MARCHING_FISHES, CLAW_ATTACK, ROCK_PUNCH, TECTONIC_FIST,
                 CONSTRICTION))

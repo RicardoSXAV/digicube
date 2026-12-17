@@ -20,7 +20,8 @@ public final class SpeciesRegressionTest {
             DigimonSpeciesBootstrap.registerBuiltIn();
             com.digicube.entity.ConstrictionRegressionTest.run();
             CompoundAttacksRegressionTest.run();
-            check(DigimonSpeciesRegistry.size() == 29, "all bundled species loaded");
+            CounterAttacksRegressionTest.run();
+            check(DigimonSpeciesRegistry.size() == 30, "all bundled species loaded");
             var monochromon = DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon"));
             var monochromonGait = monochromon.locomotion().groundGait();
             var monochromonRiding = monochromon.body().mount().orElseThrow().riderAttacks();
@@ -256,9 +257,9 @@ public final class SpeciesRegressionTest {
             var pyocomon = DigimonSpeciesRegistry.getOrThrow(Constants.id("pyocomon"));
             var petals = pyocomon.attacks().getFirst();
             var yokomonBubbles = pyocomon.attacks().get(1);
-            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).isEmpty()
+            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).equals(List.of(Evolution.atLevel(Constants.id("muchomon"), 10)))
                     && pyocomon.baseSpeed() == mochimon.baseSpeed() && pyocomon.locomotion().walkSpeed() == mochimon.locomotion().walkSpeed()
-                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace, with no growth yet");
+                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace that grows into Muchomon at level 10");
             check(petals.kind() == DigimonAttack.Kind.BOX_SWEEP && AuthoredAttacks.get(petals).maxHits() == 1 && CrackMark.charges(petals) == 0
                     && yokomonBubbles.id().equals(bubble.id()) && yokomonBubbles.power() == bubble.power() && yokomonBubbles.motion() != null
                     && yokomonBubbles.motion() != inflatedBubbles.motion(), "Petal Slam lands once; Bubbles leaves Yokomon's own mouth");

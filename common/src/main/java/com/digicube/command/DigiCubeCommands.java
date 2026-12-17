@@ -98,6 +98,9 @@ public final class DigiCubeCommands {
                         .executes(context -> heal(context.getSource(), context.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(context -> heal(context.getSource(), EntityArgument.getPlayer(context, "player")))))
+                .then(Commands.literal("flower")
+                        .requires(operator())
+                        .executes(context -> flower(context.getSource(), context.getSource().getPlayerOrException())))
                 .then(wild())
                 .then(scan())
                 .then(starter()));
@@ -267,6 +270,19 @@ public final class DigiCubeCommands {
         }
         source.sendSuccess(() -> Component.translatable("commands.digicube.heal.success", healed, player.getDisplayName()), true);
         return healed;
+    }
+
+    /** Has the player's Digimon near them that like flowers want the next one they can have, without their usual wait. */
+    private static int flower(CommandSourceStack source, ServerPlayer player) {
+        var near = player.level().getEntitiesOfClass(DigimonEntity.class, player.getBoundingBox().inflate(16),
+                digimon -> digimon.isOwnedBy(player) && com.digicube.digimon.FlowerHabits.get(digimon.getSpeciesId()) != null);
+        if (near.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.digicube.targets.none"));
+            return 0;
+        }
+        near.forEach(DigimonEntity::wantFlower);
+        source.sendSuccess(() -> Component.translatable("commands.digicube.flower.success", near.size()), false);
+        return near.size();
     }
 
     // --- progression -------------------------------------------------------------------

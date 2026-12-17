@@ -94,13 +94,12 @@ public final class SpawnTableRegressionTest {
 
         // Every family has young Digimon in calm land, and Rookies where the land is dangerous.
         for (String[] family : new String[][] {{"koromon", "agumon", "betamon"}, {"tsunomon", "gabumon", "elecmon"},
-                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}}) {
+                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}, {"pyocomon", "muchomon"}}) {
             check(entry(overworld, family[0]).regions().stream().anyMatch(id -> overworld.region(id).danger() == SpawnDanger.CALM),
                     family[0] + " lives in calm land");
             check(java.util.Arrays.stream(family).skip(1).anyMatch(rookie -> entry(overworld, rookie).regions().stream()
                     .anyMatch(id -> overworld.region(id).danger() == SpawnDanger.DANGEROUS)), family[0] + "'s family has Rookies in dangerous land");
         }
-        check(entry(overworld, "pyocomon").regions().stream().anyMatch(id -> overworld.region(id).danger() == SpawnDanger.CALM), "Yokomon lives in calm land");
         check(entry(overworld, "agumon").regions().contains("badlands") && entry(overworld, "gabumon").regions().contains("mountains"),
                 "Agumon roams the badlands and Gabumon the mountains");
         SpawnTables.registerBuiltIn();

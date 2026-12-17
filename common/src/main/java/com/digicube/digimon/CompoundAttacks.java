@@ -27,7 +27,9 @@ import java.util.Map;
  * <p>Two gates may stand in front of the forms. A {@link Stance} is a weapon drawn for a while: the draw, the hold
  * (the forms strike only while it holds), the sheathe, and the move's cooldown after it. A {@link Gauge} fills as other
  * attacks land ({@code fill} by attack id) and unlocks the move when full; every cast spends it whole, and there is no
- * cooldown. The entity runs both ({@code DigimonEntity}), and the AI or any other controller casts through it.
+ * cooldown. An open gauge ({@code open}) gates the forms instead: the move is cast at any fill, each form from its own
+ * {@code min_gauge}, and only a form that says so ({@code spend}) empties it; it may run out with time ({@code lapse}) and
+ * quicken the body while full ({@code tempo}). The entity runs both ({@code DigimonEntity}), and the AI or any other controller casts through it.
  */
 public final class CompoundAttacks {
     /**
@@ -37,8 +39,10 @@ public final class CompoundAttacks {
      * @param minReach blocks between the two bodies (box to box, level) from which the form is cast
      * @param maxReach and up to which
      * @param move     the body keeps moving under it, the upper body playing the form (a shot on the run or from a leap)
+     * @param minGauge what the move's open gauge must hold for the form to be cast (0: nothing)
+     * @param spend    casting the form empties the open gauge
      */
-    public record Form(DigimonAttack attack, Boolean air, double minReach, double maxReach, boolean move) {
+    public record Form(DigimonAttack attack, Boolean air, double minReach, double maxReach, boolean move, float minGauge, boolean spend) {
         /** Whether the form may be cast in the air ({@code airborne}) or on the ground, with {@code gap} blocks between the bodies. */
         public boolean suits(boolean airborne, double gap) {
             return (air == null || air == airborne) && gap >= minReach && gap <= maxReach;
@@ -56,8 +60,13 @@ public final class CompoundAttacks {
         public int length() { return draw + hold + sheathe; }
     }
 
-    /** A gauge of {@code capacity} that other attacks fill as they land ({@code fill}: attack id to amount). */
-    public record Gauge(float capacity, Map<Identifier, Float> fill) {
+    /**
+     * A gauge of {@code capacity} that other attacks fill as they land ({@code fill}: attack id to amount).
+     * @param open  the move is cast at any fill; its forms ask for their own ({@link Form#minGauge}) and say whether they spend it
+     * @param lapse ticks without a filling hit after which it empties (0: never); it never lapses in the middle of an attack
+     * @param tempo movement speed factor while it is full and the body is fighting (1: none)
+     */
+    public record Gauge(float capacity, Map<Identifier, Float> fill, boolean open, int lapse, float tempo) {
         /**
          * What a landed hit of {@code attack} pays in: its own entry, else its move's (an authored form pays as the move it
          * belongs to); 0 for none.
@@ -78,8 +87,12 @@ public final class CompoundAttacks {
      * @param gauge  its gauge, or null
      * @param chain  ticks before one of its strikes ends from which the next may cut in, starting from the pose the strike
      *               is in (no blend back to the gait between them)
+     * @param rest   ticks after a strike ends before the next cast (0: none), for a move whose open gauge is no gate
      */
-    public record Definition(DigimonAttack attack, List<Form> forms, Stance stance, Gauge gauge, int chain) {
+    public record Definition(DigimonAttack attack, List<Form> forms, Stance stance, Gauge gauge, int chain, int rest) {
+        /** The gauge is the move's gate: nothing is cast until it is full. */
+        public boolean gated() { return gauge != null && !gauge.open(); }
+
         /** Whether {@code cast} is one of this move's forms (or an authored combo form of one). */
         public boolean owns(DigimonAttack cast) {
             if (cast == null) return false;
@@ -122,11 +135,11 @@ public final class CompoundAttacks {
     }
 
     /**
-     * Every attack a body with these sheet moves plays: the moves in sheet order, then the forms of its compounds, each
-     * once. Start events and synced attack names index this list, so a form plays as any move does.
+     * Every attack a body with these sheet moves plays: the moves in sheet order, then the forms of its compounds and the
+     * answer and stumble of its counters, each once. Start events and synced attack names index this list, so a form plays as any move does.
      */
     public static List<DigimonAttack> castables(List<DigimonAttack> moves) {
-        if (moves.stream().noneMatch(CompoundAttacks::handles)) return moves;
+        if (moves.stream().noneMatch(move -> handles(move) || CounterAttacks.handles(move))) return moves;
         return CASTABLES.computeIfAbsent(moves, CompoundAttacks::collect);
     }
 
@@ -136,6 +149,8 @@ public final class CompoundAttacks {
     private static List<DigimonAttack> collect(List<DigimonAttack> moves) {
         var list = new ArrayList<>(moves);
         for (DigimonAttack move : moves) {
+            var counter = CounterAttacks.get(move);
+            if (counter != null) { list.add(counter.answer()); list.add(counter.stumble()); }
             Definition d = get(move);
             if (d == null) continue;
             for (Form form : d.forms()) if (!list.contains(form.attack())) list.add(form.attack());
@@ -194,9 +209,9 @@ public final class CompoundAttacks {
 
     /**
      * Reads a compound catalog (the bundled one, or a check's own): each entry's {@code forms} (attack, {@code air},
-     * {@code min_reach}, {@code max_reach}, {@code move}), optional {@code stance} ({@code draw}, {@code draw_swap},
+     * {@code min_reach}, {@code max_reach}, {@code move}, {@code min_gauge}, {@code spend}), optional {@code stance} ({@code draw}, {@code draw_swap},
      * {@code hold}, {@code sheathe}, {@code sheathe_swap}, {@code cooldown}, {@code sounds}), optional {@code gauge}
-     * ({@code capacity}, {@code fill}), {@code chain}, and the optional {@code power} and {@code range} the move reports.
+     * ({@code capacity}, {@code fill}, {@code open}, {@code lapse}, {@code tempo}), {@code chain}, {@code rest}, and the optional {@code power} and {@code range} the move reports.
      * @throws IllegalArgumentException on anything it cannot cast
      */
     public static Map<Identifier, Definition> parse(JsonObject data) {
@@ -210,7 +225,8 @@ public final class CompoundAttacks {
                 Boolean air = f.has("air") ? GsonHelper.getAsBoolean(f, "air") : null;
                 double min = GsonHelper.getAsDouble(f, "min_reach", 0), max = GsonHelper.getAsDouble(f, "max_reach", Double.MAX_VALUE);
                 if (!(min >= 0 && max >= min)) throw new IllegalArgumentException(id + ": a form's reach runs from min_reach up to max_reach");
-                forms.add(new Form(form(GsonHelper.getAsString(f, "attack"), id), air, min, max, GsonHelper.getAsBoolean(f, "move", false)));
+                forms.add(new Form(form(GsonHelper.getAsString(f, "attack"), id), air, min, max, GsonHelper.getAsBoolean(f, "move", false),
+                        GsonHelper.getAsFloat(f, "min_gauge", 0), GsonHelper.getAsBoolean(f, "spend", false)));
             }
             if (forms.isEmpty() || forms.size() > MAX_FORMS) throw new IllegalArgumentException(id + ": a compound has 1 to " + MAX_FORMS + " forms");
             Stance stance = null;
@@ -234,18 +250,24 @@ public final class CompoundAttacks {
                     if (!known(attack) || !(amount > 0)) throw new IllegalArgumentException(id + ": a gauge fills by a known attack's landed hits: " + f.getKey());
                     fill.put(attack, amount);
                 }
-                gauge = new Gauge(GsonHelper.getAsFloat(g, "capacity"), Map.copyOf(fill));
+                gauge = new Gauge(GsonHelper.getAsFloat(g, "capacity"), Map.copyOf(fill), GsonHelper.getAsBoolean(g, "open", false),
+                        GsonHelper.getAsInt(g, "lapse", 0), GsonHelper.getAsFloat(g, "tempo", 1));
+                if (gauge.lapse() < 0 || !(gauge.tempo() >= 1 && gauge.tempo() <= 2)) throw new IllegalArgumentException(id + ": a gauge lapses after some ticks and quickens the body up to twice");
                 if (!(gauge.capacity() > 0) || fill.isEmpty()) throw new IllegalArgumentException(id + ": a gauge has a capacity and something that fills it");
             }
+            for (Form form : forms) if (form.minGauge() < 0 || (form.minGauge() > 0 || form.spend()) && (gauge == null || !gauge.open() || form.minGauge() > gauge.capacity()))
+                throw new IllegalArgumentException(id + ": only a form behind an open gauge asks for a fill or spends it");
+            int rest = GsonHelper.getAsInt(c, "rest", 0);
+            if (rest < 0 || rest > 400 || rest > 0 && stance != null) throw new IllegalArgumentException(id + ": a rest of 0 to 400 ticks, on a move without a stance");
             int chain = GsonHelper.getAsInt(c, "chain", 0);
             if (chain < 0 || chain > 10) throw new IllegalArgumentException(id + ": a chain cuts in 0 to 10 ticks before a strike ends");
             float power = GsonHelper.getAsFloat(c, "power", (float) forms.stream().mapToDouble(f -> f.attack().power()).max().orElse(1));
             double range = GsonHelper.getAsDouble(c, "range", forms.stream().mapToDouble(f -> f.attack().range()).max().orElse(0));
             // The record's clock: a stance's whole length, its cooldown after it; one tick for a move that has none.
             int duration = stance == null ? 1 : stance.length();
-            int cooldown = stance == null ? 1 : stance.length() + stance.cooldown();
+            int cooldown = stance == null ? 1 + rest : stance.length() + stance.cooldown();
             var attack = new DigimonAttack(id, DigimonAttack.Kind.COMPOUND, power, cooldown, duration, 0, range, false);
-            result.put(id, new Definition(attack, List.copyOf(forms), stance, gauge, chain));
+            result.put(id, new Definition(attack, List.copyOf(forms), stance, gauge, chain, rest));
         }
         return Collections.unmodifiableMap(result);
     }

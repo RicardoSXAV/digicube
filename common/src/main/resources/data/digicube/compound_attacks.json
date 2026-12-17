@@ -1,4 +1,33 @@
 {
+  "tropical_beak": {
+    "range": 4,
+    "rest": 8,
+    "forms": [
+      {
+        "attack": "tropical_beak_drop",
+        "min_gauge": 3,
+        "spend": true
+      },
+      {
+        "attack": "tropical_beak_samba",
+        "min_gauge": 1
+      },
+      {
+        "attack": "tropical_beak_jab"
+      }
+    ],
+    "gauge": {
+      "capacity": 3,
+      "open": true,
+      "lapse": 100,
+      "tempo": 1.2,
+      "fill": {
+        "tropical_beak_jab": 1,
+        "tropical_beak_samba": 1,
+        "counter_slap_hit": 3
+      }
+    }
+  },
   "lion_sword": {
     "range": 10,
     "chain": 4,

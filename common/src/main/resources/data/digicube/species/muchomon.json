@@ -2,15 +2,18 @@
   "stage": "child",
   "attribute": "data",
   "base_health": 20,
-  "base_attack": 5,
+  "base_attack": 6,
   "base_defence": 4,
   "base_speed": 0.27,
-  "attacks": [],
+  "attacks": [
+    "tropical_beak",
+    "counter_slap"
+  ],
   "evolutions": [],
   "body": {
     "model_scale": 0.375,
-    "width": 0.8,
-    "height": 1.2,
+    "width": 0.85,
+    "height": 1.15,
     "eye_height": 1.0,
     "head_turn": 50
   },
@@ -37,5 +40,16 @@
       "run_lattice": true,
       "cadence_rise": 0.4
     }
+  },
+  "tactics": {
+    "hold_min": 1.5,
+    "hold_max": 3.0,
+    "dodge_chance": 0.4,
+    "reaction_ticks": 4,
+    "strafe": true,
+    "press_impaired": true,
+    "footwork": true,
+    "fight_speed": 1.3,
+    "counter_chance": 0.75
   }
 }

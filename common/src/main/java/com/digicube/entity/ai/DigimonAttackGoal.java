@@ -52,6 +52,8 @@ public final class DigimonAttackGoal extends Goal {
     private final double speedModifier;
     /** The planner of a species that fights with thrown weapons; null for everyone else. */
     private ThrowerBrain brain;
+    /** The planner of a species that counters blows; null for everyone else. */
+    private DancerBrain dancer;
     private int ticksUntilPathRecalc;
     private Vec3 positionedTarget;
     private int positionedAtTick;
@@ -169,6 +171,12 @@ public final class DigimonAttackGoal extends Goal {
             if (brain == null) brain = new ThrowerBrain(mob);
             brain.tick(target, tactics, () -> tickDodge(target, tactics));
             return;
+        }
+        // A body with a counter reads its foes itself; what it leaves (an order, water, a foe on a ledge) goes on below.
+        if (DancerBrain.handles(mob)) {
+            if (dancer == null) dancer = new DancerBrain(mob);
+            dancer.watch(target);
+            if (!mob.isAttacking() && dancer.tick(target, tactics, () -> tickDodge(target, tactics))) return;
         }
         if (mob.shootingOnTheRun()) { tickOnTheRun(target, tactics); return; }
         if (mob.whipWinding()) {

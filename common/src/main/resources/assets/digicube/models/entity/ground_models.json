@@ -67,6 +67,26 @@
           "texture": "muchomon_blink"
         }
       ],
+      "upper_body": [
+        "root",
+        "hips",
+        "chest"
+      ],
+      "sway": [
+        "sway_0",
+        "sway_1",
+        "sway_2",
+        "sway_3"
+      ],
+      "flower": {
+        "path": [
+          "root",
+          "flower"
+        ],
+        "clip": "flower_sniff",
+        "from": 20,
+        "until": 114
+      },
       "attack_effects": {
         "effect": "muchomon_fx",
         "unshaded": true,
@@ -77,6 +97,7 @@
         "clips": {
           "tropical_beak_jab": "tropical_beak_jab",
           "tropical_beak_samba": "tropical_beak_samba",
+          "tropical_beak_samba_mirrored": "tropical_beak_samba_mirrored",
           "tropical_beak_drop": "tropical_beak_drop",
           "counter_slap": "counter_slap",
           "counter_slap_hit": "counter_slap_hit",
@@ -84,6 +105,7 @@
           "sway_1": "sway_1",
           "sway_2": "sway_2",
           "sway_3": "sway_3",
+          "flower_sniff": "flower_sniff",
           "idle": "song"
         }
       }

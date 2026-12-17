@@ -58,11 +58,15 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
     /** Ticks a discharge's bolts may live at most, and how far out of the caster's box they may reach (blocks). */
     private static final int ARC_LIFE = 12;
     private static final double ARC_REACH = 14;
+    private static final net.minecraft.client.renderer.block.model.BlockDisplayContext FLOWER = net.minecraft.client.renderer.block.model.BlockDisplayContext.create();
+    private final net.minecraft.client.renderer.block.BlockModelResolver blockModels;
     /** The wave's clip with every spike risen and the impact debris gone. */
     private static final float AIMED_WAVE_TICK = 50;
 
     public DigimonRenderer(EntityRendererProvider.Context context) {
         super(context, fallbackModel(context), 0.4F);
+        blockModels = context.getBlockModelResolver();
+        addLayer(new HeldFlowerLayer(this));
         fallbackScale = com.digicube.digimon.DigimonSpeciesRegistry.getOrThrow(DigimonEntity.DEFAULT_SPECIES).body().modelScale();
         // A move's forms share one effect model, each playing its own clip.
         for(var d:com.digicube.digimon.AuthoredAttacks.all()) if(d.effect()!=null) authoredEffects.computeIfAbsent(d.effect(),
@@ -183,6 +187,42 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         state.chainFromAir = entity.chainFromAir();
         state.chainFromRun = entity.chainFromRun();
         state.sinceChain = entity.sinceChain(partial);
+    }
+
+    /**
+     * The fighting sway ({@code sway}) and the flower in its hand ({@code flower}), and the effects drawn with them and with
+     * the idle, on the body's own clock: {@code attack_effects} may name a clip for the idle, each sway and the flower's.
+     */
+    private void swayAndFlower(DigimonEntity entity, DigimonRenderState state, float partialTick) {
+        state.sway = state.swayGauge = 0;
+        state.flowerTick = -1;
+        state.flowerWeight = 1;
+        state.flower.clear();
+        if (!(models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)) return;
+        var look = ground.definition();
+        if (!look.sway().isEmpty()) { state.sway = entity.getSway(partialTick); state.swayGauge = entity.getSwayGauge(partialTick); }
+        if (look.flower() != null) {
+            state.flowerTick = entity.getFlowerTick(partialTick);
+            state.flowerWeight = entity.getFlowerWeight(partialTick);
+            if (state.flowerTick >= look.flower().from() && state.flowerTick < look.flower().until())
+                entity.heldFlower().ifPresent(flower -> blockModels.update(state.flower, flower, FLOWER));
+        }
+        if (look.attackEffects() == null || state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
+        String clip = null;
+        float tick = state.ageInTicks;
+        if (state.flowerTick >= 0) { clip = look.flower().clip(); tick = state.flowerTick; }
+        else if (state.sway > .6F) clip = look.sway().get(Math.round(state.swayGauge * (look.sway().size() - 1)));
+        else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden && entity.onGround()) clip = "idle";
+        String effect = clip == null ? null : look.attackEffects().clips().get(clip);
+        if (effect == null) return;
+        var model = attackEffects.get(look.attackEffects().effect());
+        if (model.loops(effect)) tick %= model.length(effect);
+        else if (tick > model.length(effect)) return;
+        var fx = state.attackEffect;
+        fx.root = null; fx.clip = effect; fx.tick = tick; fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
+        fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0; fx.hidden = java.util.Set.of();
+        fx.unshaded = look.attackEffects().unshaded(); fx.faceCamera = look.attackEffects().faceCamera();
+        state.attackEffectName = look.attackEffects().effect();
     }
 
     @Override
@@ -330,7 +370,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             fx.aimPivot=frame.head();fx.aimPitch=state.attackAimPitch*frame.aimWeight();
             fx.lightCoords=authored.emissive()?net.minecraft.util.LightCoordsUtil.FULL_BRIGHT:state.lightCoords;
             var hidden=new java.util.HashSet<String>();var boxes=authored.sample(fx.tick,state.attackInWater);
-            if(!entity.attackConnected())hidden.addAll(authored.contactParts());
+            hidden.addAll(entity.missedParts(authored));
             for(int i=0;i<boxes.length;i++) if(boxes[i]!=null) {
                 var world=com.digicube.entity.AuthoredVolumeAttack.aimed(boxes[i],state.attackDefinition,fx.tick,state.attackAimPitch)
                         .world(feet,fx.yaw,0);
@@ -353,13 +393,15 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
                 fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
                 // Fire and claw light are their own light. The facing is the body's, taken when drawn.
                 fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0;
+                fx.hidden = authored == null || authored.effect() != null ? java.util.Set.of() : java.util.Set.copyOf(entity.missedParts(authored));
                 fx.unshaded = effects.unshaded(); fx.faceCamera = effects.faceCamera();
                 state.attackEffectName = effects.effect();
             }
         }
+        swayAndFlower(entity, state, partialTick);
         if (state.viewedClip != null && models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)
             com.digicube.fabric.client.dev.ClipView.effect(ground.definition().attackEffects(), attackEffects, state);
-        if (entity.isFlyingMovement() || (entity.canSwim() && state.swimAnimationAmount > 0.01F) || state.isBeingRidden
+        if (state.flowerTick >= 0 || entity.isFlyingMovement() || (entity.canSwim() && state.swimAnimationAmount > 0.01F) || state.isBeingRidden
                 || state.attackAnimation.isStarted() && state.attackDefinition != null && state.attackDefinition.locksBodyFacing()) {
             // Swimming, riding and committed attacks turn the entire creature.
             // Keep its rendered body aligned with the server's steering direction.

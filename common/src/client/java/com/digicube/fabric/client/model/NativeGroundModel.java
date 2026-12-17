@@ -140,7 +140,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                              java.util.List<SleeveBends.Bend> bends, float swimBank, SwimWakeSpec swimWake,
                              java.util.List<TailChains.Tail> tails, Paws paws, SerpentSpine.Spine spine, boolean glow, Rush rush,
                              FlightPose.Spec flight, Spin spin, Mouth mouth, float[] pouncePivot, float[] pounceAirPivot,
-                             Map<String, StanceLook> stances, java.util.List<String> glowParts) {
+                             Map<String, StanceLook> stances, java.util.List<String> glowParts, java.util.List<String> sway, Flower flower) {
         public ModelLayerLocation layer() { return new ModelLayerLocation(species, "main"); }
         public Identifier geometry() { return species.withPath("models/entity/" + species.getPath() + ".mesh.json"); }
         public Identifier animation() { return species.withPath("models/entity/" + species.getPath() + ".animation.json"); }
@@ -152,6 +152,12 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         }
         public LayerDefinition createLayer() { return NativeModelGeometry.createLayer(geometry()); }
     }
+
+    /**
+     * The flower it borrows ({@code flower} in the catalog; FlowerGoal): the part it is held at (no cubes of its own: the
+     * block is drawn standing on it), the clip, and the ticks of the clip it is in the hand.
+     */
+    public record Flower(java.util.List<String> path, String clip, float from, float until) {}
 
     public record TextureWindow(String clip, float from, float until, Identifier texture) {}
 
@@ -495,6 +501,14 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             if (weight > 0) animations.apply(state.viewedClip, state.viewedTick, weight);
             return;
         }
+        // Bent over a flower: the clip takes the whole body, in and out of its stance (and out of one cut short).
+        if (definition.flower() != null && state.flowerTick >= 0) {
+            float length = animations.length(definition.flower().clip());
+            float weight = Math.clamp(Math.min(state.flowerTick / 4, (length - state.flowerTick) / 6), 0, 1) * state.flowerWeight;
+            applyGround(state, 1 - weight);
+            animations.apply(definition.flower().clip(), Math.min(state.flowerTick, length), weight);
+            return;
+        }
         // In its shell the body plays its spin's performance, and the shell turns and wobbles.
         if (spinPart != null && state.spinPhase != null) {
             spinPose(state);
@@ -535,8 +549,10 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                 tick=state.wrap.active && state.wrap.since>=0 ? com.digicube.digimon.ConstrictionCoil.BITE+state.wrap.since
                         : Math.min(tick,com.digicube.digimon.ConstrictionCoil.STRIKE_POSE);
             float weight=1;
-            if(definition.attackBlendIn()>0)weight=Math.min(weight,tick/definition.attackBlendIn());
-            if(definition.attackBlendOut()>0)weight=Math.min(weight,(animations.length(attackClip)-tick)/definition.attackBlendOut());
+            // A counter's stance runs straight into its answer or its stumble, which start in the pose it holds.
+            var counters=com.digicube.digimon.CounterAttacks.followUp(state.attackDefinition);
+            if(definition.attackBlendIn()>0 && !counters)weight=Math.min(weight,tick/definition.attackBlendIn());
+            if(definition.attackBlendOut()>0 && !com.digicube.digimon.CounterAttacks.handles(state.attackDefinition))weight=Math.min(weight,(animations.length(attackClip)-tick)/definition.attackBlendOut());
             weight=Math.clamp(weight,0,1);weight=weight*weight*(3-2*weight);
             if(state.attackUpperBody && upperParts!=null) {
                 // A rider's attack on the run: the legs keep the gait, the upper body plays the attack and turns to the aim.
@@ -1326,7 +1342,10 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         float skid = animations.has("skid") ? Math.clamp(state.skid, 0, 1) * (1 - water) : 0;
         if (skid > 0) gaitClip("skid", state.ageInTicks, weight * skid, crouch);
         weight *= 1 - skid;
-        gaitClip("idle", state.ageInTicks, (1 - amount)*(1-water)*weight, crouch);
+        // Facing a foe it stands in its sway, livelier with every step of its gauge; on the move only its upper body keeps it.
+        float sway = definition.sway().isEmpty() ? 0 : Math.clamp(state.sway, 0, 1) * (1 - water);
+        gaitClip("idle", state.ageInTicks, (1 - amount)*(1-water)*weight*(1-sway), crouch);
+        if (sway > 0) sway(state, weight * sway * (1 - amount), null);
         // The lattice excludes the idle-at-zero contribution. Its amplitude zero
         // is rest, so the independent idle clock never doubles body or tail motion.
         // A species with a run clip mixes it in as the pace passes the walk's authored speed; both share the gait phase.
@@ -1353,6 +1372,10 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             if(run>0) gaitClip("run",state.groundAnimationPhase,run*amount*(1-water)*weight, crouch);
             pivotPose(state, pivot, amount, amount*(1-water)*weight*(1-run));
         }
+        if (sway > 0 && amount > 0 && upperParts != null) {
+            fromRest(upperParts, 1 - sway * amount * weight);
+            sway(state, weight * sway * amount, upperParts);
+        }
         if(definition.amphibious()) {
             float power=Math.clamp(state.swimMotionAmount,0,1);
             // A swimmer's dash (past its cruise) and its leap out of the water (a breach) take over the stroke; afloat at
@@ -1367,6 +1390,20 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             if(top>0)animations.apply("swim_surface",state.swimAnimationPhase,water*power*(1-topDash)*(1-lift)*top*weight);
             if(top>0&&topDash>0)animations.apply("swim_surface_dash",state.swimAnimationPhase,water*power*topDash*(1-lift)*top*weight);
             if(lift>0)animations.apply("swim_leap",state.ageInTicks,water*lift*weight);
+        }
+    }
+
+    /** Adds the sway loops ({@code sway} in the catalog) by the gauge, between the two it stands between, over {@code parts} (null: all). */
+    private void sway(DigimonRenderState state, float weight, java.util.Set<ModelPart> parts) {
+        if (weight <= 0) return;
+        var loops = definition.sway();
+        float step = Math.clamp(state.swayGauge, 0, 1) * (loops.size() - 1);
+        int low = Math.min((int) step, loops.size() - 1), high = Math.min(loops.size() - 1, low + 1);
+        for (int i : low == high ? new int[]{low} : new int[]{low, high}) {
+            float share = weight * (low == high ? 1 : i == low ? 1 - (step - low) : step - low);
+            if (share <= 0) continue;
+            if (parts == null) animations.apply(loops.get(i), state.ageInTicks, share);
+            else animations.apply(loops.get(i), state.ageInTicks, share, parts);
         }
     }
 
@@ -1601,6 +1638,18 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         return at;
     }
 
+    private static java.util.List<String> strings(com.google.gson.JsonObject config, String key) {
+        var out = new java.util.ArrayList<String>();
+        if (config.has(key)) config.getAsJsonArray(key).forEach(n -> out.add(n.getAsString()));
+        return java.util.List.copyOf(out);
+    }
+
+    private static Flower flower(com.google.gson.JsonObject config) {
+        if (!config.has("flower")) return null;
+        var f = config.getAsJsonObject("flower");
+        return new Flower(strings(f, "path"), f.get("clip").getAsString(), f.get("from").getAsFloat(), f.get("until").getAsFloat());
+    }
+
     private static AttackEffects attackEffects(com.google.gson.JsonObject config) {
         if(!config.has("attack_effects"))return null;
         var e=config.getAsJsonObject("attack_effects");var clips=new LinkedHashMap<String,String>();
@@ -1701,7 +1750,9 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                         // A drawn weapon's parts, out and stowed, by its move (Leomon's Lion Sword).
                         stances(config),
                         // Parts that are their own light (an aura, speed lines): full-bright, the body at its own light.
-                        glowParts(config)));
+                        glowParts(config),
+                        // Loops a fighter stands and sways in, one per step of its open gauge, and the flower it picks.
+                        strings(config,"sway"),flower(config)));
             }
             return Map.copyOf(definitions);
         } catch (IOException e) {

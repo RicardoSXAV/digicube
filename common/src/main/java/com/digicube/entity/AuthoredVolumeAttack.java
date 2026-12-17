@@ -132,6 +132,19 @@ public final class AuthoredVolumeAttack {
         Vec3 floor=landing(caster.level(),caster,new Vec3(spot.x,target.getY(),spot.z));
         return floor==null || Math.abs(floor.y-feet.y)>LANDING_STEP?null:floor;
     }
+    /**
+     * Blocks past its own body a travelling sweep's first blow reaches, its hop up to then counted: from farther off only
+     * a later beat would land. MAX_VALUE for a move with no blows of its own along the way.
+     */
+    public static double firstReach(DigimonEntity caster,DigimonAttack attack) {
+        var d=AuthoredAttacks.get(attack);
+        if(d==null || !d.rootTravel() || d.hitWindows().isEmpty())return Double.MAX_VALUE;
+        double[] window=d.hitWindows().getFirst();
+        double ahead=0;
+        for(double t=window[0];t<=window[1];t+=.5)for(var local:d.sample(t,caster.isInWater(),caster.contactMirrored(attack)))
+            if(local!=null)ahead=Math.max(ahead,attack.motion().sample(t).travel()+local.center().z+Math.abs(local.x().z)+Math.abs(local.y().z)+Math.abs(local.z().z));
+        return ahead-caster.getBbWidth()*.5;
+    }
     public static boolean canReach(DigimonEntity caster,DigimonAttack attack,Vec3 feet,LivingEntity target) {
         var d=AuthoredAttacks.get(attack);Vec3 targetPoint=target.getBoundingBox().getCenter();
         // A discharge strikes by its bolt, not by volumes: its reach, the target's sight of the fin, or the water between.
@@ -167,8 +180,10 @@ public final class AuthoredVolumeAttack {
         // A travelling sweep strikes from where its dash has carried the body, which stops short of the target's body.
         double clearance=d.rootTravel()?AttackGeometry.thrustClearance(feet,target.getBoundingBox(),caster.getBbWidth()):0;
         Vec3 ahead=new Vec3(0,0,1).yRot(-facing*net.minecraft.util.Mth.DEG_TO_RAD);
+        // A step aside strikes from beside its line, on the side it goes to this time.
+        Vec3 aside=new Vec3(mirrored?-1:1,0,0).yRot(-facing*net.minecraft.util.Mth.DEG_TO_RAD);
         for(double t=attack.motion().activeFrom();t<=attack.motion().activeUntil();t+=.5) {
-            Vec3 at=d.rootTravel()?feet.add(ahead.scale(Math.min(attack.motion().sample(t).travel(),clearance))):feet;
+            Vec3 at=d.rootTravel()?feet.add(ahead.scale(Math.min(attack.motion().sample(t).travel(),clearance))).add(aside.scale(attack.motion().sample(t).side())):feet;
             if(at!=feet && !clear(caster.level(),caster,feet.add(0,.6,0),at.add(0,.6,0)))continue;
             for(var local:d.sample(t,caster.isInWater(),mirrored)) if(local!=null && Math.abs(local.x().dot(local.y().cross(local.z())))>1e-8) {
                 var box=aimed(local,attack,t,pitch).world(at,facing,0);
@@ -251,7 +266,7 @@ public final class AuthoredVolumeAttack {
                     // A flurry's later beats are blows of their own: the hurt immunity the last one left does not stop them.
                     if(d.flurry() && beat>0 && !beats.getOrDefault(id,Set.of()).isEmpty())victim.invulnerableTime=0;
                     // A summoned strike throws its victims away from where it lands, and a little off the floor.
-                    if(caster.hitWithAttack(level,attack,victim,d.anchored()?feet:caster.position())) {
+                    if(caster.hitWithAttack(level,attack,victim,d.anchored()?feet:caster.position(),d.power(beat),d.push(beat))) {
                         if(d.anchored()){victim.push(0,.3,0);victim.hurtMarked=true;}
                         else {
                             Vec3 at=nearest(box.center(),entity.getBoundingBox());

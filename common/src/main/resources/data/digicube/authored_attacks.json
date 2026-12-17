@@ -261,6 +261,296 @@
       }
     }
   },
+  "tropical_beak_jab": {
+    "kind": "BOX_SWEEP",
+    "power": 0.7,
+    "cooldown": 14,
+    "duration": 14,
+    "hit_tick": 6,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 14,
+    "max_hits": 1,
+    "root_travel": true,
+    "impact_tick": 6,
+    "hit_windows": [
+      [
+        5.3,
+        7.2
+      ]
+    ],
+    "contact_parts": [
+      "petal_red_0",
+      "petal_red_1",
+      "petal_red_2",
+      "petal_red_3",
+      "petal_red_4",
+      "star_0",
+      "feather_red_0",
+      "feather_green_0",
+      "feather_red_1",
+      "feather_green_1",
+      "feather_red_2",
+      "note_yellow_0"
+    ]
+  },
+  "tropical_beak_samba": {
+    "kind": "BOX_SWEEP",
+    "power": 0.6,
+    "cooldown": 26,
+    "duration": 26,
+    "hit_tick": 5,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 5,
+    "max_hits": 2,
+    "alternate": true,
+    "root_travel": true,
+    "hit_windows": [
+      [
+        4.3,
+        6.2
+      ],
+      [
+        15.3,
+        17.2
+      ]
+    ],
+    "contact_parts": [
+      [
+        "petal_yellow_0",
+        "petal_yellow_1",
+        "petal_yellow_2",
+        "petal_yellow_3",
+        "petal_yellow_4",
+        "star_0",
+        "feather_yellow_0",
+        "feather_green_0",
+        "feather_yellow_1",
+        "feather_green_1",
+        "feather_yellow_2",
+        "note_yellow_0"
+      ],
+      [
+        "petal_red_0",
+        "petal_red_1",
+        "petal_red_2",
+        "petal_red_3",
+        "petal_red_4",
+        "star_1",
+        "feather_red_0",
+        "feather_green_2",
+        "feather_red_1",
+        "feather_green_3",
+        "feather_red_2",
+        "note_green_0"
+      ]
+    ]
+  },
+  "tropical_beak_drop": {
+    "kind": "BOX_SWEEP",
+    "power": 1.0,
+    "cooldown": 44,
+    "duration": 44,
+    "hit_tick": 5,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 5,
+    "max_hits": 3,
+    "root_travel": true,
+    "hit_windows": [
+      [
+        4.3,
+        6.2
+      ],
+      [
+        12.3,
+        14.2
+      ],
+      [
+        26.8,
+        29.2
+      ]
+    ],
+    "beat_power": [
+      0.5,
+      0.5,
+      1.4
+    ],
+    "beat_push": [
+      0,
+      0,
+      1
+    ],
+    "launch": {
+      "speed": 0.42,
+      "lift": 0.34
+    },
+    "contact_parts": [
+      [
+        "petal_yellow_0",
+        "petal_yellow_1",
+        "petal_yellow_2",
+        "petal_yellow_3",
+        "petal_yellow_4",
+        "star_0",
+        "feather_yellow_0",
+        "feather_green_0",
+        "feather_yellow_1"
+      ],
+      [
+        "petal_red_0",
+        "petal_red_1",
+        "petal_red_2",
+        "petal_red_3",
+        "petal_red_4",
+        "star_1",
+        "feather_red_0",
+        "feather_green_1",
+        "feather_red_1"
+      ],
+      [
+        "petal_floor_0",
+        "petal_floor_1",
+        "petal_floor_2",
+        "petal_floor_3",
+        "petal_floor_4",
+        "petal_floor_5",
+        "star_floor_0",
+        "tooth_yellow_7",
+        "tooth_red_0",
+        "tooth_yellow_8",
+        "tooth_red_1",
+        "tooth_yellow_9",
+        "tooth_red_2",
+        "tooth_yellow_10",
+        "tooth_red_3",
+        "tooth_yellow_11",
+        "tooth_red_4",
+        "tooth_yellow_12",
+        "tooth_red_5",
+        "tooth_yellow_13",
+        "tooth_red_6",
+        "tooth_yellow_14",
+        "tooth_red_7",
+        "tooth_yellow_15",
+        "tooth_red_8",
+        "tooth_yellow_16",
+        "tooth_red_9",
+        "tooth_green_7",
+        "tooth_yellow_17",
+        "tooth_green_8",
+        "tooth_yellow_18",
+        "tooth_green_9",
+        "tooth_yellow_19",
+        "tooth_green_10",
+        "tooth_yellow_20",
+        "tooth_green_11",
+        "tooth_yellow_21",
+        "tooth_green_12",
+        "tooth_yellow_22",
+        "tooth_green_13",
+        "tooth_yellow_23",
+        "tooth_green_14",
+        "tooth_yellow_24",
+        "plume_yellow_0",
+        "plume_green_0",
+        "plume_red_0",
+        "plume_yellow_1",
+        "plume_green_1",
+        "plume_red_1",
+        "plume_yellow_2",
+        "plume_green_2",
+        "plume_red_2",
+        "plume_yellow_3",
+        "plume_green_3",
+        "bit_brown_0",
+        "bit_pale_0",
+        "bit_yellow_0",
+        "bit_brown_1",
+        "bit_pale_1",
+        "bit_yellow_1",
+        "bit_brown_2",
+        "bit_pale_2",
+        "bit_yellow_2",
+        "bit_brown_3",
+        "bit_pale_3",
+        "bit_yellow_3",
+        "feather_red_2",
+        "feather_yellow_2",
+        "feather_green_2",
+        "feather_red_3",
+        "feather_yellow_3",
+        "feather_green_3",
+        "feather_red_4",
+        "feather_yellow_4",
+        "feather_green_4",
+        "feather_red_5",
+        "feather_yellow_5",
+        "feather_green_5",
+        "notes_yellow_0",
+        "notes_green_0",
+        "notes_red_0"
+      ]
+    ]
+  },
+  "counter_slap_hit": {
+    "kind": "BOX_SWEEP",
+    "power": 1.0,
+    "cooldown": 20,
+    "duration": 20,
+    "hit_tick": 6,
+    "range": 3.2,
+    "knockback": 0.5,
+    "hit_interval": 20,
+    "max_hits": 1,
+    "root_travel": true,
+    "impact_tick": 6,
+    "hit_windows": [
+      [
+        4.9,
+        7.6
+      ]
+    ],
+    "launch": {
+      "speed": 0.72,
+      "lift": 0.36
+    },
+    "expose": 60,
+    "contact_parts": [
+      "petal_pink_0",
+      "petal_pink_1",
+      "petal_pink_2",
+      "petal_pink_3",
+      "petal_pink_4",
+      "petal_pink_5",
+      "star_0",
+      "line_white_0",
+      "line_yellow_0",
+      "line_white_1",
+      "line_yellow_1",
+      "line_white_2",
+      "line_yellow_2",
+      "line_white_3",
+      "line_yellow_3",
+      "line_white_4",
+      "line_yellow_4",
+      "feather_red_0",
+      "feather_yellow_0",
+      "feather_green_0",
+      "feather_red_1",
+      "feather_yellow_1",
+      "feather_green_1",
+      "feather_red_2",
+      "feather_yellow_2",
+      "feather_green_2",
+      "feather_red_3",
+      "feather_yellow_3",
+      "note_yellow_0",
+      "note_green_0",
+      "note_red_0"
+    ]
+  },
   "hardest_punch": {
     "kind": "BOX_SWEEP",
     "power": 1.3,

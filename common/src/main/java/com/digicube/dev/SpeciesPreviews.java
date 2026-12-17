@@ -13,7 +13,7 @@ import java.util.List;
  * with {@link ClipViewer}. Headless scenarios and scene captures run on the catalog's species only.
  */
 public final class SpeciesPreviews {
-    private static final List<String> PREVIEWS = List.of("muchomon");
+    private static final List<String> PREVIEWS = List.of();
 
     private SpeciesPreviews() {}
 
