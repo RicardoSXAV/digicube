@@ -98,18 +98,18 @@ read it from there.
 | [agents/game-modes.md](agents/game-modes.md) | the world's DigiCube Mode, TAMER or CLASSIC (`DigiCubeModes`): its lock, Create World and the world list, what each mode changes, CLASSIC's raising |
 | [agents/porting.md](agents/porting.md) | adding NeoForge or moving to a new Minecraft version |
 
-**Species.** Work on one species starts at its guide under `agents/species/`, named by the species id:
+**Species.** Work on one starts at its guide, `agents/species/<id>.md`:
 [agumon](agents/species/agumon.md), [betamon](agents/species/betamon.md), [centalmon](agents/species/centalmon.md) (Centarumon),
 [darktyrannomon](agents/species/darktyrannomon.md), [digmon](agents/species/digmon.md), [dinohyumon](agents/species/dinohyumon.md),
 [elecmon](agents/species/elecmon.md), [kabuterimon](agents/species/kabuterimon.md) (and agile flight),
 [ganimon](agents/species/ganimon.md) (Crabmon), [garurumon](agents/species/garurumon.md), [gesomon](agents/species/gesomon.md) (and the whip),
 [golemon](agents/species/golemon.md), [gotsumon](agents/species/gotsumon.md), [greymon](agents/species/greymon.md) (and run lattices,
-walking turns, a biped's aimed pounce), [ikkakumon](agents/species/ikkakumon.md), [leomon](agents/species/leomon.md) (and compound moves),
+walking turns, aimed pounces), [ikkakumon](agents/species/ikkakumon.md), [leomon](agents/species/leomon.md) (and compound moves),
 [meramon](agents/species/meramon.md) (and fire breaths),
 [mojyamon](agents/species/mojyamon.md) (and thrown weapons), [monochromon](agents/species/monochromon.md) (and held rushes),
-[pukamon](agents/species/pukamon.md) (Bukamon),
-[seadramon](agents/species/seadramon.md) (serpents), [shellmon](agents/species/shellmon.md) (and spins in the shell, water jets),
-[tentomon](agents/species/tentomon.md) (and fighting on the wing unridden).
+[pukamon](agents/species/pukamon.md) (Bukamon), [pyocomon](agents/species/pyocomon.md) (Yokomon),
+[seadramon](agents/species/seadramon.md) (serpents), [shellmon](agents/species/shellmon.md) (and shell spins, water jets),
+[tentomon](agents/species/tentomon.md) (and fighting on the wing).
 
 ## 4. Definition of done
 

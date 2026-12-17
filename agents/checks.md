@@ -37,6 +37,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `recall_checks`, `recall_checks_reload` | the recall chip | [digivice-item.md](digivice-item.md#the-recall-chip) |
 | `betamon_checks` | Betamon's dash and discharge, case by case | [species/betamon.md](species/betamon.md#checks) |
 | `elecmon_checks` | Elecmon's discharge and whirl, case by case | [species/elecmon.md](species/elecmon.md#checks) |
+| `pyocomon_checks` | Yokomon's Petal Slam and Bubbles, case by case, then its steps and hops | [species/pyocomon.md](species/pyocomon.md#checks) |
 | `tentomon_checks` | Tentomon's two claws on the ground, on the wing and swooping low, Petit Thunder refused on the ground, the fight he flies from takeoff to landing | [species/tentomon.md](species/tentomon.md#checks) |
 | `kabuterimon_checks` | Kabuterimon flown by a stand-in rider (takeoff to landing) and his moves (Beet Horn, Mega Blaster, stacked shots, the reserve they cost) | [species/kabuterimon.md](species/kabuterimon.md#checks) |
 | `mode_checks` | the world's DigiCube Mode: adoption, saved data and payload, the saved file as the world list reads it, the lock, the join line | [game-modes.md](game-modes.md#checks) |

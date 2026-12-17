@@ -231,6 +231,15 @@
       "time": "any"
     },
     {
+      "species": "pyocomon",
+      "weight": 24,
+      "level": [1, 6],
+      "pack": [1, 3],
+      "regions": ["plains", "meadows", "forests", "jungles"],
+      "placement": "land",
+      "time": "any"
+    },
+    {
       "species": "tentomon",
       "weight": 16,
       "level": [3, 11],

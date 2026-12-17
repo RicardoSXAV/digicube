@@ -27,12 +27,14 @@
     "monochromon",
     "elecmon",
     "shellmon",
-    "leomon"
+    "leomon",
+    "pyocomon"
   ],
   "command_names": {
     "centalmon": "centarumon",
     "mochimon": "motimon",
     "pukamon": "bukamon",
-    "ganimon": "crabmon"
+    "ganimon": "crabmon",
+    "pyocomon": "yokomon"
   }
 }

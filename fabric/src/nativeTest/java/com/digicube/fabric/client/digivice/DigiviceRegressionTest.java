@@ -198,6 +198,9 @@ public final class DigiviceRegressionTest {
             var all = EvolutionTree.layout(Constants.id(root), 0, 0, null).all();
             check(all.size() == 7 && all.stream().allMatch(n -> EvolutionTree.family(n.id()).equals(Constants.id(root))), root + " family has every form of the beta tree");
         }
+        var lone = Constants.id("pyocomon");
+        var alone = EvolutionTree.layout(lone, 0, 0, EvolutionTree.openBranch(null, lone, lone, null));
+        check(alone.all().size() == 1 && alone.forks().isEmpty() && !EvolutionTree.offers(partner(lone, 20, 0, "", 0, "RESTING", "")), "a family of one is one form on the sheet, with nothing to grow into");
         check(EvolutionTree.parent(meramon).id().equals(agumon) && EvolutionTree.parent(meramon).level() == 20 && EvolutionTree.parent(agumon).level() == 10
                 && EvolutionTree.family(greymon).equals(koromon) && EvolutionTree.ancestor(koromon, meramon) && !EvolutionTree.ancestor(meramon, agumon), "the family's steps and their levels");
         boolean roomy = true, contained = true, spread = true;

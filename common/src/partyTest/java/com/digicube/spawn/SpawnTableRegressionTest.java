@@ -100,6 +100,7 @@ public final class SpawnTableRegressionTest {
             check(java.util.Arrays.stream(family).skip(1).anyMatch(rookie -> entry(overworld, rookie).regions().stream()
                     .anyMatch(id -> overworld.region(id).danger() == SpawnDanger.DANGEROUS)), family[0] + "'s family has Rookies in dangerous land");
         }
+        check(entry(overworld, "pyocomon").regions().stream().anyMatch(id -> overworld.region(id).danger() == SpawnDanger.CALM), "Yokomon lives in calm land");
         check(entry(overworld, "agumon").regions().contains("badlands") && entry(overworld, "gabumon").regions().contains("mountains"),
                 "Agumon roams the badlands and Gabumon the mountains");
         SpawnTables.registerBuiltIn();

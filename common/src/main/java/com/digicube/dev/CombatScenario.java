@@ -85,6 +85,7 @@ public final class CombatScenario {
         if (NAME.equals("elecmon_checks")) { ElecmonScenario.tick(level); return; }
         if (NAME.equals("tentomon_checks")) { TentomonScenario.tick(level); return; }
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
+        if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
