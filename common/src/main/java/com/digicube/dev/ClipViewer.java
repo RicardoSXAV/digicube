@@ -64,7 +64,7 @@ public final class ClipViewer {
         CLIPS.put("counter_slap", 104);
         CLIPS.put("counter_slap_hit", 78);
         CLIPS.put("counter_slap_stumble", 90);
-        for (String face : List.of("neutral", "blink", "half", "smile", "laugh", "sing", "angry", "surprised", "effort", "hurt", "proud", "wink", "sad"))
+        for (String face : List.of("blink", "half", "smile", "laugh", "sing", "angry", "surprised", "effort", "hurt", "proud", "wink", "sad"))
             CLIPS.put("face_" + face, 74);
     }
 
