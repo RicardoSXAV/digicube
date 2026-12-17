@@ -352,6 +352,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
                 fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
                 // Fire and claw light are their own light. The facing is the body's, taken when drawn.
                 fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0;
+                fx.unshaded = effects.unshaded();
                 state.attackEffectName = effects.effect();
             }
         }

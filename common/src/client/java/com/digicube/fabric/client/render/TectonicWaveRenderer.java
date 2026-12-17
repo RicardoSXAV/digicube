@@ -14,6 +14,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.AABB;
 
 public final class TectonicWaveRenderer extends EntityRenderer<TectonicWaveEntity,NativeEffectState> {
+    /** Vanilla's translucent entity type without the light of a face's direction, one a texture. */
+    private static final java.util.function.Function<net.minecraft.resources.Identifier,net.minecraft.client.renderer.rendertype.RenderType> UNSHADED=
+            net.minecraft.util.Util.memoize(texture->RenderTypes.breezeWind(texture,0,0));
     private final NativeEffectModel model;
     public TectonicWaveRenderer(EntityRendererProvider.Context context) {
         super(context);model=new NativeEffectModel(context.bakeLayer(NativeEffectModel.layer("tectonic_fist_fx")),"tectonic_fist_fx");
@@ -34,7 +37,8 @@ public final class TectonicWaveRenderer extends EntityRenderer<TectonicWaveEntit
     public static void submitEffect(NativeEffectModel model,String name,NativeEffectState s,PoseStack pose,SubmitNodeCollector collector,int tint) {
         pose.pushPose();pose.translate(s.offset.x,s.offset.y,s.offset.z);applyWorldTransform(pose,s.yaw,s.scale);
         pose.translate(0,EntityModel.MODEL_Y_OFFSET,0);
-        collector.submitModel(model,s,pose,RenderTypes.entityTranslucent(Constants.id("textures/entity/digimon/"+name+".png")),
+        var texture=Constants.id("textures/entity/digimon/"+name+".png");
+        collector.submitModel(model,s,pose,s.unshaded?UNSHADED.apply(texture):RenderTypes.entityTranslucent(texture),
                 s.lightCoords,OverlayTexture.NO_OVERLAY,tint,null,s.outlineColor,null);
         pose.popPose();
     }

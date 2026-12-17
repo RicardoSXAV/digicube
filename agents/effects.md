@@ -14,6 +14,12 @@ layer. Like vanilla particles, a glow under a water surface is then hidden from 
 `entityTranslucent` effects are left before the water on purpose, so submerged fish and bubbles still show
 through it.
 
+## Sprites in their own colours
+
+An `attack_effects` model is drawn translucent and full-bright, yet a face turned down or away from the light still goes
+dark: a petal or a feather that tumbles turns brown. `"unshaded": true` beside its `effect` draws it in the texture's own
+colours (`TectonicWaveRenderer`, vanilla's `breezeWind` type), so any depth comes from darker pixels on its edges.
+
 ## Shader packs
 
 A shader pack (Iris) draws the level with a program of its own for each of vanilla's pipelines and skips a pipeline

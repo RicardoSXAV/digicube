@@ -93,9 +93,10 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
     /**
      * Caster-anchored clips of one effect model ({@code attack_effects}), drawn in the caster's frame while the attack
      * animation of the same name plays and on its clock: a charge in the mouth, a streak behind a claw.
+     * {@code unshaded} draws the sprites in their own colours, however a piece turns.
      */
-    public record AttackEffects(String effect, Map<String, String> clips, boolean followRoot, java.util.List<String> follow) {
-        public AttackEffects(String effect, Map<String, String> clips, boolean followRoot) { this(effect, clips, followRoot, null); }
+    public record AttackEffects(String effect, Map<String, String> clips, boolean followRoot, java.util.List<String> follow, boolean unshaded) {
+        public AttackEffects(String effect, Map<String, String> clips, boolean followRoot) { this(effect, clips, followRoot, null, false); }
         public AttackEffects(String effect, Map<String, String> clips) { this(effect, clips, false); }
     }
     /**
@@ -1608,7 +1609,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         java.util.List<String> follow=null;
         if(e.has("follow")){var names=new java.util.ArrayList<String>();e.getAsJsonArray("follow").forEach(n->names.add(n.getAsString()));
             if(names.isEmpty())throw new IllegalArgumentException("Attack effects follow no part");follow=java.util.List.copyOf(names);}
-        return new AttackEffects(e.get("effect").getAsString(),Map.copyOf(clips),GsonHelper.getAsBoolean(e,"follow_root",false),follow);
+        return new AttackEffects(e.get("effect").getAsString(),Map.copyOf(clips),GsonHelper.getAsBoolean(e,"follow_root",false),follow,GsonHelper.getAsBoolean(e,"unshaded",false));
     }
 
     private static Map<Identifier, Definition> readDefinitions() {
