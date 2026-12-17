@@ -1,6 +1,73 @@
 {
   "format": 1,
   "models": {
+    "muchomon": {
+      "culling_margin": 2,
+      "walk_blend": true,
+      "attack_blend_in": 2,
+      "attack_blend_out": 3,
+      "look": {
+        "path": [
+          "root",
+          "hips",
+          "chest",
+          "neck",
+          "head"
+        ],
+        "yaw": 40,
+        "pitch": 25
+      },
+      "expressions": [
+        {
+          "clip": "idle",
+          "from": 25.25,
+          "until": 27.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 53.25,
+          "until": 55.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 58.25,
+          "until": 60.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 83.25,
+          "until": 85.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 111.25,
+          "until": 113.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 135.25,
+          "until": 137.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 153.25,
+          "until": 155.0,
+          "texture": "muchomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 188.25,
+          "until": 190.0,
+          "texture": "muchomon_blink"
+        }
+      ]
+    },
     "agumon": {
       "culling_margin": 2,
       "walk_blend": true,
