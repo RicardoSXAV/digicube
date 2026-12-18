@@ -11,6 +11,7 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.party.PartyManager;
 import com.digicube.party.PartySavedData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -143,6 +144,17 @@ final class MuchomonScenario {
         CHECKS.add(new Named("fights a Golemon", new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon")));
         CHECKS.add(new Named("fights a Gomamon from the bank of its pool", new Fight(true, 1200, f -> f.wading < 40 && f.dealt() > f.taken() * .5, "gomamon").wet()));
         CHECKS.add(new Named("learns a player's beat and is not fooled when they stop", new Duel()));
+        // His beak finds a beast of the game's own: a cow struck dies at once, a sturdy one runs and is pecked again and again.
+        var cow = net.minecraft.world.entity.EntityTypes.COW;
+        CHECKS.add(new Named("brings a cow down", new Prey(cow, false, 1200, p -> p.downAt >= 0 && p.downAt <= 100)));
+        CHECKS.add(new Named("pecks a running cow", new Prey(cow, true, 1200, p -> p.casts >= 15 && p.missShare() <= .1 && p.idle <= 100)));
+        CHECKS.add(new Named("pecks a running chicken", new Prey(net.minecraft.world.entity.EntityTypes.CHICKEN, true, 1200, p -> p.casts >= 10 && p.missShare() <= .15 && p.idle <= 300)));
+        CHECKS.add(new Named("pecks a running cow on his tamer's orders", new Prey(cow, true, 3600, p -> p.casts >= 40 && p.missShare() <= .12).ordered()));
+        CHECKS.add(new Named("pecks a cow a step up", new Prey(cow, true, 600, p -> p.casts >= 5 && p.missShare() <= .2 && p.idle <= 60).up()));
+        CHECKS.add(new Named("pecks a cow a step up on his tamer's orders", new Prey(cow, true, 600, p -> p.casts >= 5 && p.missShare() <= .2 && p.idle <= 60).up().ordered()));
+        CHECKS.add(new Named("pecks a running cow over rough ground", new Prey(cow, true, 2400, p -> p.casts >= 15 && p.missShare() <= .2).on("bumps")));
+        CHECKS.add(new Named("pecks a running cow over rough ground on his tamer's orders", new Prey(cow, true, 2400, p -> p.casts >= 20 && p.missShare() <= .2).on("bumps").ordered()));
+        CHECKS.add(new Named("brings a cow down on his tamer's orders", new Prey(cow, false, 1200, p -> p.downAt >= 0 && p.downAt <= 100).ordered()));
 
         CHECKS.add(new Named("borrows a poppy and plants it back", new Flower("plain", Blocks.POPPY)));
         CHECKS.add(new Named("borrows a lone dandelion and plants it back", new Flower("one", Blocks.DANDELION)));
@@ -388,6 +400,67 @@ final class MuchomonScenario {
             if (wet) CombatScenario.build(level, "flat");
             return wanted.test(this);
         }
+        @Override public String report() { return note; }
+    }
+
+    /** A beast of the game's own that never strikes back and runs once struck: how many of his pecks land, and how soon it is down. */
+    private static final class Prey implements Check {
+        final EntityType<?> type; final boolean sturdy; final int limit; final java.util.function.Predicate<Prey> wanted;
+        final java.util.Map<String, Integer> forms = new java.util.TreeMap<>(), misses = new java.util.TreeMap<>();
+        String form = ""; double startGap, startPace, minGap; int startTick; Vec3 startAt = Vec3.ZERO, startPrey = Vec3.ZERO;
+        DigimonEntity hunter; LivingEntity prey; boolean was, orders; int casts, landed, missed, castHits, downAt = -1, chasing, given, idle, below; float health; String note = "";
+        /** The tamer orders the beak again as soon as no order stands, as a player pressing it would. */
+        Prey ordered() { orders = true; return this; }
+        String terrain = "flat"; boolean up;
+        /** The prey stands still on a two-by-two block a step above the floor, at the arena's middle. */
+        Prey up() { up = true; return this; }
+        /** The hunt on {@code terrain} ({@link CombatScenario#build}) instead of the flat floor. */
+        Prey on(String terrain) { this.terrain = terrain; return this; }
+        Prey(EntityType<?> type, boolean sturdy, int limit, java.util.function.Predicate<Prey> wanted) { this.type = type; this.sturdy = sturdy; this.limit = limit; this.wanted = wanted; }
+        @Override public void start(ServerLevel level) {
+            if (!terrain.equals("flat")) CombatScenario.build(level, terrain);
+            hunter = body(level, "muchomon", ORIGIN, 0, false);
+            hunter.resetToLevel(20);
+            hunter.setHealth(hunter.getMaxHealth());
+            Mob mob = (Mob) type.create(level, EntitySpawnReason.COMMAND);
+            mob.setPos(ORIGIN.add(0, 0, 4));
+            if (up) {
+                for (BlockPos pos : BlockPos.betweenClosed(-1, CombatScenario.FLOOR_Y, 3, 0, CombatScenario.FLOOR_Y, 4)) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                mob.setPos(new Vec3(0, CombatScenario.FLOOR_Y + 1, 4));
+                // its legs still (a body without its AI is never on the ground), so it only turns about where it stands
+                mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            }
+            level.addFreshEntity(mob);
+            if (sturdy) sturdy(mob);
+            prey = mob;
+            health = prey.getHealth();
+        }
+        @Override public Boolean tick(ServerLevel level, int tick) {
+            if (prey.isAlive()) hunter.setTarget(prey);
+            if (orders && prey.isAlive() && !hunter.hasStandingOrder() && !hunter.isAttacking() && hunter.orderAttack(hunter.speciesAttacks().getFirst(), prey)) given++;
+            var move = hunter.getActiveAttack();
+            boolean now = hunter.isAttacking() && move != null && move.id().getPath().startsWith("tropical_beak");
+            if (now && !was) { casts++; castHits = 0; form = move.id().getPath().substring("tropical_beak_".length()); forms.merge(form, 1, Integer::sum);
+                startGap = minGap = hunter.gapTo(prey); startPace = Math.sqrt(Mth.square(prey.getX() - prey.xo) + Mth.square(prey.getZ() - prey.zo)); startTick = tick; startAt = hunter.position(); startPrey = prey.position(); }
+            if (now) minGap = Math.min(minGap, hunter.gapTo(prey));
+            if (prey.getHealth() < health - .01) { landed++; castHits++; }
+            if (was && !now && castHits == 0) { missed++; misses.merge(form, 1, Integer::sum);
+                // why a peck went wide: how far and how fast the prey was, how close he came, what height either stood at
+                Constants.LOG.info(String.format(Locale.ROOT, "[muchomon] missed %s at %d: gap %.2f, prey pace %.3f, closest %.2f, moved %.2f, him %.1f -> %.1f high, prey %.1f -> %.1f high",
+                        form, startTick, startGap, startPace, minGap, hunter.position().distanceTo(startAt), startAt.y, hunter.getY(), startPrey.y, prey.getY())); }
+            was = now;
+            health = prey.getHealth();
+            if (!now && prey.isAlive() && hunter.gapTo(prey) > 1.5) chasing++;
+            // beside it, the beak ready, and not striking
+            if (!now && prey.isAlive() && hunter.gapTo(prey) <= 1.5 && hunter.readyIn(hunter.speciesAttacks().getFirst()) == 0) { idle++; if (prey.getY() - hunter.getY() > .5) below++; }
+            if (!prey.isAlive() && downAt < 0) downAt = tick;
+            if (tick < limit && prey.isAlive()) return null;
+            if (!terrain.equals("flat") || up) CombatScenario.build(level, "flat");
+            note = String.format(Locale.ROOT, (orders ? given + " orders, " : "") + "%d casts %s, %d blows landed, %d casts missed %s (%.0f %%), %d ticks chasing, %d idle beside it (%d of them a step below it), down at %d", casts, forms, landed, missed, misses,
+                    100.0 * missed / Math.max(1, casts), chasing, idle, below, downAt);
+            return wanted.test(this);
+        }
+        double missShare() { return missed / (double) Math.max(1, casts); }
         @Override public String report() { return note; }
     }
 

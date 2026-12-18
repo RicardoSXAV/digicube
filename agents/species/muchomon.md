@@ -90,9 +90,11 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
 - `muchomon_checks`: each form at its beats, three sizes of foe and eight headings; a beat a landed peck and none for a miss; the
   Rhythm lost, spent and saved; each Rookie's blow, a zombie's and a spider's turned away and each kind of shot not; a miss
   stumbles; no dance for a shooter; a zombie's beat learnt, and a player's; the ledge; whole fights against three zombies, a
-  skeleton, two Agumon, a Golemon and a Gomamon in its pool; the flower borrowed and planted back as a stand-in tamer sees it,
-  the server's block unchanged throughout, every way the borrowing can end early, a flower broken or built over in his hand, a
-  player arriving halfway, two Muchomon and one flower, and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+  skeleton, two Agumon, a Golemon and a Gomamon in its pool; a cow and a chicken hunted, on flat and rough ground and a
+  step up, by himself and on his tamer's orders (pecks that miss, waits beside the prey, `[muchomon] missed` lines); the
+  flower borrowed and planted back as a stand-in tamer sees it, the server's block unchanged throughout, every way the
+  borrowing can end early, a flower broken or built over in his hand, a player arriving halfway, two Muchomon and one flower,
+  and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
 - `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
   the game in the scenes world, the level frozen and stepped a tick at a time, every tick from six cameras around him
   (`digicube_flower/<view>/<frame>.png` in the game directory); while he holds the flower each view is drawn again with his

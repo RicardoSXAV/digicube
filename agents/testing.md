@@ -32,7 +32,7 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 - Name: `<caster>_vs_<prey>[@flat|@steps|@ledge|@water][+duel][+behind]`, species by id
   path. `flat` is a bare stone platform, `steps` adds a one-block ledge, a step down and
   scattered single blocks, `ledge` raises the prey's whole half by one block so the
-  caster must climb, `water` is a five-deep pool with both Digimon swimming. The prey
+  caster must climb, `water` is a five-deep pool with both Digimon swimming, `bumps` a field of one-block rises. The prey
   is passive by default so the caster is measured alone; `+duel` lets it fight back,
   `+behind` turns its back (and any long body) toward the caster. The arena is walled,
   evicted of leftovers from earlier runs on start, and purged of natural spawns every
@@ -45,7 +45,6 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 - Read `fabric/runs/server/logs/latest.log`. Chill-loop casters also log a
   `[wrap-trace]` line every second (distance, level, status flags, fuel, the wrap's chase
   or its backoff, and the exact gate refusing a strike from the current position).
-  The trace turns "it hesitates sometimes" into the name of a gate.
 - Add a terrain to `CombatScenario.build` when a bug needs new geometry, and add a
   verdict rule when a new kind of move needs its own success criterion. Keep scenarios
   deterministic: fixed positions, healed combatants, no wild spawns nearby.

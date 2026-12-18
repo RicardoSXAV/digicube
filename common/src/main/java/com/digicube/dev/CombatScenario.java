@@ -215,6 +215,10 @@ public final class CombatScenario {
             } else if (terrain.equals("ledge")) {
                 // The prey's whole half stands one block higher: the caster must climb before anything else.
                 if (z >= 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
+            } else if (terrain.equals("bumps")) {
+                // A field of one-block rises, as grassland is: two-by-two patches on a scattered grid.
+                int px = Math.floorDiv(x, 2), pz = Math.floorDiv(z, 2);
+                if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && Math.floorMod(px * 7 + pz * 13 + px * pz * 5, 5) == 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
             } else if (terrain.equals("steps")) {
                 // A ledge one block up beyond the prey, a step down behind the caster, and scattered single blocks.
                 if (z >= 8) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
