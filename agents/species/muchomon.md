@@ -63,10 +63,14 @@ A partner Muchomon now and then borrows a small flower: picks it, smells it, is 
 - **How often.** A wait of 12000 to 30000 ticks out in the world (`wait`), saved as `FlowerWait`; the first is shorter. Then,
   each 1200 ticks (`ask`) with a flower within 6 blocks, one time in three (`chance`). One flower serves one Digimon at a time
   (`DigimonEntity.flowerAt`). `/digicube flower` (operators) has partners near the player want the next one now.
-- **The clip** is `flower` (140 ticks): `bed` is where the flower stands off the feet, so he creeps onto the very spot. From
-  `pick` (20) to `plant` (114) the flower is drawn in his wing (`HeldFlowerLayer`, `flower` in `ground_models.json`, `from` and
-  `until`); at `lower` (100) he starts to bring it down. The state and its start are synced, so every client plays it from the
-  same tick.
+- **The clip** is `flower` (140 ticks): `bed` is where the flower stands off the feet, as far as his wing reaches, so he creeps
+  onto the very spot. From `pick` (20) to `plant` (121) the game draws the flower on the clip's `flower` part
+  (`HeldFlowerLayer`, `flower` in `ground_models.json`, `from` and `until`): in his claws, its stem giving as his wing moves,
+  until `press` (114), then standing on its own and swaying still. At `lower` (100) he starts to bring it down. The state and
+  its start are synced, so every client plays it from the same tick. A few crumbs of the ground fly at `pick` and `press`.
+- **Drawn as in the ground.** `HeldFlowerLayer` turns the block about its stem so its leaves cross as the ground's do, and
+  lights it as the ground lights a flower (no shading by facing), so it leaves the ground and goes back with no turn and no
+  change of shade.
 
 **Borrowed, never taken.** The block in the world never changes, so any small flower will do, whoever planted it. At `pick` the
 server sends the players who see him the spot as air (`DigimonEntity.borrowFlower`); one who comes into sight meanwhile gets it

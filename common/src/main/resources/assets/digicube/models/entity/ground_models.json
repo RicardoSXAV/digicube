@@ -85,7 +85,7 @@
         ],
         "clip": "flower_sniff",
         "from": 20,
-        "until": 114
+        "until": 121
       },
       "attack_effects": {
         "effect": "muchomon_fx",

@@ -171,6 +171,7 @@ public final class FlowerGoal extends Goal {
         face(yaw);
         int tick = mob.flowerTick();
         if (tick == habit.pick()) {
+            crumbs(level, 4);
             mob.borrowFlower();
             mob.setFlowerWait(Mth.nextInt(mob.getRandom(), habit.waits()[0], habit.waits()[1]));
         }
@@ -180,6 +181,7 @@ public final class FlowerGoal extends Goal {
             flower = null;
             return;
         }
+        if (tick == habit.press()) crumbs(level, 3);
         if (tick == habit.plant()) mob.returnFlower();
         if (tick >= habit.length()) flower = null;
     }
@@ -194,6 +196,14 @@ public final class FlowerGoal extends Goal {
         mob.setYRot(yaw);
         mob.yBodyRot = yaw;
         mob.yHeadRot = yaw;
+    }
+
+    /** A few crumbs of the ground the flower stands in, as its stem leaves it or is pressed back in. */
+    private void crumbs(ServerLevel level, int count) {
+        BlockState ground = level.getBlockState(flower.below());
+        if (ground.isAir()) return;
+        Vec3 at = Vec3.atBottomCenterOf(flower).add(seen.getOffset(flower).multiply(1, 0, 1));
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), at.x, at.y + .02, at.z, count, .06, .01, .06, .03);
     }
 
     private void petals(ServerLevel level, Vec3 at) {

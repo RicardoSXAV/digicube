@@ -53,12 +53,21 @@ public final class NativeMuchomonRegressionTest {
     }
 
     private static Vec3 at(ModelPart part, List<String> path) {
+        return at(part, path, 0, 0, 0);
+    }
+
+    /** The point ({@code x}, {@code y}, {@code z}) px of the last part of {@code path}, in blocks. */
+    private static Vec3 at(ModelPart part, List<String> path, float x, float y, float z) {
         var s = stack();
         part.translateAndRotate(s);
         for (String name : path) { part = part.getChild(name); part.translateAndRotate(s); }
-        var v = s.last().pose().transformPosition(0, 0, 0, new Vector3f());
+        var v = s.last().pose().transformPosition(x / 16, y / 16, z / 16, new Vector3f());
         return new Vec3(v.x, v.y, v.z);
     }
+
+    /** Where his claws close on the flower: the palm in his hand's frame, and the stem this far up from its foot (px). */
+    private static final float[] PALM = {0, 8.5F, -1.5F};
+    private static final float GRIP = 15;
 
     /** @param args unused */
     public static void main(String[] args) {
@@ -142,8 +151,12 @@ public final class NativeMuchomonRegressionTest {
             check(lowest(root) > -.04, "he stands on the floor with the flower at " + t + ": " + lowest(root));
             var foot = at(root, flower.path());
             if (t <= habit.pick()) check(foot.distanceTo(habit.bed()) < .01, "the flower stands at " + habit.bed() + ", drawn at " + foot + " at " + t);
-            else if (t >= habit.plant()) check(foot.distanceTo(habit.bed()) < .01, "it is planted back at " + habit.bed() + ", drawn at " + foot + " at " + t);
-            else if (t > habit.pick() + 8 && t < habit.lower()) check(foot.y > .1 && foot.distanceTo(at(root, STRUCK.get("left_hand"))) < .45, "it is in his wing at " + t + ": " + foot);
+            else if (t >= habit.press()) check(foot.distanceTo(habit.bed()) < .01, "it is planted back at " + habit.bed() + ", drawn at " + foot + " at " + t);
+            else if (t > habit.pick() + 8 && t < habit.lower()) {
+                // the model's y is down: up the stem is -y
+                Vec3 held = at(root, flower.path(), 0, -GRIP, 0), palm = at(root, STRUCK.get("left_hand"), PALM[0], PALM[1], PALM[2]);
+                check(foot.y > .1 && held.distanceTo(palm) < .08, "it is in his claws at " + t + ": stem at " + held + ", palm at " + palm);
+            }
         }
         Constants.LOG.info("Muchomon native parity: {} checks, worst error {} blocks", checks, worst);
     }
