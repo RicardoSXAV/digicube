@@ -7236,7 +7236,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             // moves for a rider (a rush's blow) is read standing, not onGround: its own level moves clear that.
             if (dash && isInWater() && canSwim() || (serverOwnsBody() ? standing() : onGround()) && groundAhead) {
                 move(MoverType.SELF, step);
-                chargeBlocked = horizontalCollision;
+                // A wall met head-on stops it; one it only grazes (the body against a wall, going along it) it slides by.
+                chargeBlocked = horizontalCollision && position().subtract(before).horizontalDistance() < step.horizontalDistance() * .5;
             } else {
                 chargeBlocked = true;
             }
