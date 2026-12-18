@@ -28,7 +28,8 @@
     "elecmon",
     "shellmon",
     "leomon",
-    "pyocomon"
+    "pyocomon",
+    "muchomon"
   ],
   "command_names": {
     "centalmon": "centarumon",

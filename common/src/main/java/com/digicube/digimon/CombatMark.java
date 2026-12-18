@@ -79,6 +79,8 @@ public enum CombatMark {
                 return breath == null || breath.chills() ? COLD : breath.burns() ? BURN : breath.freeze() > 0 ? FREEZE : null;
             }
             case CONSTRICTION -> { return HELD; }
+            // a counter leaves what its answer leaves
+            case COUNTER -> { return CounterAttacks.handles(attack) ? of(CounterAttacks.get(attack).answer()) : null; }
             case FIREBALL -> { return BURN; }
             case COMPOUND -> {
                 // a move cast as forms of other families leaves what its first marking form leaves
@@ -93,6 +95,7 @@ public enum CombatMark {
         }
         AuthoredAttacks.Definition authored = AuthoredAttacks.handles(attack) ? AuthoredAttacks.get(attack) : null;
         if (authored != null && authored.burn() > 0) return BURN;
+        if (authored != null && authored.expose() > 0) return EXPOSED;
         KineticAttacks.Definition shot = KineticAttacks.get(attack);
         if (shot != null && shot.burns()) return BURN;
         if (shot != null && shot.impairmentTicks() > 0) return INKED;
@@ -111,6 +114,15 @@ public enum CombatMark {
         return PepperBreathEntity.BURN_TICKS;
     }
 
+    /** How long {@code attack} leaves its victim Exposed: a counter's answer, an authored blow's or a shot's own. */
+    private static int exposeTicks(DigimonAttack attack) {
+        if (CounterAttacks.handles(attack)) return exposeTicks(CounterAttacks.get(attack).answer());
+        CompoundAttacks.Definition compound = CompoundAttacks.get(attack);
+        if (compound != null) for (CompoundAttacks.Form form : compound.forms()) if (of(form.attack()) == EXPOSED) return exposeTicks(form.attack());
+        AuthoredAttacks.Definition authored = AuthoredAttacks.handles(attack) ? AuthoredAttacks.get(attack) : null;
+        return authored != null ? authored.expose() : KineticAttacks.get(attack).exposeTicks();
+    }
+
     /** How long the mark {@code attack} leaves lasts, in ticks; 0 for no mark, and for Held, which lasts as long as the hold. */
     public static int ticks(DigimonAttack attack) {
         CombatMark mark = of(attack);
@@ -121,7 +133,7 @@ public enum CombatMark {
             case CRACK -> CrackMark.CRACKED_TICKS;
             case HELD -> 0;
             case INKED -> KineticAttacks.get(attack).impairmentTicks();
-            case EXPOSED -> KineticAttacks.get(attack).exposeTicks();
+            case EXPOSED -> exposeTicks(attack);
             case BURN -> burnTicks(attack);
         };
     }

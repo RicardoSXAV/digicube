@@ -1,0 +1,163 @@
+package com.digicube.fabric.client.model;
+
+import com.digicube.Constants;
+import com.digicube.digimon.AuthoredAttacks;
+import com.digicube.digimon.CounterAttacks;
+import com.digicube.digimon.DigimonAttack;
+import com.digicube.digimon.DigimonSpeciesBootstrap;
+import com.digicube.digimon.DigimonSpeciesRegistry;
+import com.digicube.digimon.FlowerHabits;
+import com.digicube.digimon.CompoundAttacks;
+import com.digicube.fabric.client.render.DigimonRenderState;
+import com.digicube.fabric.client.render.TectonicWaveRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Muchomon's drawn body against the server's tables: the beak and the wing that strike, his feet, the flower he picks. */
+public final class NativeMuchomonRegressionTest {
+    private static final float SCALE = .375F;
+    private static final Map<String, List<String>> STRUCK = Map.of("beak", List.of("root", "hips", "chest", "neck", "head", "beak"),
+            "left_elbow", List.of("root", "hips", "chest", "left_shoulder", "left_elbow"),
+            "left_hand", List.of("root", "hips", "chest", "left_shoulder", "left_elbow", "left_hand"));
+    private static int checks;
+    private static double worst;
+
+    private NativeMuchomonRegressionTest() {}
+
+    private static PoseStack stack() {
+        var s = new PoseStack();
+        TectonicWaveRenderer.applyWorldTransform(s, 0, SCALE);
+        s.translate(0, EntityModel.MODEL_Y_OFFSET, 0);
+        return s;
+    }
+
+    private static void check(boolean condition, String label) {
+        checks++;
+        if (!condition) throw new AssertionError(label);
+    }
+
+    private static double lowest(ModelPart root) {
+        double[] low = {Double.MAX_VALUE};
+        root.visit(stack(), (pose, path, index, cube) -> {
+            for (var polygon : cube.polygons) for (var vertex : polygon.vertices())
+                low[0] = Math.min(low[0], pose.pose().transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), new Vector3f()).y);
+        });
+        return low[0];
+    }
+
+    private static Vec3 at(ModelPart part, List<String> path) {
+        return at(part, path, 0, 0, 0);
+    }
+
+    /** The point ({@code x}, {@code y}, {@code z}) px of the last part of {@code path}, in blocks. */
+    private static Vec3 at(ModelPart part, List<String> path, float x, float y, float z) {
+        var s = stack();
+        part.translateAndRotate(s);
+        for (String name : path) { part = part.getChild(name); part.translateAndRotate(s); }
+        var v = s.last().pose().transformPosition(x / 16, y / 16, z / 16, new Vector3f());
+        return new Vec3(v.x, v.y, v.z);
+    }
+
+    /** Where his claws close on the flower: the palm in his hand's frame, and the stem this far up from its foot (px). */
+    private static final float[] PALM = {0, 8.5F, -1.5F};
+    private static final float GRIP = 15;
+
+    /** @param args unused */
+    public static void main(String[] args) {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        DigimonSpeciesBootstrap.registerBuiltIn();
+        var species = DigimonSpeciesRegistry.getOrThrow(Constants.id("muchomon"));
+        check(species.body().modelScale() == SCALE, "the sheet's scale");
+        var definition = NativeGroundModel.definitions().get(species.id());
+        var root = definition.createLayer().bakeRoot();
+        var model = new NativeGroundModel(root, definition);
+        var clips = new NativeAnimationSet(root, definition.animation());
+        var state = new DigimonRenderState();
+        state.modelScale = SCALE;
+        state.attackAnimation.start(0);
+        for (var attack : CompoundAttacks.castables(species.attacks())) {
+            if (attack.kind() == DigimonAttack.Kind.COMPOUND) continue;
+            for (boolean mirrored : attack.alternateSides() ? new boolean[]{false, true} : new boolean[]{false}) {
+                String clip = attack.animationName(mirrored);
+                check(clips.has(clip) && clips.length(clip) == attack.durationTicks(), clip + " lasts as long as its move");
+                state.attackDefinition = attack;
+                state.attackAnimationName = clip;
+                var authored = AuthoredAttacks.get(attack);
+                var struck = new HashMap<Integer, Integer>();
+                for (float t = 0; t <= attack.durationTicks(); t += .125F) {
+                    state.ageInTicks = t;
+                    model.setupAnim(state);
+                    check(lowest(root) > -.03, clip + " keeps its feet on the floor at " + t + ": " + lowest(root));
+                    boolean followUp = CounterAttacks.followUp(attack);
+                    if (authored == null || !followUp && t < 2 || t > attack.durationTicks() - 3) continue;
+                    var boxes = authored.sample(t, false, mirrored);
+                    for (int i = 0; i < boxes.length; i++) {
+                        if (boxes[i] == null) continue;
+                        struck.merge(i, 1, Integer::sum);
+                        var box = boxes[i].world(Vec3.ZERO, 0, 0);
+                        float at = t;
+                        // every corner of the drawn part lies on the struck box
+                        ModelPart part = root;
+                        var s = stack();
+                        part.translateAndRotate(s);
+                        var path = STRUCK.get(authored.parts().get(i));
+                        for (String name : path) { part = part.getChild(name); part.translateAndRotate(s); }
+                        // (visited in its own pose, taken back out of the stack)
+                        var own = new PoseStack();
+                        part.translateAndRotate(own);
+                        var back = own.last().pose().invert(new org.joml.Matrix4f());
+                        s.mulPose(back);
+                        part.visit(s, (pose, name, index, cube) -> { if (name.isEmpty()) for (var polygon : cube.polygons) for (var vertex : polygon.vertices()) {
+                            var v = pose.pose().transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), new Vector3f());
+                            var d = new Vec3(v.x, v.y, v.z).subtract(box.center());
+                            double out = 0;
+                            for (Vec3 axis : new Vec3[]{box.x(), box.y(), box.z()}) out = Math.max(out, Math.abs(d.dot(axis.normalize())) - axis.length());
+                            worst = Math.max(worst, out);
+                            check(out < .03, clip + " strikes where " + path.getLast() + " is drawn at " + at + ": off by " + out);
+                        } });
+                    }
+                }
+                if (CounterAttacks.answers(attack)) check(!struck.isEmpty(), clip + " strikes with its body");
+            }
+        }
+        state.attackAnimation.stop();
+        state.attackAnimationName = null;
+        state.attackDefinition = null;
+
+        // The sway: every step stands on the floor, at rest and on the move.
+        state.sway = 1;
+        for (int step = 0; step <= 6; step++) for (float amount : new float[]{0, .5F, 1}) for (float t = 0; t < 20; t += .5F) {
+            state.swayGauge = step / 6F; state.ageInTicks = t; state.groundAnimationAmount = amount; state.groundAnimationPhase = t;
+            model.setupAnim(state);
+            check(amount > 0 || lowest(root) > -.03, "sway " + step + " stands on the floor at " + t + ": " + lowest(root));
+        }
+        state.sway = 0; state.groundAnimationAmount = 0;
+
+        // The flower: where the server stands him for it, until he picks it; then in his wing, and back in the ground once planted.
+        var habit = FlowerHabits.get(species.id());
+        var flower = definition.flower();
+        check(habit.pick() == flower.from() && habit.plant() == flower.until() && clips.length(flower.clip()) == habit.length(), "the habit's ticks are the clip's");
+        for (float t = 4; t <= habit.length() - 6; t += .5F) {
+            state.flowerTick = t;
+            model.setupAnim(state);
+            check(lowest(root) > -.04, "he stands on the floor with the flower at " + t + ": " + lowest(root));
+            var foot = at(root, flower.path());
+            if (t <= habit.pick()) check(foot.distanceTo(habit.bed()) < .01, "the flower stands at " + habit.bed() + ", drawn at " + foot + " at " + t);
+            else if (t >= habit.press()) check(foot.distanceTo(habit.bed()) < .01, "it is planted back at " + habit.bed() + ", drawn at " + foot + " at " + t);
+            else if (t > habit.pick() + 8 && t < habit.lower()) {
+                // the model's y is down: up the stem is -y
+                Vec3 held = at(root, flower.path(), 0, -GRIP, 0), palm = at(root, STRUCK.get("left_hand"), PALM[0], PALM[1], PALM[2]);
+                check(foot.y > .1 && held.distanceTo(palm) < .08, "it is in his claws at " + t + ": stem at " + held + ", palm at " + palm);
+            }
+        }
+        Constants.LOG.info("Muchomon native parity: {} checks, worst error {} blocks", checks, worst);
+    }
+}

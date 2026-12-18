@@ -62,6 +62,8 @@ public final class FollowOwnerGoal extends Goal {
         if (mob.distanceToSqr(candidate) < (double) (startDistance * startDistance)) {
             return false;
         }
+        // busy with a flower while its tamer is still near: the flower first, then it catches up
+        if (FlowerGoal.keepsAt(mob, candidate)) return false;
         owner = candidate;
         return true;
     }

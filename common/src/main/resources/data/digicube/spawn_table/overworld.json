@@ -240,6 +240,15 @@
       "time": "any"
     },
     {
+      "species": "muchomon",
+      "weight": 16,
+      "level": [3, 11],
+      "pack": [1, 2],
+      "regions": ["jungles", "beaches"],
+      "placement": "land",
+      "time": "day"
+    },
+    {
       "species": "tentomon",
       "weight": 16,
       "level": [3, 11],

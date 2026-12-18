@@ -55,7 +55,7 @@ public final class EvolutionRegressionTest {
                 }
                 check(EvolutionRules.raised(sp.id(),50,new RaisingRecord()).orElseThrow().equals(ways.getFirst().target()),"an empty record takes the first route");
             }
-            check(raised==24,"24 raised routes, got "+raised);
+            check(raised==25,"25 raised routes, got "+raised);
             var tie=new RaisingRecord();tie.win(DigimonAttribute.VIRUS,java.util.EnumSet.of(RaisingPlace.WATER));
             check(EvolutionRules.raised(Constants.id("koromon"),10,tie).orElseThrow().equals(Constants.id("agumon")),"a tie (Agumon's foe, Betamon's place) takes the first route");
             check(EvolutionRules.raised(Constants.id("koromon"),9,tie).isEmpty()&&EvolutionRules.raised(rookie,19,tie).isEmpty(),"no route before its level");

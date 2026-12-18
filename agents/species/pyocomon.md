@@ -60,8 +60,8 @@ weighs on the two who only shoot.
 
 ## Family
 
-Its Rookie is not in the catalog, so `evolutions` is empty: a family of one, with its own Digitama and scan bar, met
-in the wild and never offered as a starter. Past level 10 it stays as it is, in CLASSIC too.
+It grows into Muchomon at level 10 ([muchomon.md](muchomon.md#family-and-spawns)), its family's only Rookie so far; met in
+the wild and never offered as a starter.
 
 ## Checks
 

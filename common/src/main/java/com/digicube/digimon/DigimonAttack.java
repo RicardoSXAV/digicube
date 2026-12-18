@@ -118,7 +118,9 @@ public record DigimonAttack(
         /** Withdrawn into the shell, spun up while held and let go: the spinning shell strikes what it runs into ({@link SpinAttacks}). */
         SPIN,
         /** Casts forms of other families by reach and the air, behind a drawn weapon's stance or a filled gauge ({@link CompoundAttacks}). */
-        COMPOUND
+        COMPOUND,
+        /** A stance that turns the first close blow thrown at it into an answer of its own ({@link CounterAttacks}). */
+        COUNTER
     }
 
     /** Clip name for this attack, e.g. {@code claw} or {@code claw_mirrored}. */
@@ -136,6 +138,6 @@ public record DigimonAttack(
 
     /** Whole-body attacks hold a common visual and physical facing. */
     public boolean locksBodyFacing() {
-        return kind == Kind.BUBBLES || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
+        return kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
     }
 }

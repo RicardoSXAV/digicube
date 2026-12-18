@@ -162,13 +162,31 @@ public final class Agility {
         Vec3 level = new Vec3(heading.x, 0, heading.z);
         if (roll == null || rolling() || !grounded() || barred() || !managed(body.getPose()) || level.lengthSqr() < 1.0E-8) return false;
         level = level.normalize();
-        double speed = Math.max(Math.max(0, lastMove.dot(level)) + roll.push(), roll.speed());
+        double speed = dodgeSpeed(roll, level);
         if (speed < 1.0E-3) return false;
         rollYaw = (float) (Mth.atan2(level.z, level.x) * Mth.RAD_TO_DEG) - 90;
         face();
         startRoll(level.scale(speed));
         settle();
         return true;
+    }
+
+    /**
+     * How far a dodge roll along {@code heading} would carry the body on open ground: its speed, eased by its {@code keep}
+     * each tick, over its ticks. 0 for a body with no roll.
+     */
+    public double rollReach(Vec3 heading) {
+        var roll = rollSpec();
+        Vec3 level = new Vec3(heading.x, 0, heading.z);
+        if (roll == null || level.lengthSqr() < 1.0E-8) return 0;
+        double speed = dodgeSpeed(roll, level.normalize()), reach = 0;
+        for (int i = 0; i < roll.ticks(); i++, speed *= roll.keep()) reach += speed;
+        return reach;
+    }
+
+    /** A dodge roll's speed along a level unit {@code heading}: the pace along it plus the push, or the roll's own speed. */
+    private double dodgeSpeed(DigimonBody.Roll roll, Vec3 heading) {
+        return Math.max(Math.max(0, lastMove.dot(heading)) + roll.push(), roll.speed());
     }
 
     /** Holds a dodge roll's heading: body and head turned to it. */

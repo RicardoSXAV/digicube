@@ -39,7 +39,8 @@ public final class CombatScenario {
     private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
     private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
-    private static final int HALF = 14, TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
+    static final int HALF = 14;
+    private static final int TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
     private static final boolean BENCHMARK=Boolean.parseBoolean(System.getenv("DIGICUBE_BENCHMARK"));
     private static final String MOVE=System.getenv("DIGICUBE_SCENARIO_ATTACK");
     private static double damage;
@@ -86,6 +87,7 @@ public final class CombatScenario {
         if (NAME.equals("tentomon_checks")) { TentomonScenario.tick(level); return; }
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
         if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
+        if (NAME.equals("muchomon_checks")) { MuchomonScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
@@ -213,6 +215,10 @@ public final class CombatScenario {
             } else if (terrain.equals("ledge")) {
                 // The prey's whole half stands one block higher: the caster must climb before anything else.
                 if (z >= 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
+            } else if (terrain.equals("bumps")) {
+                // A field of one-block rises, as grassland is: two-by-two patches on a scattered grid.
+                int px = Math.floorDiv(x, 2), pz = Math.floorDiv(z, 2);
+                if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && Math.floorMod(px * 7 + pz * 13 + px * pz * 5, 5) == 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
             } else if (terrain.equals("steps")) {
                 // A ledge one block up beyond the prey, a step down behind the caster, and scattered single blocks.
                 if (z >= 8) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);

@@ -12,7 +12,16 @@
   "attack_motion": {
     "bubble_blow": "pyocomon_bubbles"
   },
-  "evolutions": [],
+  "evolutions": [
+    {
+      "target": "digicube:muchomon",
+      "min_level": 10,
+      "raising": {
+        "foe": "vaccine",
+        "place": "forest"
+      }
+    }
+  ],
   "body": {
     "model_scale": 0.375,
     "width": 0.7,
