@@ -26,12 +26,12 @@ landing anything lose it all (`lapse` 100); a miss adds nothing. It is drawn as 
 
 | Form | Beats | Ticks | Power | What it does |
 |---|---|---|---|---|
-| `tropical_beak_jab` | 0 | 14 | 0.7 | a hop in and one peck |
-| `tropical_beak_samba` | 1 or 2 | 26 | 0.6 a peck | a peck, a hop, a peck from the other side; left and right in turn (`alternate`) |
-| `tropical_beak_drop` | 3, spent | 44 | 0.5, 0.5, 1.4 | two pecks, then the whole body falls behind the beak and throws the foe |
+| `tropical_beak_jab` | 0 | 16 | 0.85 | a dash: a low skip of up to 2.2 blocks, stopped at the foe's body, and a peck as he lands |
+| `tropical_beak_samba` | 1 or 2 | 26 | 0.7 a peck | a peck, a hop, a peck from the other side; left and right in turn (`alternate`) |
+| `tropical_beak_drop` | 3, spent | 44 | 0.55, 0.55, 1.5 | two pecks, then the whole body falls behind the beak and throws the foe |
 
 All three travel with the body's hops and have `knockback` 0, so they stop at the foe instead of running through it. Between
-two there is a rest of 8 ticks.
+two there is a rest of 14 ticks, counted down on the move's tile.
 
 ## Counter Slap
 
