@@ -8,11 +8,9 @@ and locomotion checks, the registry dumps and the client scenes. The index of ev
 ## Headless scenarios: the AI tests gameplay in the real game
 
 Gameplay logic is verified in the actual game, without a player, on the dedicated dev
-server. The principle is general: a scenario is a name, a setup step that builds the
-situation, and a verdict rule that reads the outcome from the world or the log. Today
-the runner stages fights; add setup steps and verdict rules for spawns, levelling,
-timers or anything else server-side as bugs arrive, the same way regression tests
-accumulate. Player-driven features (taming, the Digivice, riding) are staged with
+server. A scenario is a name, a setup step that builds the situation, and a verdict rule
+that reads the outcome from the world or the log; add them as bugs arrive, the way
+regression tests accumulate. Player-driven features (taming, the Digivice, riding) are staged with
 stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
 fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
 
@@ -47,7 +45,7 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 - Read `fabric/runs/server/logs/latest.log`. Chill-loop casters also log a
   `[wrap-trace]` line every second (distance, level, status flags, fuel, the wrap's chase
   or its backoff, and the exact gate refusing a strike from the current position).
-  The trace turns "it hesitates sometimes" into the name of a gate; fix the gate, rerun.
+  The trace turns "it hesitates sometimes" into the name of a gate.
 - Add a terrain to `CombatScenario.build` when a bug needs new geometry, and add a
   verdict rule when a new kind of move needs its own success criterion. Keep scenarios
   deterministic: fixed positions, healed combatants, no wild spawns nearby.
@@ -92,16 +90,18 @@ rather than trust k.
 
 ## Locomotion checks
 
-**Locomotion checks** (`common/.../dev/LocomotionScenario`): `DIGICUBE_SCENARIO=locomotion_checks[:<species>]` (Agumon
-by default) lets a body move on its own AI on a walled arena with a few blocks about, in three stretches: wild alone,
-wild with a stand-in player standing near, and a partner following a stand-in tamer who stands, walks, sprints, walks
-through it and circles. Each tick it sees the body as a client does (the position, facing and head packets as the server
-sends them, eased in as a client eases them, and `GaitDriver`'s gait from them) and counts what reads as unnatural:
-sidesteps with no enemy about (`crab`), legs kept stepping while the body neither moves
-nor turns (`treadmill`), small quick steps kept up (`shuffle`), turns on the spot under 15 degrees, the drawn head past 11 degrees a tick or changing speed by
-more than 6 in a tick, a wild stroll at a run, and the partner's distance from its tamer. Logs `[locomotion] PASS|FAIL
-<stretch> ...` with the first few faults and what the body was doing, then `[scenario] PASS|FAIL locomotion_checks`, and
-writes every tick to `locomotion_trace.csv` in the server's directory.
+**Locomotion checks** (`common/.../dev/LocomotionScenario`): `DIGICUBE_SCENARIO=locomotion_checks[:<species>,...|:all]`
+(Agumon by default; `all`: each species with a ground gait but a serpent) lets a body move on its own AI on a walled
+arena, in four stretches: wild alone, wild near a standing stand-in player, a partner following a stand-in tamer who
+stands, walks, sprints, walks through it and circles, and a wild one fighting a sparring Agumon, both kept whole
+(`DIGICUBE_LOCOMOTION_ONLY=fight,...` picks some). Each tick it sees the body as a client does (the server's packets,
+eased as a client eases them, and `GaitDriver`'s gait) and counts what reads as unnatural: sidesteps with no enemy about
+(`crab`), a walk aside past a step or two or back past a few outside a move's clip, fighting or not (`long aside`, `long
+back`: a fight is judged on these alone), legs stepping while the body neither moves nor turns (`treadmill`), small
+quick steps kept up (`shuffle`), turns on the spot under 15 degrees, the drawn head past 11 degrees a tick or its speed
+changing by over 6, a wild stroll at a run, and the partner's distance from its tamer. Logs `[locomotion] <species>
+PASS|FAIL <stretch> ...` with the first few faults, then `[scenario] PASS|FAIL locomotion_checks`, and writes every tick
+to `locomotion_trace.csv`.
 
 ## Registry dump
 

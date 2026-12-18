@@ -14,7 +14,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `<caster>_vs_<prey>[@terrain][+duel][+behind]` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
 | `balance:<a>_vs_<b>` | rounds to the death | [Balance runs](testing.md#balance-runs) |
 | `gait_checks[:<species>]` | paces against strides | [Gait checks](testing.md#gait-checks) |
-| `locomotion_checks[:<species>]` | a body moving on its own AI, wild and following, as a client sees it | [Locomotion checks](testing.md#locomotion-checks) |
+| `locomotion_checks[:<species>,...\|:all]` | a body moving on its own AI, wild, following and fighting, as a client sees it | [Locomotion checks](testing.md#locomotion-checks) |
 | `rider_checks` | rider attacks cast by a stand-in rider | [mounts.md](mounts.md#rider-attacks) |
 | `sea_mount_checks` | sea mounts driven by a stand-in rider | [mounts.md](mounts.md#sea-mounts) |
 | `thrower_checks` | the returning bone and the icicle | [species/mojyamon.md](species/mojyamon.md) |
