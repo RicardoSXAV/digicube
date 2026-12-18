@@ -43,6 +43,7 @@ An order casts the stance at once with the foe inside `range` and walks in first
   coming. A form is only cast from where its first blow lands (`AuthoredVolumeAttack.firstReach`).
 - **The feet** circle in the tactics' band on the side that keeps the other foes behind the one it fights, go in from the
   flank, close in on a foe that only shoots from side to side, wait at a distance for a flyer to come down, and keep to dry
-  floor. A foe thrown out of reach is not run after.
+  floor. A foe thrown out of reach is not run after. Past a step or two aside the body walks its circle facing its way, its
+  head on the foe ([locomotion.md](locomotion.md#facing-walks)).
 
 `DIGICUBE_COMBAT_TRACE=true` logs what it does every five ticks (`[dancer-trace]`).
