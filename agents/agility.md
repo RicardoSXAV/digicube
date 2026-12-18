@@ -63,7 +63,8 @@ waiting for it to come closer if it must; a shot is seen for `reaction_ticks` fi
 out of a ground wave's line, just after its aim locks. A failed roll of the dice, a blow no low box escapes or a threat no
 roll fits falls to the sidestep (`dodge_chance`). Before it, `roll_dodge` rolls away from what no duck escapes (a blow's wind-up, a shot):
 aside and back out of the reach or across the line, else straight back, else aside and past, where 4 blocks of open
-ground allow (`roll(heading)`; a roll with a `speed` of its own). An Exposed body never ducks or rolls away.
+ground allow and the body's box passes clear for the roll's whole reach (`rollReach`; one that met a wall would slide
+along it, its face held), via `roll(heading)` (a roll with a `speed` of its own). An Exposed body never ducks or rolls away.
 
 Footwork (`footwork`, with a band `hold_min`..`hold_max` and `strafe`): while no move is ready the band is kept
 (`FacingWalk`): backing steps out to it, side steps round it (the `walk_back` and strafe lattices), facing the target for
