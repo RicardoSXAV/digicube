@@ -31,8 +31,9 @@ translation from the root track and exports effects and volumes relative to the 
 turning after the victim until the last hit window, and the client chases at the lunge rate through the
 travel. The drive only carries the body (the volumes strike, never the motion's horn markers), stopping short of
 the target's body; a wall met head-on stops it (`chargeBlocked`), one it only grazes (under half the step lost) it
-slides along. `canReach` rehearses the volumes from where the travel will have carried them, so a dash is
-planned from its full length. `leap: {launch, land, lead, apex}` on a `BOX_BURST`: at `launch` the server plans a parabola
+slides along. `canReach` rehearses the volumes from where the travel will have carried the body's box, sliding and
+stopping as the drive does (`driven`), and only inside the hit windows, so a dash is planned from its full length
+and a pose held before its window (a beak raised to peck) is never taken for reach. `leap: {launch, land, lead, apex}` on a `BOX_BURST`: at `launch` the server plans a parabola
 (`AuthoredVolumeAttack.arc`) from the feet to the floor `lead` blocks short of where the target will be (a
 victim already inside that reach is struck from a short hop back) and flies it as a closed loop each tick
 (`tickLeap`, blocks still stop the body, gravity is cancelled by leaving exactly one tick of it on the

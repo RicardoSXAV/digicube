@@ -182,9 +182,11 @@ public final class AuthoredVolumeAttack {
         Vec3 ahead=new Vec3(0,0,1).yRot(-facing*net.minecraft.util.Mth.DEG_TO_RAD);
         // A step aside strikes from beside its line, on the side it goes to this time.
         Vec3 aside=new Vec3(mirrored?-1:1,0,0).yRot(-facing*net.minecraft.util.Mth.DEG_TO_RAD);
-        for(double t=attack.motion().activeFrom();t<=attack.motion().activeUntil();t+=.5) {
+        for(double t=attack.motion().activeFrom();t<=attack.motion().activeUntil();t+=.25) {
+            // only where a blow can land: a pose held up before the window (a beak raised to peck) strikes nothing
+            if(!d.hitWindows().isEmpty() && d.beat(t)<0)continue;
             Vec3 at=d.rootTravel()?feet.add(ahead.scale(Math.min(attack.motion().sample(t).travel(),clearance))).add(aside.scale(attack.motion().sample(t).side())):feet;
-            if(at!=feet && !clear(caster.level(),caster,feet.add(0,.6,0),at.add(0,.6,0)))continue;
+            if(at!=feet)at=driven(caster,feet,at);
             for(var local:d.sample(t,caster.isInWater(),mirrored)) if(local!=null && Math.abs(local.x().dot(local.y().cross(local.z())))>1e-8) {
                 var box=aimed(local,attack,t,pitch).world(at,facing,0);
                 for(var volume:HitParts.of(target))if(box.intersects(volume) && visible(caster.level(),caster,attack,t,at,facing,box)
@@ -193,6 +195,23 @@ public final class AuthoredVolumeAttack {
             }
         }
         return false;
+    }
+    /**
+     * Where the drive carries the body from {@code feet} on its way to {@code at} (DigimonEntity.tickHornDrive): its whole
+     * box slides along a wall it grazes and stops at one met head-on. A line through its middle would miss the corner its
+     * side stops on; a box that had to pass clear would refuse a foe pressed against a wall.
+     */
+    private static Vec3 driven(DigimonEntity caster,Vec3 feet,Vec3 at) {
+        Vec3 way=at.subtract(feet);
+        int steps=Math.max(1,(int)Math.ceil(way.horizontalDistance()/.25));
+        Vec3 step=way.scale(1.0/steps), p=feet;
+        AABB body=caster.getBoundingBox().move(feet.subtract(caster.position()));
+        for(int i=0;i<steps;i++) {
+            Vec3 moved=net.minecraft.world.entity.Entity.collideBoundingBox(caster,step,body,caster.level(),List.of());
+            p=p.add(moved);body=body.move(moved);
+            if(moved.horizontalDistance()<step.horizontalDistance()*.5)break;
+        }
+        return p;
     }
     private static Vec3 nearest(Vec3 point,AABB box) {
         return new Vec3(Math.clamp(point.x,box.minX,box.maxX),Math.clamp(point.y,box.minY,box.maxY),Math.clamp(point.z,box.minZ,box.maxZ));
