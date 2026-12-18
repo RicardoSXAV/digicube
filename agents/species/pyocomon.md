@@ -13,7 +13,9 @@ curl out. Two branches hang from `body`:
 - `bulb` (the whole face and body, one rigid piece) > `neck` > `calyx` > `corolla`, which carries `petal_1` to
   `petal_5` (1 in front, over the brow), the `filaments` with the curl and the `anthers`. Each petal is a chain of four
   folds (`petal_N`, `_2`, `_3`, `_4`) bent about x: + lifts it toward the bud, - lets it droop. A petal's sheets are
-  split a hair apart and neighbours sit at their own heights, so a flower opened flat never flickers.
+  split a hair apart and neighbours sit at their own heights, so a flower opened flat never flickers. The bulb's tiers
+  are crossed boxes that share their tops and bottoms: where two overlap, one face covers each spot, on one plane with
+  no step between them (a step shows as a thin line).
 - `fan` > `stock` and the eight roots, `<side>_root_1` to `_4` (front to back), each ending in `<side>_tip_N`, the
   sole. The `stock` is the ankle: rooted in the pad, aimed at the bulb and long enough (11 px, most of it inside the
   bulb at rest) that a lifted body shows more ankle and never comes off its roots. All of them keep level, unturned
