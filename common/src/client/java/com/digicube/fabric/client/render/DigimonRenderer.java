@@ -58,14 +58,11 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
     /** Ticks a discharge's bolts may live at most, and how far out of the caster's box they may reach (blocks). */
     private static final int ARC_LIFE = 12;
     private static final double ARC_REACH = 14;
-    private static final net.minecraft.client.renderer.block.model.BlockDisplayContext FLOWER = net.minecraft.client.renderer.block.model.BlockDisplayContext.create();
-    private final net.minecraft.client.renderer.block.BlockModelResolver blockModels;
     /** The wave's clip with every spike risen and the impact debris gone. */
     private static final float AIMED_WAVE_TICK = 50;
 
     public DigimonRenderer(EntityRendererProvider.Context context) {
         super(context, fallbackModel(context), 0.4F);
-        blockModels = context.getBlockModelResolver();
         addLayer(new HeldFlowerLayer(this));
         fallbackScale = com.digicube.digimon.DigimonSpeciesRegistry.getOrThrow(DigimonEntity.DEFAULT_SPECIES).body().modelScale();
         // A move's forms share one effect model, each playing its own clip.
@@ -123,7 +120,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
     /** Layers only for a body with glow parts or a borrowed flower in hand: posing a body again for nothing costs. */
     @Override
     protected boolean shouldRenderLayers(DigimonRenderState state) {
-        return (state.glowSplit || !state.flower.isEmpty()) && super.shouldRenderLayers(state);
+        return (state.glowSplit || state.flower != null) && super.shouldRenderLayers(state);
     }
 
     /** The glow parts' pass with the body's render type, overlay, tint and outline, as the body itself is submitted. */
@@ -197,7 +194,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         state.sway = state.swayGauge = 0;
         state.flowerTick = -1;
         state.flowerWeight = 1;
-        state.flower.clear();
+        state.flower = null;
         if (!(models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)) return;
         var look = ground.definition();
         if (!look.sway().isEmpty()) { state.sway = entity.getSway(partialTick); state.swayGauge = entity.getSwayGauge(partialTick); }
@@ -205,7 +202,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             state.flowerTick = entity.getFlowerTick(partialTick);
             state.flowerWeight = entity.getFlowerWeight(partialTick);
             if (state.flowerTick >= look.flower().from() && state.flowerTick < look.flower().until())
-                entity.heldFlower().ifPresent(flower -> blockModels.update(state.flower, flower, FLOWER));
+                state.flower = entity.heldFlower().orElse(null);
         }
         if (look.attackEffects() == null || state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
         String clip = null;

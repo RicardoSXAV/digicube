@@ -16,7 +16,7 @@ public class DigimonRenderState extends LivingEntityRenderState {
     public float sway, swayGauge;
     /** Ticks into picking and smelling a flower, -1 with none, how much of that clip shows, and the flower in its hand ({@code flower}). */
     public float flowerTick = -1, flowerWeight = 1;
-    public final net.minecraft.client.renderer.block.BlockModelRenderState flower = new net.minecraft.client.renderer.block.BlockModelRenderState();
+    public net.minecraft.world.level.block.state.BlockState flower;
 
     public float groundRunAmount;
     /** A run lattice's column (DigimonGait.runShare), the pace against the run's own; -1 for a run that is one clip. */
