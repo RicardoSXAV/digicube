@@ -4,6 +4,7 @@ import com.digicube.Constants;
 import com.digicube.client.ClientDumpScenario;
 import com.digicube.client.ClientScenarioRun;
 import com.digicube.client.scenes.ClientScenes;
+import com.digicube.client.scenes.FlowerScenario;
 import com.digicube.client.scenes.MarksScenario;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
- * ({@link ClientDumpScenario}, {@link ClientScenes}, {@link MarksScenario}), run at the end of each client tick with no
+ * ({@link ClientDumpScenario}, {@link ClientScenes}, {@link MarksScenario}, {@link FlowerScenario}), run at the end of each client tick with no
  * loader event, and the marks scenario's look at each frame before it is drawn. Scenes may also give input just before
  * vanilla ticks a screen. Shared client code reaches the dump in {@code common}'s main and the scenes runner beside it.
  *
@@ -41,6 +42,7 @@ public class MixinMinecraft {
         ClientDumpScenario.tick((Minecraft) (Object) this);
         ClientScenes.tick((Minecraft) (Object) this);
         MarksScenario.tick((Minecraft) (Object) this);
+        FlowerScenario.tick((Minecraft) (Object) this);
     }
 
     @Inject(at = @At("HEAD"), method = "renderFrame")

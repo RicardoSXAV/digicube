@@ -92,6 +92,14 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   skeleton, two Agumon, a Golemon and a Gomamon in its pool; the flower borrowed and planted back as a stand-in tamer sees it,
   the server's block unchanged throughout, every way the borrowing can end early, a flower broken or built over in his hand, a
   player arriving halfway, two Muchomon and one flower, and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+- `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
+  the game in the scenes world, the level frozen and stepped a tick at a time, every tick from six cameras around him
+  (`digicube_flower/<view>/<frame>.png` in the game directory); while he holds the flower each view is drawn again with his
+  hand shown empty (`DigimonEntity.previewEmptyHand`), and the pixels that differ are the flower's. `once`: the flower shows
+  in the ground or in his claws on every frame, never both or neither; `pick` and `plant`: across each hand-off at most a
+  fifth of the flower's pixels change; `light`: in his claws it keeps at least 88 % of the brightness it had in the ground;
+  `whole`: the clip runs to its end. Each logs `[client-flower] PASS|FAIL <check>`, the run `[client-scenario] PASS|FAIL
+  flower`.
 - `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted feet, the gait's numbers,
   the lids, the sways and the flower's place in the wing and on the ground.
 - `CounterAttacksRegressionTest` (in `speciesTest`): the blows a counter answers.

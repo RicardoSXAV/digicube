@@ -202,7 +202,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             state.flowerTick = entity.getFlowerTick(partialTick);
             state.flowerWeight = entity.getFlowerWeight(partialTick);
             if (state.flowerTick >= look.flower().from() && state.flowerTick < look.flower().until())
-                state.flower = entity.heldFlower().orElse(null);
+                state.flower = entity.shownFlower().orElse(null);
         }
         if (look.attackEffects() == null || state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
         String clip = null;

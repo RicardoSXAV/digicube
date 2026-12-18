@@ -8540,6 +8540,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
     public Optional<net.minecraft.world.level.block.state.BlockState> heldFlower() { return entityData.get(DATA_FLOWER); }
 
+    /** Client, development scenes only: drawn as if its hand were empty, so a capture can tell the flower's pixels. */
+    private boolean previewEmptyHand;
+    public void previewEmptyHand(boolean empty) { previewEmptyHand = empty; }
+    /** Client: the flower drawn in its hand. */
+    public Optional<net.minecraft.world.level.block.state.BlockState> shownFlower() { return previewEmptyHand ? Optional.empty() : heldFlower(); }
+
     /** Server: it bends over {@code flower} now; null ends it. */
     public void holdFlower(net.minecraft.world.level.block.state.BlockState flower) {
         entityData.set(DATA_FLOWER_SINCE, level().getGameTime());
