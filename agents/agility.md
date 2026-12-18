@@ -65,9 +65,10 @@ roll fits falls to the sidestep (`dodge_chance`). Before it, `roll_dodge` rolls 
 aside and back out of the reach or across the line, else straight back, else aside and past, where 4 blocks of open
 ground allow (`roll(heading)`; a roll with a `speed` of its own). An Exposed body never ducks or rolls away.
 
-Footwork (`footwork`, with a band `hold_min`..`hold_max` and `strafe`): while no move is ready the band is kept facing the
-target (`FacingWalk`): backing steps out to it, side steps round it (the `walk_back` and strafe lattices), and anything
-that can hurt the body is circled, not only a shooter. `stalk` is the share of those circling stretches (24 to 48 ticks
+Footwork (`footwork`, with a band `hold_min`..`hold_max` and `strafe`): while no move is ready the band is kept
+(`FacingWalk`): backing steps out to it, side steps round it (the `walk_back` and strafe lattices), facing the target for
+a step or two before the body walks its way ([facing walks](locomotion.md#facing-walks)), and anything that can hurt the
+body is circled, not only a shooter. `stalk` is the share of those circling stretches (24 to 48 ticks
 each) done crouched; anything else that takes the tick lets the crouch go. `spacing`: a chain of strikes runs three or four
 strikes, then at that chance it is broken off; as a combo ends (broken off, or at that chance when it ran out) a body
 within `hold_min` + 1 of its prey gets out of reach for 16 to 32 ticks, half the time with a hop back
@@ -91,5 +92,6 @@ so): a standing leap as high as vanilla's flight from `jump`, a running leap lon
 exact, standing up refused under a low roof, a shot over the crouch, the roll (its pace kept, tucked only in its window, no
 second roll, running after it), a shot over the roll, a held crouch's roll, run-leap-tuck-roll, the AI ducking and rolling
 under shots and leaping clear of a tectonic wave, rolling away from a punch (facing its heading, unhurt), its footwork
-(backing off and circling facing its enemy, low while it stalks, up as soon as a move is let loose), and a shot's
+(backing off, its first steps facing its enemy, and circling it with no long walk aside or back, low while it stalks,
+up as soon as a move is let loose), and a shot's
 falloff and launch near and far. `speciesTest` (`AgilityRegressionTest`) pins the data.
