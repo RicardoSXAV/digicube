@@ -120,10 +120,10 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         });
     }
 
-    /** Layers only for a body with glow parts (the glow's pass is the only layer): posing a body again for nothing costs. */
+    /** Layers only for a body with glow parts or a borrowed flower in hand: posing a body again for nothing costs. */
     @Override
     protected boolean shouldRenderLayers(DigimonRenderState state) {
-        return state.glowSplit && super.shouldRenderLayers(state);
+        return (state.glowSplit || !state.flower.isEmpty()) && super.shouldRenderLayers(state);
     }
 
     /** The glow parts' pass with the body's render type, overlay, tint and outline, as the body itself is submitted. */
