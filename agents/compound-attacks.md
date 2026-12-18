@@ -79,7 +79,8 @@ A gauge with `"open": true` does not gate its move: the move is cast at any leve
 (Muchomon's Tropical Beak).
 
 - A form's `min_gauge` is the level it needs; list the highest first. `spend: true` on a form empties the gauge as it is cast.
-- `rest` on the compound: ticks between the end of one form and the next cast.
+- `rest` on the compound: ticks between the end of one form and the next cast. The move's tile counts down from the
+  cast to the end of the rest; the client mirrors it from the form's start event.
 - `lapse` on the gauge: ticks without a landed hit of its `fill` list after which all of it is lost at once. It runs only on a
   body in the world.
 - `tempo`: how many times faster the body moves in a fight with the gauge full.

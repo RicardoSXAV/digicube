@@ -3595,6 +3595,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public int ticksSinceShot() { return tickCount - seenShotTick; }
     /** Client only: when each attack this client saw start is ready again, in this entity's ticks. */
     private final Map<Identifier, Integer> seenCooldownUntil = new HashMap<>();
+    /** Client: how long the compound moves' last rests seen run, from the cast to ready (a form's clip and the rest). */
+    private final Map<Identifier, Integer> seenRestSpan = new HashMap<>();
     /** Client only: refill clocks of the stacked uses this client saw spent. */
     private final Map<Identifier, List<Integer>> seenChargeRefills = new HashMap<>();
 
@@ -3624,6 +3626,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         var compound = com.digicube.digimon.CompoundAttacks.get(attack);
         if (compound != null) {
             if (!gaugeAllows(attack)) return gaugeShare(attack);
+            // a move that rests after each form counts down from the cast to ready
+            if (compound.rest() > 0 && seenCooldown(attack) > 0)
+                return 1 - Mth.clamp((seenCooldown(attack) - partial) / seenRestSpan.getOrDefault(attack.id(), compound.rest()), 0, 1);
             if (compound.stance() == null || stanceMove() == attack || compound.stance().cooldown() <= 0) return 1;
             return 1 - Mth.clamp((seenCooldown(attack) - partial) / compound.stance().cooldown(), 0, 1);
         }
@@ -5397,7 +5402,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * the uses a scenario rider's pounce spent where it is predicted (as a rider's client spends them) as well.
      */
     public void readyAttacks() {
-        cooldownUntil.clear(); chargeRefills.clear(); seenCooldownUntil.clear(); seenChargeRefills.clear();
+        cooldownUntil.clear(); chargeRefills.clear(); seenCooldownUntil.clear(); seenChargeRefills.clear(); seenRestSpan.clear();
         if (activeAttack == null) attackFuel.clear();
     }
 
@@ -7866,6 +7871,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 attackAnimationName = attack.animationName(mirrored);
                 attackAnimationEndTick = tickCount - lead + attack.durationTicks();
                 seenCooldownUntil.put(move.id(), com.digicube.digimon.AttackCharges.spend(seenChargeRefills, move, tickCount));
+                // a compound move's form rests the move itself, as the server does (castCompound): its tile counts it down
+                var owner = com.digicube.digimon.CompoundAttacks.owner(attacks(), move);
+                if (owner != null && owner.rest() > 0) {
+                    seenCooldownUntil.put(owner.attack().id(), tickCount - lead + attack.durationTicks() + owner.rest());
+                    seenRestSpan.put(owner.attack().id(), attack.durationTicks() + owner.rest());
+                }
                 attackAnimationStartTick = tickCount - lead;
                 riderStaleYaw = this.entityData.get(DATA_ATTACK_YAW);
                 hitStopTicks = 0;
