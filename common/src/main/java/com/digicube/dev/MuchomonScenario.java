@@ -146,6 +146,7 @@ final class MuchomonScenario {
 
         CHECKS.add(new Named("borrows a poppy and plants it back", new Flower("plain", Blocks.POPPY)));
         CHECKS.add(new Named("borrows a lone dandelion and plants it back", new Flower("one", Blocks.DANDELION)));
+        CHECKS.add(new Named("borrows a poppy with its tamer five blocks off", new Flower("afar", Blocks.POPPY)));
         CHECKS.add(new Named("never borrows a wither rose", new Flower("wither", Blocks.WITHER_ROSE)));
         CHECKS.add(new Named("leaves flowers while its wait runs", new Flower("waiting", Blocks.POPPY)));
         CHECKS.add(new Named("leaves flowers when told to stand still", new Flower("holding", Blocks.POPPY)));
@@ -512,7 +513,7 @@ final class MuchomonScenario {
         Flower(String way, Block kind) { this.way = way; this.kind = kind; }
         @Override public void start(ServerLevel level) {
             plant(level, way.equals("one") ? PATCH.subList(0, 1) : PATCH, kind);
-            tamer = new Watcher(level, "FlowerTamer", ORIGIN.add(.5, 0, -1.5));
+            tamer = new Watcher(level, "FlowerTamer", ORIGIN.add(.5, 0, way.equals("afar") ? -5 : -1.5));
             him = com.digicube.registry.DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
             him.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("muchomon")), 20);
             him.setPos(ORIGIN);
@@ -553,7 +554,7 @@ final class MuchomonScenario {
             boolean shown = now.equals(tamer.at(spot));
             boolean hid = tamer.story.stream().anyMatch(s -> s.startsWith("air at "));
             return switch (way) {
-                case "plain", "one" -> changed == 0 && shown && hid && Math.abs(lasted - habit.length()) <= 2 && off < .05 && him.flowerWait() > habit.waits()[0] - 400 && him.heldFlower().isEmpty()
+                case "plain", "one", "afar" -> changed == 0 && shown && hid && Math.abs(lasted - habit.length()) <= 2 && off < .05 && him.flowerWait() > habit.waits()[0] - 400 && him.heldFlower().isEmpty()
                         && tamer.story.stream().filter(s -> s.endsWith("(" + spot.getX() + " " + spot.getZ() + ")")).count() == 3 && Math.abs(atTick(tamer, "air") - (began + habit.pick())) <= 2 && Math.abs(lastTick(tamer, name(real)) - (began + habit.plant())) <= 2;
                 case "late" -> changed == 0 && shown && hid && late.at(spot).equals(real) && late.story.stream().anyMatch(s -> s.startsWith("air at ")) && Math.abs(lasted - habit.length()) <= 2;
                 case "broken", "built" -> shown && !now.equals(real) && Math.abs(lasted - habit.lower()) <= 2 && tamer.story.stream().noneMatch(s -> s.startsWith(name(real) + " at ") && tick(s) > began + CUT);

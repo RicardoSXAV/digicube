@@ -34,8 +34,17 @@ public final class FlowerGoal extends Goal {
     private static final int NOTICE = 6, RISE = 1;
     /** Blocks its tamer may be off at most. */
     private static final double TAMER = 10;
-    /** Ticks it walks to a flower for at most, and ticks it takes to set itself before it. */
-    private static final int WALK = 160, SETTLE = 24;
+
+    /** Whether {@code mob} goes on with a flower it is busy with rather than follow {@code tamer}, still within reach. */
+    static boolean keepsAt(DigimonEntity mob, LivingEntity tamer) {
+        return mob.flowerAt() != null && mob.distanceToSqr(tamer) < TAMER * TAMER;
+    }
+
+    /**
+     * Ticks it walks to a flower for at most, ticks it takes to set itself before it, and ticks until it asks again when kept
+     * from one it was told to want.
+     */
+    private static final int WALK = 160, SETTLE = 24, RETRY = 20;
 
     private final DigimonEntity mob;
     private final FacingWalk walk;
@@ -195,6 +204,8 @@ public final class FlowerGoal extends Goal {
     public void stop() {
         // however it ends, the flower is seen in the ground again (if it is still there)
         mob.returnFlower();
+        // asked for a flower and kept from it on the way (the tamer near, a goal before it): it tries again soon
+        if (mob.flowerWanted()) mob.setFlowerWait(RETRY);
         mob.setFlowerAt(null);
         mob.holdFlower(null);
         mob.getNavigation().stop();
