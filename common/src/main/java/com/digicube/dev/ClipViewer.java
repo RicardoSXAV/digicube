@@ -31,6 +31,8 @@ import java.util.UUID;
  * {@code /muchomon <clip>} plays one of its clips on it, over and over, as animation alone (nothing is struck). A gait is
  * walked for real, the body carried over the ground at the gait's own pace, so its feet can be judged where they stand.
  * {@code show} goes through every clip with its name over the hotbar, {@code stop} lets it stand, {@code clear} removes it.
+ * {@code /muchomon flower} has the player's own partners near it want the next flower now, their wait and chance left aside
+ * ({@link DigimonEntity#wantFlower}), so the habit can be seen without waiting for it.
  */
 public final class ClipViewer {
     /** In {@link DevStatePayload}: the body's entity id and the clip it plays ("" for none). */
@@ -89,6 +91,7 @@ public final class ClipViewer {
         if (!Services.PLATFORM.isDevelopmentEnvironment()) return;
         dispatcher.register(Commands.literal(SPECIES)
                 .executes(context -> play(context.getSource().getPlayerOrException(), "idle"))
+                .then(Commands.literal("flower").executes(context -> flower(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("clip", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             List<String> words = new ArrayList<>(List.of("show", "stop", "clear"));
@@ -96,6 +99,14 @@ public final class ClipViewer {
                             return SharedSuggestionProvider.suggest(words, builder);
                         })
                         .executes(context -> play(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "clip")))));
+    }
+
+    private static int flower(ServerPlayer player) {
+        var near = player.level().getEntitiesOfClass(DigimonEntity.class, player.getBoundingBox().inflate(16),
+                digimon -> digimon.isOwnedBy(player) && com.digicube.digimon.FlowerHabits.get(digimon.getSpeciesId()) != null);
+        near.forEach(DigimonEntity::wantFlower);
+        player.sendSystemMessage(Component.literal(near.size() + " partner(s) will want the next flower near them"));
+        return near.size();
     }
 
     private static int play(ServerPlayer player, String clip) {

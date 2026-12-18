@@ -8479,7 +8479,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     private static final EntityDataAccessor<Long> DATA_FLOWER_SINCE = SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.LONG);
     /** Ticks until it may want a flower again, counted while it is out in the world and saved; -1 before the first. */
     private int flowerWait = -1;
-    /** Server: told to want the next flower it can have, its wait and its chance left aside ({@code /digicube flower}). */
+    /** Server: told to want the next flower it can have, its wait and its chance left aside (the development command {@code /muchomon flower}). */
     private boolean flowerWanted;
     public void wantFlower() { flowerWait = 0; flowerWanted = true; }
     public boolean flowerWanted() { return flowerWanted; }

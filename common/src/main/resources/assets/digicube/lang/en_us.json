@@ -27,7 +27,6 @@
   "commands.digicube.targets.none": "No Digimon selected",
   "commands.digicube.level.success": "Set %s Digimon to level %s",
   "commands.digicube.xp.success": "Granted %s XP to %s Digimon",
-  "commands.digicube.flower.success": "%s Digimon will smell the next flower nearby",
   "commands.digicube.heal.success": "Healed %s Digimon of %s",
   "commands.digicube.scan.set": "%s's %s Digitama bar set to %s data",
   "commands.digicube.scan.no_family": "%s belongs to no family",

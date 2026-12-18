@@ -62,7 +62,7 @@ A partner Muchomon now and then borrows a small flower: picks it, smells it, is 
   enemy, an order, a recall, his death or the tamer walking off ends it at once, easing out of the clip over 6 ticks.
 - **How often.** A wait of 12000 to 30000 ticks out in the world (`wait`), saved as `FlowerWait`; the first is shorter. Then,
   each 1200 ticks (`ask`) with a flower within 6 blocks, one time in three (`chance`). One flower serves one Digimon at a time
-  (`DigimonEntity.flowerAt`). `/digicube flower` (operators) has partners near the player want the next one now.
+  (`DigimonEntity.flowerAt`). In a development run, `/muchomon flower` has the player's partners near it want the next one now.
 - **The clip** is `flower` (140 ticks): `bed` is where the flower stands off the feet, as far as his wing reaches, so he creeps
   onto the very spot. From `pick` (20) to `plant` (121) the game draws the flower on the clip's `flower` part
   (`HeldFlowerLayer`, `flower` in `ground_models.json`, `from` and `until`): in his claws, its stem giving as his wing moves,
