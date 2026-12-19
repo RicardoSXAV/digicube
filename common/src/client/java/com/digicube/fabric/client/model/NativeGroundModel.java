@@ -1345,7 +1345,9 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         // Facing a foe it stands in its sway, livelier with every step of its gauge; on the move only its upper body keeps it.
         float sway = definition.sway().isEmpty() ? 0 : Math.clamp(state.sway, 0, 1) * (1 - water);
         gaitClip("idle", state.ageInTicks, (1 - amount)*(1-water)*weight*(1-sway), crouch);
-        if (sway > 0) sway(state, weight * sway * (1 - amount), null);
+        // The sway runs on a separate clock. Fade it off the feet by the first moving column.
+        float standing = upperParts == null ? 1 - amount : Math.max(0, 1 - 4 * amount);
+        if (sway > 0) sway(state, weight * sway * standing, null);
         // The lattice excludes the idle-at-zero contribution. Its amplitude zero
         // is rest, so the independent idle clock never doubles body or tail motion.
         // A species with a run clip mixes it in as the pace passes the walk's authored speed; both share the gait phase.
@@ -1373,8 +1375,11 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             pivotPose(state, pivot, amount, amount*(1-water)*weight*(1-run));
         }
         if (sway > 0 && amount > 0 && upperParts != null) {
-            fromRest(upperParts, 1 - sway * amount * weight);
-            sway(state, weight * sway * amount, upperParts);
+            // Keep the weight shift and the counter-swing of the wings on a retreat or sidestep.
+            float across = animations.blendNames().contains("walk_back") ? (1 - state.gaitShares[0]) * (1 - run) : 0;
+            float dance = weight * sway * (1 - standing) * (1 - .75F * across * amount);
+            fromRest(upperParts, 1 - dance);
+            sway(state, dance, upperParts);
         }
         if(definition.amphibious()) {
             float power=Math.clamp(state.swimMotionAmount,0,1);

@@ -26,8 +26,8 @@
     "ground_gait": {
       "cycle_ticks": 12,
       "stride": 1.4375,
-      "side_stride": 0.6875,
-      "back_stride": 1.0625,
+      "side_stride": 1.5625,
+      "back_stride": 2.125,
       "run_cycle_ticks": 6,
       "run_stride": 2.875,
       "max_playback_rate": 4.0,

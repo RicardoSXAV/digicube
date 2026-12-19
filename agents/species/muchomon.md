@@ -14,8 +14,8 @@ open gauges in [compound-attacks.md](../compound-attacks.md#open-gauges), counte
 - The face moves: each eye has its pupil, glint and two lids as parts of their own, the beak opens through `jaw` and
   `tongue`, and the clips key them (twelve expressions). `muchomon_blink` shuts the eyes in windows of the idle.
 - Every clip leads with the hips and lets the chest, head and antennae follow late. `walk` and `run` are lattices (the run
-  from 0.067 blocks a tick), `strafe_*` are a step or two aside, the wings folded (spread, they read as a crab's claws),
-  `pivot_*` small steps on the spot.
+  from 0.067 blocks a tick). In `walk_back` and `strafe_*` each foot plants for half the cycle. The wings counter the
+  hips, keeping a quarter of the fighting sway over a full step back or aside. `pivot_*` takes small steps on the spot.
 - `sway_0` to `sway_3` are his fighting stance for no beat to three (`sway` in `ground_models.json`), from a small bounce to the
   whole body dancing; he moves up to 1.2 times as fast with the Rhythm full (`tempo`).
 

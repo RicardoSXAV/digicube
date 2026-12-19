@@ -139,6 +139,34 @@ public final class NativeMuchomonRegressionTest {
             model.setupAnim(state);
             check(amount > 0 || lowest(root) > -.03, "sway " + step + " stands on the floor at " + t + ": " + lowest(root));
         }
+        // During each half-cycle one sole cancels the ground travel, including under the full fighting sway.
+        var gait = species.locomotion().groundGait();
+        for (int direction = 1; direction <= 3; direction++) {
+            state.gaitShares = new float[4];
+            state.gaitShares[direction] = 1;
+            var stride = switch (direction) {
+                case 1 -> new Vec3(0, 0, -gait.backStride());
+                case 2 -> new Vec3(gait.sideStride(), 0, 0);
+                default -> new Vec3(-gait.sideStride(), 0, 0);
+            };
+            for (float amount : new float[]{.25F, .5F, .75F, 1}) for (String side : List.of("left", "right")) {
+                var foot = List.of("root", "hips", side + "_thigh", side + "_shin", side + "_foot");
+                float start = side.equals("left") ? 0 : gait.cycleTicks() / 2;
+                Vec3 down = null;
+                for (float t = 0; t <= gait.cycleTicks() / 2; t += .125F) {
+                    state.groundAnimationPhase = start + t;
+                    state.ageInTicks = 2 * t;
+                    state.groundAnimationAmount = amount;
+                    model.setupAnim(state);
+                    var sole = at(root, foot, 0, 6.3424F, -6).add(stride.scale(SCALE * amount * t / gait.cycleTicks()));
+                    if (down == null) down = sole;
+                    check(Math.abs(sole.y) < .006 && sole.distanceTo(down) < .006,
+                            side + " sole slides at " + t + " in direction " + direction + " at " + amount + ": " + sole);
+                    check(lowest(root) > -.03, "ground clearance in direction " + direction + " at " + t);
+                }
+            }
+        }
+        state.gaitShares = new float[]{1, 0, 0, 0};
         state.sway = 0; state.groundAnimationAmount = 0;
 
         // The flower: where the server stands him for it, until he picks it; then in his wing, and back in the ground once planted.
