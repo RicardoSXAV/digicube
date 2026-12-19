@@ -93,7 +93,8 @@
         "face_camera": [
           "card",
           "flash",
-          "dizzy",
+          "puff",
+          "plume",
           "dash",
           "glint"
         ],
