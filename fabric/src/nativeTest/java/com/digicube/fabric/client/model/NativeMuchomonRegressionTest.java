@@ -44,8 +44,13 @@ public final class NativeMuchomonRegressionTest {
     }
 
     private static double lowest(ModelPart root) {
+        return lowest(root, "");
+    }
+
+    private static double lowest(ModelPart root, String suffix) {
         double[] low = {Double.MAX_VALUE};
         root.visit(stack(), (pose, path, index, cube) -> {
+            if (!path.endsWith(suffix)) return;
             for (var polygon : cube.polygons) for (var vertex : polygon.vertices())
                 low[0] = Math.min(low[0], pose.pose().transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), new Vector3f()).y);
         });
@@ -96,6 +101,15 @@ public final class NativeMuchomonRegressionTest {
                     state.ageInTicks = t;
                     model.setupAnim(state);
                     check(lowest(root) > -.03, clip + " keeps its feet on the floor at " + t + ": " + lowest(root));
+                    if (clip.equals("counter_slap_stumble")) {
+                        // A wing scraping the floor can disguise a floating torso. Measure the seat itself.
+                        if (t == 9 || t >= 13 && t <= 17)
+                            check(lowest(root, "/torso") < .025, "stumble lands and sits on the ground at " + t);
+                        if (t == 9) for (String side : List.of("left", "right"))
+                            check(lowest(root, "/" + side + "_toes") > .3, side + " toes kick up at the landing");
+                        if (t == 21.5F) check(lowest(root) > .05, "wingbeat lifts him out of the stumble");
+                        if (t == 25) check(lowest(root) < .025, "back on the ground before the guard returns");
+                    }
                     boolean followUp = CounterAttacks.followUp(attack);
                     if (authored == null || !followUp && t < 2 || t > attack.durationTicks() - 3) continue;
                     var boxes = authored.sample(t, false, mirrored);
