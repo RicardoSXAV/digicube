@@ -157,12 +157,11 @@ public final class NativeMuchomonRegressionTest {
         fx.scale = SCALE;
         check(fx.clip != null && fxModel.loops(fx.clip) && fxModel.length(fx.clip) == clips.length("idle"),
                 "song notes loop on the body's idle clock");
-        int[] beats = {116, 126, 136, 146, 157};
-        for (int i = 0; i < beats.length; i++) {
+        for (int i = 0; i < 8; i++) {
             String note = "cardSong" + i;
             var card = fxRoot.getChild("origin").getChild(note);
             var path = List.of("origin", note);
-            float start = beats[i] - 1.75F;
+            float start = 113 + 6 * i;
             state.ageInTicks = fx.tick = start;
             model.setupAnim(state);
             fxModel.setupAnim(fx);
@@ -172,7 +171,7 @@ public final class NativeMuchomonRegressionTest {
             fx.tick = start + 9;
             fxModel.setupAnim(fx);
             check(card.visible && at(fxRoot, path).y > source.y + .3, note + " floats up");
-            for (float quiet : new float[]{start - 1, 180, 200, 0}) {
+            for (float quiet : new float[]{start - 1, start + 11, 180, 200, 0}) {
                 fx.tick = quiet;
                 fxModel.setupAnim(fx);
                 check(!card.visible, note + " stays hidden at " + quiet);
