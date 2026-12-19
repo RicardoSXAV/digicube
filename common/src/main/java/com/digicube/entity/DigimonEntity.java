@@ -4102,7 +4102,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     void syncRush(int code) { this.entityData.set(DATA_RUSH, code); }
-    boolean standingOnGround() { return standing(); }
+    /** Also checks support just under a stationary body before its first movement update. */
+    public boolean standingOnGround() { return standing(); }
     /** The heading a rider steers a rush to: the view, turned toward where the movement keys point. */
     float riderSteer(Player rider) { return rider.getYRot() + riderKeysTurn(rider); }
     void rushFacing(float yaw) {

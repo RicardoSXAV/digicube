@@ -110,5 +110,5 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   `whole`: the clip runs to its end. Each logs `[client-flower] PASS|FAIL <check>`, the run `[client-scenario] PASS|FAIL
   flower`.
 - `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted soles in retreat and each sidestep,
-  the lids, the sways and the flower's place in the wing and on the ground.
+  the five notes rising from the bill during the idle song, the lids, the sways and the flower's place in the wing and on the ground.
 - `CounterAttacksRegressionTest` (in `speciesTest`): the blows a counter answers.

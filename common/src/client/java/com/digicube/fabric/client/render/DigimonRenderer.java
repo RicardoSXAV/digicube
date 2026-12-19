@@ -235,7 +235,8 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         float tick = state.ageInTicks;
         if (state.flowerTick >= 0) { clip = look.flower().clip(); tick = state.flowerTick; }
         else if (state.sway > .6F) clip = look.sway().get(Math.round(state.swayGauge * (look.sway().size() - 1)));
-        else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden && entity.onGround()) clip = "idle";
+        else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden
+                && look.attackEffects().clips().containsKey("idle") && entity.standingOnGround()) clip = "idle";
         String effect = clip == null ? null : look.attackEffects().clips().get(clip);
         if (effect == null) return;
         var model = attackEffects.get(look.attackEffects().effect());

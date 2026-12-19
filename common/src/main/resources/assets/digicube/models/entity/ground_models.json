@@ -99,6 +99,7 @@
           "glint"
         ],
         "clips": {
+          "idle": "song",
           "gauge_1": "gauge_1",
           "gauge_0_1": "gauge_0_1",
           "gauge_2": "gauge_2",

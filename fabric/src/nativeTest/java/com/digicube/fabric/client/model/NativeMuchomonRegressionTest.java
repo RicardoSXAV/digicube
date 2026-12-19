@@ -9,6 +9,7 @@ import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.FlowerHabits;
 import com.digicube.digimon.CompoundAttacks;
 import com.digicube.fabric.client.render.DigimonRenderState;
+import com.digicube.fabric.client.render.NativeEffectState;
 import com.digicube.fabric.client.render.TectonicWaveRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
@@ -145,6 +146,38 @@ public final class NativeMuchomonRegressionTest {
         state.attackAnimation.stop();
         state.attackAnimationName = null;
         state.attackDefinition = null;
+
+        // Follow each note from the bill through the quiet part of the idle and across the loop boundary.
+        var effects = definition.attackEffects();
+        var fxRoot = NativeEffectModel.createLayer(effects.effect()).bakeRoot();
+        var fxModel = new NativeEffectModel(fxRoot, effects.effect());
+        var fx = new NativeEffectState();
+        fx.clip = effects.clips().get("idle");
+        fx.faceCamera = effects.faceCamera();
+        fx.scale = SCALE;
+        check(fx.clip != null && fxModel.loops(fx.clip) && fxModel.length(fx.clip) == clips.length("idle"),
+                "song notes loop on the body's idle clock");
+        int[] beats = {116, 126, 136, 146, 157};
+        for (int i = 0; i < beats.length; i++) {
+            String note = "cardSong" + i;
+            var card = fxRoot.getChild("origin").getChild(note);
+            var path = List.of("origin", note);
+            float start = beats[i] - 1.75F;
+            state.ageInTicks = fx.tick = start;
+            model.setupAnim(state);
+            fxModel.setupAnim(fx);
+            var source = at(fxRoot, path);
+            var bill = at(root, STRUCK.get("beak"), 0, 1.35F, -12.25F);
+            check(card.visible && source.distanceTo(bill) < .08, note + " starts at the bill");
+            fx.tick = start + 9;
+            fxModel.setupAnim(fx);
+            check(card.visible && at(fxRoot, path).y > source.y + .3, note + " floats up");
+            for (float quiet : new float[]{start - 1, 180, 200, 0}) {
+                fx.tick = quiet;
+                fxModel.setupAnim(fx);
+                check(!card.visible, note + " stays hidden at " + quiet);
+            }
+        }
 
         // The sway: every step stands on the floor, at rest and on the move.
         state.sway = 1;
