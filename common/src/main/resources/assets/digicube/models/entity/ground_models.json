@@ -88,25 +88,33 @@
         "until": 121
       },
       "attack_effects": {
-        "effect": "muchomon_fx",
+        "effect": "carnival_fx",
         "unshaded": true,
         "face_camera": [
-          "note",
-          "crack"
+          "card",
+          "flash",
+          "dizzy",
+          "dash",
+          "glint"
         ],
         "clips": {
+          "gauge_1": "gauge_1",
+          "gauge_0_1": "gauge_0_1",
+          "gauge_2": "gauge_2",
+          "gauge_0_2": "gauge_0_2",
+          "gauge_1_2": "gauge_1_2",
+          "gauge_3": "gauge_3",
+          "gauge_0_3": "gauge_0_3",
+          "gauge_1_3": "gauge_1_3",
+          "gauge_2_3": "gauge_2_3",
+          "gauge_3_0": "gauge_3_0",
           "tropical_beak_jab": "tropical_beak_jab",
           "tropical_beak_samba": "tropical_beak_samba",
-          "tropical_beak_samba_mirrored": "tropical_beak_samba_mirrored",
           "tropical_beak_drop": "tropical_beak_drop",
           "counter_slap": "counter_slap",
           "counter_slap_hit": "counter_slap_hit",
           "counter_slap_stumble": "counter_slap_stumble",
-          "sway_1": "sway_1",
-          "sway_2": "sway_2",
-          "sway_3": "sway_3",
-          "flower_sniff": "flower_sniff",
-          "idle": "song"
+          "tropical_beak_samba_mirrored": "tropical_beak_samba_mirrored"
         }
       }
     },

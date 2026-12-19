@@ -41,9 +41,10 @@ for 60 ticks, his only mark. Unanswered, he trips for 26 ticks and is Exposed hi
 
 ## Effects
 
-`muchomon_fx` draws them all, unshaded: a plume and streamers along the beak, hibiscus petals, a star and feathers where a blow
-lands (`contact_parts`, never on a miss), the bib's triangles flat on the floor under the dances, and one flat note a beat held,
-turned to the camera (`facing` parts). The idle's `song` and the sways have clips of their own in it.
+The three notes above the crown read the synced Rhythm. Gold is one beat, green is the second and red the third. Each
+new note springs up on a hit. The drop pulls the three into the dive. `carnival_fx` uses the [gauge clips](../effects.md#sprites-in-their-own-colours)
+alongside the caster clips. Each hit window gates its own star and confetti (`strike0`, `strike1`, `strike2` in
+`contact_parts`). The turn, slap arc, stance rings and stumble stars follow the movement even on a miss.
 
 ## Tactics
 
