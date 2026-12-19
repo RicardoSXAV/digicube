@@ -186,18 +186,44 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         state.sinceChain = entity.sinceChain(partial);
     }
 
+    /** Optional gauge_N loops and gauge_M_N transitions in the caster's effect model. */
+    private void gaugeEffect(DigimonEntity entity, DigimonRenderState state, float partialTick,
+                             com.digicube.fabric.client.model.NativeGroundModel.AttackEffects effects, int steps) {
+        int level = Math.round(entity.shownGauge() * steps);
+        int from = Math.round(entity.previousGauge() * steps);
+        float elapsed = entity.ticksSinceGaugeChange() + partialTick;
+        String transition = effects.clips().get("gauge_" + from + "_" + level);
+        boolean changing = transition != null && elapsed < attackEffects.get(effects.effect()).length(transition);
+        String clip = changing ? transition : effects.clips().get("gauge_" + level);
+        if (clip == null) return;
+        if (state.gaugeEffect == null) state.gaugeEffect = new NativeEffectState();
+        var fx = state.gaugeEffect;
+        fx.clip = clip;
+        fx.tick = changing ? elapsed : state.ageInTicks;
+        fx.scale = state.modelScale;
+        fx.unshaded = effects.unshaded();
+        fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
+        state.gaugeEffectName = effects.effect();
+    }
+
     /**
      * The fighting sway ({@code sway}) and the flower in its hand ({@code flower}), and the effects drawn with them and with
      * the idle, on the body's own clock: {@code attack_effects} may name a clip for the idle, each sway and the flower's.
      */
     private void swayAndFlower(DigimonEntity entity, DigimonRenderState state, float partialTick) {
+        state.gaugeEffectName = null;
         state.sway = state.swayGauge = 0;
         state.flowerTick = -1;
         state.flowerWeight = 1;
         state.flower = null;
         if (!(models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)) return;
         var look = ground.definition();
-        if (!look.sway().isEmpty()) { state.sway = entity.getSway(partialTick); state.swayGauge = entity.getSwayGauge(partialTick); }
+        if (!look.sway().isEmpty()) {
+            state.sway = entity.getSway(partialTick);
+            state.swayGauge = entity.getSwayGauge(partialTick);
+            if (look.attackEffects() != null && entity.isAlive())
+                gaugeEffect(entity, state, partialTick, look.attackEffects(), look.sway().size() - 1);
+        }
         if (look.flower() != null) {
             state.flowerTick = entity.getFlowerTick(partialTick);
             state.flowerWeight = entity.getFlowerWeight(partialTick);
@@ -238,6 +264,11 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             var fx=state.fistEffect;fx.tick=state.attackAnimation.getTimeInMillis(state.ageInTicks)/50F;
             fx.yaw=state.bodyRot;fx.scale=state.modelScale;fx.lightCoords=state.lightCoords;
             TectonicWaveRenderer.submitEffect(fistEffect,"rock_punch_fx",fx,poseStack,collector);
+        }
+        if (!state.isInvisible && state.gaugeEffectName != null) {
+            state.gaugeEffect.yaw = cameraState.yRot;
+            TectonicWaveRenderer.submitEffect(attackEffects.get(state.gaugeEffectName), state.gaugeEffectName,
+                    state.gaugeEffect, poseStack, collector);
         }
         if (!state.isInvisible && state.attackEffectName != null) {
             state.attackEffect.yaw = state.bodyRot;

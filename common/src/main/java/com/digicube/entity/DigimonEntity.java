@@ -1756,6 +1756,11 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if (level().isClientSide() && DATA_RUSH.equals(accessor)) seenRush();
         if (level().isClientSide() && DATA_SPIN.equals(accessor)) seenSpin();
         if (level().isClientSide() && DATA_STANCE.equals(accessor)) seenStance();
+        if (level().isClientSide() && DATA_GAUGE.equals(accessor)) {
+            previousGauge = lastGauge;
+            lastGauge = shownGauge();
+            gaugeChangedAt = tickCount;
+        }
         if (level().isClientSide() && DATA_ARC.equals(accessor)) seenArc();
         if (DATA_SPECIES.equals(accessor)) {
             refreshDimensions();
@@ -8565,6 +8570,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         flowerTick = flower == null ? -1 : 0;
         if (flower != null) flowerWanted = false;
     }
+
+    /** Client: last discrete change of the synced gauge, independent of the eased fighting stance. */
+    private float previousGauge, lastGauge;
+    private int gaugeChangedAt;
+    public float previousGauge() { return previousGauge; }
+    public int ticksSinceGaugeChange() { return tickCount - gaugeChangedAt; }
 
     /** Client: how much it faces a foe, and its shown gauge, eased for the look ({@code sway} in the model catalog). */
     private float sway, previousSway, swayGauge, previousSwayGauge;

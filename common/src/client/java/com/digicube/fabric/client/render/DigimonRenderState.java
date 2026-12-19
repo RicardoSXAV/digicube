@@ -12,6 +12,9 @@ public class DigimonRenderState extends LivingEntityRenderState {
     /** The species' caster-anchored clip for the attack in progress ({@code attack_effects}); drawn while the name is set. */
     public final NativeEffectState attackEffect = new NativeEffectState();
     public String attackEffectName;
+    /** Camera-facing gauge clip, independent of the attack and locomotion layers. */
+    public NativeEffectState gaugeEffect;
+    public String gaugeEffectName;
     /** How much of its fighting sway the body shows (0 at peace, 1 facing a foe) and its gauge, 0 to 1 ({@code sway}). */
     public float sway, swayGauge;
     /** Ticks into picking and smelling a flower, -1 with none, how much of that clip shows, and the flower in its hand ({@code flower}). */
