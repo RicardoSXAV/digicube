@@ -96,6 +96,10 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   flower borrowed and planted back as a stand-in tamer sees it, the server's block unchanged throughout, every way the
   borrowing can end early, a flower broken or built over in his hand, a player arriving halfway, two Muchomon and one flower,
   and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+- `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): the jab, consecutive sambas on opposite sides,
+  drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
+  `[client-carnival]` checks the clips, gauge steps, note outlines in side-view pixels, strikes, exposure and travel. The run ends with
+  `[client-scenario] PASS|FAIL carnival`.
 - `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
   the game in the scenes world, the level frozen and stepped a tick at a time, every tick from six cameras around him
   (`digicube_flower/<view>/<frame>.png` in the game directory); while he holds the flower each view is drawn again with his

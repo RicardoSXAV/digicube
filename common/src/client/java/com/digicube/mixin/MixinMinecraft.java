@@ -3,6 +3,7 @@ package com.digicube.mixin;
 import com.digicube.Constants;
 import com.digicube.client.ClientDumpScenario;
 import com.digicube.client.ClientScenarioRun;
+import com.digicube.client.scenes.CarnivalScenario;
 import com.digicube.client.scenes.ClientScenes;
 import com.digicube.client.scenes.FlowerScenario;
 import com.digicube.client.scenes.MarksScenario;
@@ -43,6 +44,7 @@ public class MixinMinecraft {
         ClientScenes.tick((Minecraft) (Object) this);
         MarksScenario.tick((Minecraft) (Object) this);
         FlowerScenario.tick((Minecraft) (Object) this);
+        CarnivalScenario.tick((Minecraft) (Object) this);
     }
 
     @Inject(at = @At("HEAD"), method = "renderFrame")
