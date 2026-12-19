@@ -91,14 +91,14 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
 - `muchomon_checks`: each form at its beats, three sizes of foe and eight headings; a beat a landed peck and none for a miss; the
   Rhythm lost, spent and saved; each Rookie's blow, a zombie's and a spider's turned away and each kind of shot not; a miss
   stumbles; no dance for a shooter; a zombie's beat learnt, and a player's; the ledge; whole fights against three zombies, a
-  skeleton, two Agumon, a Golemon and a Gomamon in its pool; a cow and a chicken hunted, on flat and rough ground and a
+  skeleton, two Agumon, a Golemon and a Gomamon in its pool; a chicken against a wall, a cow and a chicken hunted on flat and rough ground and a
   step up, by himself and on his tamer's orders (pecks that miss, waits beside the prey, `[muchomon] missed` lines); the
   flower borrowed and planted back as a stand-in tamer sees it, the server's block unchanged throughout, every way the
   borrowing can end early, a flower broken or built over in his hand, a player arriving halfway, two Muchomon and one flower,
   and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
-- `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): the jab, consecutive sambas on opposite sides,
-  drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
-  `[client-carnival]` checks the clips, gauge steps, note outlines in side-view pixels, strikes, exposure and travel. The run ends with
+- `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): a retreat and both sidesteps, the jab, two
+  alternating sambas, the drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
+  `[client-carnival]` checks the step directions, clips, gauge steps, note outlines in side-view pixels, strikes, exposure and travel. The run ends with
   `[client-scenario] PASS|FAIL carnival`.
 - `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
   the game in the scenes world, the level frozen and stepped a tick at a time, every tick from six cameras around him
@@ -108,6 +108,6 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   fifth of the flower's pixels change; `light`: in his claws it keeps at least 88 % of the brightness it had in the ground;
   `whole`: the clip runs to its end. Each logs `[client-flower] PASS|FAIL <check>`, the run `[client-scenario] PASS|FAIL
   flower`.
-- `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted feet, the gait's numbers,
+- `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted soles in retreat and each sidestep,
   the lids, the sways and the flower's place in the wing and on the ground.
 - `CounterAttacksRegressionTest` (in `speciesTest`): the blows a counter answers.

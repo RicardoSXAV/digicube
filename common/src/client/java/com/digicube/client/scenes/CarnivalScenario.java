@@ -5,6 +5,7 @@ import com.digicube.digimon.CounterAttacks;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.ExposedMark;
 import com.digicube.entity.DigimonEntity;
+import com.digicube.entity.ai.DigimonMoveControl;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -33,6 +34,7 @@ public final class CarnivalScenario {
     private static final int LEAD = 8;
     private record Take(String name, int beats, double distance, int duration, int hits, int left, String clip) {}
     private static final List<Take> TAKES = List.of(
+            new Take("footwork", 2, 1.42, 68, 0, 2, ""),
             new Take("jab", 0, 2.9, 26, 1, 1, "tropical_beak_jab"),
             new Take("samba", 1, 1.31, 43, 2, 3, "tropical_beak_samba"),
             new Take("mirror", 2, 1.31, 34, 2, 3, "tropical_beak_samba_mirrored"),
@@ -47,6 +49,7 @@ public final class CarnivalScenario {
     private CompletableFuture<?> pending;
     private boolean finished, reading, stepped;
     private final Set<String> seen = new HashSet<>();
+    private final Set<Integer> directions = new HashSet<>();
     private final Set<Integer> levels = new HashSet<>();
     private final Set<Integer> notes = new HashSet<>();
     private Path output;
@@ -121,6 +124,7 @@ public final class CarnivalScenario {
             case 4 -> {
                 frame = -3;
                 seen.clear();
+                directions.clear();
                 levels.clear();
                 notes.clear();
                 pending = server.submit(() -> place(server.overworld(), TAKES.get(take)));
@@ -164,6 +168,10 @@ public final class CarnivalScenario {
             if (bird != null) bird.discard();
             bird = actor(level, "muchomon", START, 0);
         }
+        if (shot.clip.isEmpty()) {
+            var species = DigimonSpeciesRegistry.getOrThrow(Constants.id("muchomon"));
+            bird.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(species.baseSpeed());
+        }
         before = START.add(0, 0, shot.distance);
         foe = actor(level, "agumon", before, 180);
         birdId = bird.getId();
@@ -179,7 +187,18 @@ public final class CarnivalScenario {
     private void step(MinecraftServer server, Take shot) {
         bird.setTarget(null);
         foe.setTarget(null);
-        if (frame == LEAD) {
+        bird.setAggressive(true);
+        if (shot.clip.isEmpty()) {
+            // Use real facing steps and let the client choose its clips from the motion it receives.
+            int t = frame - LEAD;
+            bird.getNavigation().stop();
+            bird.getLookControl().setLookAt(foe, 30, 30);
+            var move = (DigimonMoveControl) bird.getMoveControl();
+            if (t >= 0 && t < 13) move.walkFacing(0, -1, 0, .82);
+            else if (t >= 23 && t < 33) move.walkFacing(0, 0, 1, .62);
+            else if (t >= 43 && t < 55) move.walkFacing(0, 0, -1, .62);
+            else move.walkFacing(0, 0, 0, 0);
+        } else if (frame == LEAD) {
             if (shot.clip.startsWith("counter")) bird.startAttack(CounterAttacks.of(bird.speciesAttacks()).attack(), foe);
             else if (!bird.castCompound(bird.speciesAttacks().getFirst(), foe)) throw new IllegalStateException("Cast refused at " + bird.position() + " against " + foe.position());
         }
@@ -218,6 +237,10 @@ public final class CarnivalScenario {
             if (view < VIEWS.size()) {
                 if (dancer.attackAnimationState.isStarted()) seen.add(dancer.getAttackAnimationName());
                 levels.add(Math.round(3 * dancer.shownGauge()));
+                if (shot.clip.isEmpty() && dancer.getSway(1) > .75F && dancer.getGroundAnimationAmount(1) > .7F) {
+                    float[] shares = dancer.getGaitShares(1);
+                    for (int i = 1; i < shares.length; i++) if (shares[i] > .8F) directions.add(i);
+                }
                 var images = new CompletableFuture<?>[VIEWS.size()];
                 while (view < VIEWS.size()) {
                     images[view] = capture(client, shot, VIEWS.get(view));
@@ -231,14 +254,15 @@ public final class CarnivalScenario {
         stepped = reading = false;
         if (++frame < LEAD + shot.duration) return false;
         boolean pass = hits == shot.hits && gauge == shot.left && levels.containsAll(List.of(shot.beats, shot.left))
-                && seen.contains(shot.clip) && seen.size() == (shot.clip.startsWith("counter") ? 2 : 1)
+                && (shot.clip.isEmpty() ? seen.isEmpty() && directions.containsAll(List.of(1, 2, 3))
+                : seen.contains(shot.clip) && seen.size() == (shot.clip.startsWith("counter") ? 2 : 1))
                 && notes.containsAll(levels) && (!shot.name.equals("samba") || levels.contains(2))
                 && (!shot.clip.startsWith("counter") || seen.contains("counter_slap") && exposed)
                 && (!shot.name.equals("answer") || thrown > 1 && !hurt)
                 && (!shot.name.equals("drop") || thrown > .6);
         if (!pass) failures++;
-        Constants.LOG.info("[client-carnival] {} {} frames={} clips={} hits={} beats={} notes={} left={} exposed={} travel={}",
-                pass ? "PASS" : "FAIL", shot.name, frame, seen, hits, levels, notes, gauge, exposed, thrown);
+        Constants.LOG.info("[client-carnival] {} {} frames={} clips={} hits={} beats={} notes={} left={} exposed={} travel={} directions={}",
+                pass ? "PASS" : "FAIL", shot.name, frame, seen, hits, levels, notes, gauge, exposed, thrown, directions);
         return true;
     }
 
@@ -249,10 +273,23 @@ public final class CarnivalScenario {
         double angle = Math.toRadians(camera.angle);
         double center = shot.distance * .42 + widening * 1.27;
         if (shot.name.equals("jab")) center += Math.clamp((frame - LEAD - 1) / 8., 0, 1) * 1.12;
-        double x = START.x - Math.sin(angle) * range, z = START.z + center + Math.cos(angle) * range;
+        double focus = START.x;
+        if (shot.clip.isEmpty()) {
+            // Hold the grass still so the steps can be read against the ground.
+            center = 0;
+            focus += .24;
+            range += .52;
+            if (camera.name.equals("front")) {
+                angle = Math.toRadians(-33);
+                center = -.92;
+                range -= .35;
+            }
+        }
+        if (shot.name.equals("answer") && camera.name.equals("front")) angle = Math.toRadians(-48);
+        double x = focus - Math.sin(angle) * range, z = START.z + center + Math.cos(angle) * range;
         double eye = camera.eye + widening * .25 + .13;
         var player = client.player;
-        float yaw = (float) Math.toDegrees(Math.atan2(x - START.x, START.z + center - z));
+        float yaw = (float) Math.toDegrees(Math.atan2(x - focus, START.z + center - z));
         float pitch = (float) Math.toDegrees(Math.atan2(eye - .96 - .12 * jump, range));
         player.snapTo(x, START.y + eye - player.getEyeHeight(), z, yaw, pitch);
         player.setYHeadRot(yaw);
