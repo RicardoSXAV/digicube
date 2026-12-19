@@ -31,7 +31,13 @@ public final class NativeAnimationSet {
     /** Offset marker for seven or ten wide rows that drive every field of a part. */
     private static final int FULL = -1;
     private record Track(ModelPart part, float[][] keys, int offset, boolean catmullrom) {}
-    private record Visibility(ModelPart part, float[] times, boolean[] shown) {}
+    private record Visibility(ModelPart part, float[] times, boolean[] shown) {
+        boolean at(float tick) {
+            int index = 0;
+            while (index + 1 < times.length && times[index + 1] <= tick) index++;
+            return shown[index];
+        }
+    }
     private record Clip(float length, boolean loop, Track[] tracks, Visibility[] visibility) {}
     private record BlendPoint(float value, String clip) {}
     private record RawTrack(String part, float[][] keys, int offset, boolean catmullrom) {}
@@ -324,6 +330,12 @@ public final class NativeAnimationSet {
         if (mix > 0) into.accept(b.clip, mix * weight);
     }
 
+    /** True during a visible interval of any part with a visibility track. */
+    boolean showsPart(String name, float tick) {
+        for (var part : clips.get(name).visibility) if (part.at(tick)) return true;
+        return false;
+    }
+
     /** Whether a clip of this name loops. */
     public boolean loops(String name) {
         Clip clip = clips.get(name);
@@ -408,9 +420,7 @@ public final class NativeAnimationSet {
         }
         for (Visibility visibility : clip.visibility) {
             if (only != null && !only.contains(visibility.part)) continue;
-            int index = 0;
-            while (index + 1 < visibility.times.length && visibility.times[index+1] <= tick) index++;
-            visibility.part.visible = visibility.shown[index];
+            visibility.part.visible = visibility.at(tick);
         }
     }
 

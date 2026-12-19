@@ -28,6 +28,7 @@ public final class FabricBodyVisuals {
 
     public static void initMarks() {
         CombatMarkBadges.prepare();
+        IdleSprites.prepare();
         LevelExtractionEvents.END_EXTRACTION.register(context -> CombatMarkBadges.extractRows(context.levelState()));
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> CombatMarkBadges.submit(context.levelState(), context.poseStack(), context.submitNodeCollector()));
     }

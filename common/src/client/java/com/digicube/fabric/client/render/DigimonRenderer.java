@@ -211,6 +211,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
      * the idle, on the body's own clock: {@code attack_effects} may name a clip for the idle, each sway and the flower's.
      */
     private void swayAndFlower(DigimonEntity entity, DigimonRenderState state, float partialTick) {
+        state.idleEffect = false;
         state.gaugeEffectName = null;
         state.sway = state.swayGauge = 0;
         state.flowerTick = -1;
@@ -246,6 +247,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         fx.root = null; fx.clip = effect; fx.tick = tick; fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
         fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0; fx.hidden = java.util.Set.of();
         fx.unshaded = look.attackEffects().unshaded(); fx.faceCamera = look.attackEffects().faceCamera();
+        state.idleEffect = "idle".equals(clip);
         state.attackEffectName = look.attackEffects().effect();
     }
 
@@ -274,7 +276,10 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         if (!state.isInvisible && state.attackEffectName != null) {
             state.attackEffect.yaw = state.bodyRot;
             state.attackEffect.cameraYaw = cameraState.yRot;
-            TectonicWaveRenderer.submitEffect(attackEffects.get(state.attackEffectName), state.attackEffectName, state.attackEffect, poseStack, collector);
+            var effect = attackEffects.get(state.attackEffectName);
+            TectonicWaveRenderer.submitEffect(effect, state.attackEffectName, state.attackEffect, poseStack, collector);
+            if (state.idleEffect && state.outlineColor == com.digicube.fabric.client.party.PartyClient.AIM_OUTLINE)
+                IdleSprites.keepVisible(effect, state.attackEffectName, state.attackEffect, poseStack, cameraState);
         }
         if (state.riderAim.heights != null) {
             // A ghost of the stone with the white outline a targeted enemy gets: what would rise, where, before it is cast.

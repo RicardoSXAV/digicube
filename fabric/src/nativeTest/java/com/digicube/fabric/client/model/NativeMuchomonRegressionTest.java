@@ -157,6 +157,8 @@ public final class NativeMuchomonRegressionTest {
         fx.scale = SCALE;
         check(fx.clip != null && fxModel.loops(fx.clip) && fxModel.length(fx.clip) == clips.length("idle"),
                 "song notes loop on the body's idle clock");
+        for (float t = 0; t < 200; t += .25F)
+            check(fxModel.showsSprite(fx.clip, t) == (t >= 113 && t < 166), "idle sprite pass at " + t);
         for (int i = 0; i < 8; i++) {
             String note = "cardSong" + i;
             var card = fxRoot.getChild("origin").getChild(note);
