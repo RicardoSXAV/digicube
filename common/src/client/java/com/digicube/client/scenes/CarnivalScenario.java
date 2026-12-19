@@ -9,6 +9,7 @@ import com.digicube.entity.ai.DigimonMoveControl;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.server.MinecraftServer;
@@ -30,22 +31,30 @@ import java.util.concurrent.CompletableFuture;
 /** Development film of the real casts. The server steps once only after all three cameras have read the same tick. */
 public final class CarnivalScenario {
     private static final boolean ENABLED = "carnival".equals(System.getenv("DIGICUBE_CLIENT_SCENARIO"));
+    private static final int SAMPLES = "60".equals(System.getenv("DIGICUBE_CARNIVAL_FPS")) ? 3 : 1;
     private static final Vec3 START = new Vec3(SceneWorld.X, SceneWorld.Y, SceneWorld.Z + 4);
     private static final int LEAD = 8;
     private record Take(String name, int beats, double distance, int duration, int hits, int left, String clip) {}
     private static final List<Take> TAKES = List.of(
+            new Take("trip", 0, 1.64, 67, 0, 0, "counter_slap_stumble"),
             new Take("footwork", 2, 1.42, 68, 0, 2, ""),
             new Take("jab", 0, 2.9, 26, 1, 1, "tropical_beak_jab"),
             new Take("samba", 1, 1.31, 43, 2, 3, "tropical_beak_samba"),
             new Take("mirror", 2, 1.31, 34, 2, 3, "tropical_beak_samba_mirrored"),
             new Take("drop", 3, 1.44, 52, 3, 0, "tropical_beak_drop"),
-            new Take("answer", 0, 1.39, 52, 1, 3, "counter_slap_hit"),
-            new Take("trip", 0, 1.64, 67, 0, 0, "counter_slap_stumble"));
+            new Take("answer", 0, 1.39, 52, 1, 3, "counter_slap_hit"));
     private record Camera(String name, int angle, double range, double eye) {}
     private static final List<Camera> VIEWS = List.of(new Camera("side", -91, 1.92, 1.02),
             new Camera("front", 56, 1.93, 1.49), new Camera("high", -125, 1.65, 2.62));
+    // Sample the real renderer between two server steps, including entities in the frozen level.
+    private record Exposure(float partial) implements DeltaTracker {
+        @Override public float getGameTimeDeltaTicks() { return 1F / SAMPLES; }
+        @Override public float getGameTimeDeltaPartialTick(boolean running) { return partial; }
+        @Override public float getRealtimeDeltaTicks() { return 1F / SAMPLES; }
+    }
+
     private static CarnivalScenario run;
-    private int stage, waiting, take, frame, view, quiet, failures;
+    private int stage, waiting, take, frame, sample, quiet, failures;
     private CompletableFuture<?> pending;
     private boolean finished, reading, stepped;
     private final Set<String> seen = new HashSet<>();
@@ -60,7 +69,7 @@ public final class CarnivalScenario {
     private float health, mine;
     private boolean hurt;
     private boolean exposed;
-    private double thrown;
+    private double thrown, previousTravel;
     private Vec3 before;
 
     private CarnivalScenario() {}
@@ -111,7 +120,7 @@ public final class CarnivalScenario {
                 }
                 if (client.player.tickCount < 60) return;
                 if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
-                output = client.gameDirectory.toPath().resolve("digicube_carnival");
+                output = client.gameDirectory.toPath().resolve(SAMPLES == 1 ? "digicube_carnival" : "digicube_carnival_60");
                 pending = server.submit(() -> {
                     var player = server.getPlayerList().getPlayers().getFirst();
                     player.setGameMode(GameType.CREATIVE);
@@ -179,7 +188,7 @@ public final class CarnivalScenario {
         bird.setGauge(bird.speciesAttacks().getFirst(), shot.beats);
         hits = 0;
         exposed = hurt = false;
-        thrown = 0;
+        previousTravel = thrown = 0;
         health = foe.getHealth();
         mine = bird.getHealth();
     }
@@ -216,6 +225,7 @@ public final class CarnivalScenario {
         }
         gauge = Math.round(3 * bird.shownGauge());
         exposed |= ExposedMark.exposed(shot.name.equals("trip") ? bird : foe);
+        previousTravel = thrown;
         thrown = Math.max(thrown, foe.position().subtract(before).horizontalDistance());
         hurt |= bird.getHealth() < mine;
         stepped = true;
@@ -234,7 +244,7 @@ public final class CarnivalScenario {
             var dancer = (DigimonEntity) client.level.getEntity(birdId);
             var other = (DigimonEntity) client.level.getEntity(foeId);
             if (dancer == null || other == null) return false;
-            if (view < VIEWS.size()) {
+            if (sample < SAMPLES) {
                 if (dancer.attackAnimationState.isStarted()) seen.add(dancer.getAttackAnimationName());
                 levels.add(Math.round(3 * dancer.shownGauge()));
                 if (shot.clip.isEmpty() && dancer.getSway(1) > .75F && dancer.getGroundAnimationAmount(1) > .7F) {
@@ -242,15 +252,15 @@ public final class CarnivalScenario {
                     for (int i = 1; i < shares.length; i++) if (shares[i] > .8F) directions.add(i);
                 }
                 var images = new CompletableFuture<?>[VIEWS.size()];
-                while (view < VIEWS.size()) {
+                for (int view = 0; view < VIEWS.size(); view++) {
                     images[view] = capture(client, shot, VIEWS.get(view));
-                    view++;
                 }
+                sample++;
                 pending = CompletableFuture.allOf(images);
                 return false;
             }
         }
-        waiting = view = quiet = 0;
+        waiting = sample = quiet = 0;
         stepped = reading = false;
         if (++frame < LEAD + shot.duration) return false;
         boolean pass = hits == shot.hits && gauge == shot.left && levels.containsAll(List.of(shot.beats, shot.left))
@@ -262,17 +272,20 @@ public final class CarnivalScenario {
                 && (!shot.name.equals("drop") || thrown > .6);
         if (!pass) failures++;
         Constants.LOG.info("[client-carnival] {} {} frames={} clips={} hits={} beats={} notes={} left={} exposed={} travel={} directions={}",
-                pass ? "PASS" : "FAIL", shot.name, frame, seen, hits, levels, notes, gauge, exposed, thrown, directions);
+                pass ? "PASS" : "FAIL", shot.name, frame * SAMPLES, seen, hits, levels, notes, gauge, exposed, thrown, directions);
         return true;
     }
 
     private CompletableFuture<Void> capture(Minecraft client, Take shot, Camera camera) {
-        double widening = Math.clamp((thrown - .4) / 3, 0, 1);
-        double jump = shot.name.equals("drop") ? Math.clamp((10 - Math.abs(frame - LEAD - 23)) / 6., 0, 1) : 0;
+        var time = new Exposure((sample + 1F) / SAMPLES);
+        double tick = frame - 1 + time.partial;
+        double travel = previousTravel + (thrown - previousTravel) * time.partial;
+        double widening = Math.clamp((travel - .4) / 3, 0, 1);
+        double jump = shot.name.equals("drop") ? Math.clamp((10 - Math.abs(tick - LEAD - 23)) / 6., 0, 1) : 0;
         double range = camera.range + .27 + .22 * jump + widening * 1.04 + (shot.name.equals("jab") ? .34 : 0);
         double angle = Math.toRadians(camera.angle);
         double center = shot.distance * .42 + widening * 1.27;
-        if (shot.name.equals("jab")) center += Math.clamp((frame - LEAD - 1) / 8., 0, 1) * 1.12;
+        if (shot.name.equals("jab")) center += Math.clamp((tick - LEAD - 1) / 8., 0, 1) * 1.12;
         double focus = START.x;
         if (shot.clip.isEmpty()) {
             // Hold the grass still so the steps can be read against the ground.
@@ -282,22 +295,37 @@ public final class CarnivalScenario {
             if (camera.name.equals("front")) {
                 angle = Math.toRadians(-33);
                 center = -.92;
-                range -= .35;
+                range -= .1;
             }
         }
+        if (shot.clip.startsWith("tropical_beak_samba")) {
+            range += .34;
+            focus += shot.name.equals("mirror") ? -.25 : .25;
+        }
         if (shot.name.equals("answer") && camera.name.equals("front")) angle = Math.toRadians(-48);
+        boolean portrait = shot.name.equals("trip") && camera.name.equals("front");
+        if (portrait) {
+            center = -.17;
+            range = 1.89;
+            angle = Math.toRadians(39);
+        }
+        boolean profile = shot.name.equals("trip") && camera.name.equals("side");
+        if (profile) {
+            range += .29;
+            center -= .24;
+        }
         double x = focus - Math.sin(angle) * range, z = START.z + center + Math.cos(angle) * range;
-        double eye = camera.eye + widening * .25 + .13;
+        double eye = portrait ? 1.19 : camera.eye + widening * .25 + .13;
         var player = client.player;
         float yaw = (float) Math.toDegrees(Math.atan2(x - focus, START.z + center - z));
-        float pitch = (float) Math.toDegrees(Math.atan2(eye - .96 - .12 * jump, range));
+        float pitch = (float) Math.toDegrees(Math.atan2(eye - (portrait || profile ? .71 : .96) - .12 * jump, range));
         player.snapTo(x, START.y + eye - player.getEyeHeight(), z, yaw, pitch);
         player.setYHeadRot(yaw);
         player.setOldPosAndRot();
         player.setDeltaMovement(Vec3.ZERO);
-        Path file = output.resolve(shot.name).resolve(camera.name).resolve(String.format(Locale.ROOT, "%03d.png", frame));
+        Path file = output.resolve(shot.name).resolve(camera.name).resolve(String.format(Locale.ROOT, "%03d.png", frame * SAMPLES + sample));
         var saved = new CompletableFuture<Void>();
-        SceneFrame.capture(client, SceneFrame.POINTER_X, SceneFrame.POINTER_Y, false, image -> {
+        SceneFrame.capture(client, SceneFrame.POINTER_X, SceneFrame.POINTER_Y, false, time, image -> {
             try (image) {
                 if (camera == VIEWS.getFirst()) notes.add(countNotes(image));
                 Files.createDirectories(file.getParent());

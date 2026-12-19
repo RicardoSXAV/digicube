@@ -98,6 +98,7 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
 - `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): a retreat and both sidesteps, the jab, two
   alternating sambas, the drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
+  Set `DIGICUBE_CARNIVAL_FPS=60` for three renders per tick in `digicube_carnival_60`, with the same checks.
   `[client-carnival]` checks the step directions, clips, gauge steps, note outlines in side-view pixels, strikes, exposure and travel. The run ends with
   `[client-scenario] PASS|FAIL carnival`.
 - `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
