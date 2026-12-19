@@ -42,9 +42,9 @@ for 60 ticks, his only mark. Unanswered, he trips for 26 ticks and is Exposed hi
 ## Effects
 
 The three notes above the crown read the synced Rhythm. Gold is one beat, green is the second and red the third. Each
-new note springs up on a hit. The drop pulls the three into the dive. `carnival_fx` uses the [gauge clips](../effects.md#sprites-in-their-own-colours)
-alongside the caster clips. Each hit window gates its own star and confetti (`strike0`, `strike1`, `strike2` in
-`contact_parts`). The turn, slap arc, stance rings and stumble stars follow the movement even on a miss.
+12-pixel note springs up on a hit. The drop pulls the three into the dive. `carnival_fx` uses the [gauge clips](../effects.md#sprites-in-their-own-colours)
+alongside the caster clips. Each hit window gates a hollow flash and a few feathers (`strike0`, `strike1`, `strike2` in
+`contact_parts`). The turn, slap arc, four guard chevrons and stumble stars play even on a miss.
 
 ## Tactics
 
