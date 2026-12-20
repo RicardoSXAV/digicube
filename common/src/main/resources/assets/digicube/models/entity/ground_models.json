@@ -1031,7 +1031,6 @@
         ]
       }
     },
-    "kabuterimon": {
     "airdramon": {
       "culling_margin": 10,
       "attack_blend_in": 2,
@@ -1126,6 +1125,7 @@
         ]
       }
     },
+    "kabuterimon": {
       "culling_margin": 7,
       "walk_blend": true,
       "aim_path": ["root", "pelvis", "thorax"],
