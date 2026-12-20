@@ -82,7 +82,8 @@ flowers are no small flowers, and the wither rose is left out.
 
 ## Family and spawns
 
-Yokomon grows into him at level 10; in CLASSIC raised by fighting Vaccine Digimon in forests. He has no Champion yet. Wild in
+Yokomon grows into him at level 10; in CLASSIC raised by fighting Vaccine Digimon in forests. He digivolves into
+[Airdramon](airdramon.md) at level 20 (in CLASSIC raised by fighting Virus Digimon in the cold). Wild in
 jungles and on beaches by day, levels 3 to 11, alone or in pairs.
 
 ## Checks

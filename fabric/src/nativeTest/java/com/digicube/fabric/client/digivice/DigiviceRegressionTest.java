@@ -198,11 +198,12 @@ public final class DigiviceRegressionTest {
             var all = EvolutionTree.layout(Constants.id(root), 0, 0, null).all();
             check(all.size() == 7 && all.stream().allMatch(n -> EvolutionTree.family(n.id()).equals(Constants.id(root))), root + " family has every form of the beta tree");
         }
-        // A family with one Rookie and no Champion yet, and a form that has nothing to grow into.
-        var yokomon = Constants.id("pyocomon"); var muchomon = Constants.id("muchomon");
+        // A family of one line (one Rookie, one Champion), and a form that has nothing to grow into.
+        var yokomon = Constants.id("pyocomon"); var muchomon = Constants.id("muchomon"); var airdramon = Constants.id("airdramon");
         var line = EvolutionTree.layout(yokomon, 0, 0, EvolutionTree.openBranch(null, yokomon, yokomon, null));
-        check(line.all().size() == 2 && line.forks().size() <= 1 && EvolutionTree.offers(partner(yokomon, 20, 0, "", 0, "RESTING", ""))
-                && !EvolutionTree.offers(partner(muchomon, 20, 0, "", 0, "RESTING", "")), "a family of two is two forms on the sheet, and the last has nothing to grow into");
+        check(line.all().size() == 3 && line.forks().size() <= 2 && EvolutionTree.offers(partner(yokomon, 20, 0, "", 0, "RESTING", ""))
+                && EvolutionTree.offers(partner(muchomon, 20, 0, "", 0, "RESTING", ""))
+                && !EvolutionTree.offers(partner(airdramon, 20, 0, "", 0, "RESTING", "")), "a family of one line is three forms on the sheet, and the last has nothing to grow into");
         check(EvolutionTree.parent(meramon).id().equals(agumon) && EvolutionTree.parent(meramon).level() == 20 && EvolutionTree.parent(agumon).level() == 10
                 && EvolutionTree.family(greymon).equals(koromon) && EvolutionTree.ancestor(koromon, meramon) && !EvolutionTree.ancestor(meramon, agumon), "the family's steps and their levels");
         boolean roomy = true, contained = true, spread = true;

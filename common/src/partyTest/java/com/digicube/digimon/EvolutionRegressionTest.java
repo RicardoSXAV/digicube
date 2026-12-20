@@ -20,7 +20,7 @@ public final class EvolutionRegressionTest {
             check(EvolutionRules.targets(koromon,9).isEmpty()&&EvolutionRules.targets(koromon,10).equals(List.of(rookie,Constants.id("betamon"))),"a Baby II grows into either Rookie of its family from level 10");
             check(EvolutionRules.minimumLevel(koromon)==10&&EvolutionRules.minimumLevel(rookie)==20&&!EvolutionRules.validOrigin(koromon,rookie),"growth has its own level and is no Champion return form");
             int routes=0;for(var s:DigimonSpeciesRegistry.all())if(s.stage()==DigimonStage.CHILD)for(var e:s.evolutions())if(EvolutionRules.supported(e)){routes++;check(EvolutionRules.validOrigin(s.id(),e.target()),"valid authored origin");}
-            check(routes==16,"all sixteen authored routes enumerated; update coverage deliberately when content changes");
+            check(routes==17,"all seventeen authored routes enumerated; update coverage deliberately when content changes");
             check(EvolutionRules.target(Constants.id("betamon"),20).orElseThrow().equals(Constants.id("seadramon")),"betamon routes to seadramon at 20");
             // The choice: every ready route is open until the first digivolution commits, then only that one.
             var meramon=Constants.id("meramon");
@@ -55,7 +55,7 @@ public final class EvolutionRegressionTest {
                 }
                 check(EvolutionRules.raised(sp.id(),50,new RaisingRecord()).orElseThrow().equals(ways.getFirst().target()),"an empty record takes the first route");
             }
-            check(raised==25,"25 raised routes, got "+raised);
+            check(raised==26,"26 raised routes, got "+raised);
             var tie=new RaisingRecord();tie.win(DigimonAttribute.VIRUS,java.util.EnumSet.of(RaisingPlace.WATER));
             check(EvolutionRules.raised(Constants.id("koromon"),10,tie).orElseThrow().equals(Constants.id("agumon")),"a tie (Agumon's foe, Betamon's place) takes the first route");
             check(EvolutionRules.raised(Constants.id("koromon"),9,tie).isEmpty()&&EvolutionRules.raised(rookie,19,tie).isEmpty(),"no route before its level");

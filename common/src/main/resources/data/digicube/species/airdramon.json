@@ -1,0 +1,86 @@
+{
+  "stage": "adult",
+  "attribute": "vaccine",
+  "base_health": 38,
+  "base_attack": 15,
+  "base_defence": 10,
+  "base_speed": 0.3,
+  "attacks": [],
+  "evolutions": [],
+  "locomotion": {
+    "follow_start_distance": 8,
+    "follow_stop_distance": 4.5,
+    "walk_speed": 1.667,
+    "run_speed": 2.04,
+    "stroll_pace": 0.2,
+    "flight": {
+      "speed": 0.55,
+      "capacity_ticks": 600,
+      "recharge_ticks": 400,
+      "rest_ticks": 20,
+      "restart_fraction": 0.2,
+      "landing_reserve_ticks": 32,
+      "minimum_flight_ticks": 20,
+      "start_distance": 8,
+      "stop_distance": 4.5,
+      "cruise_height": 5.0,
+      "clearance_width": 1.6,
+      "clearance_height": 1.6,
+      "aloft": {
+        "low": 2.4,
+        "travel": 3.4
+      },
+      "costs": {
+        "boost": 3.0,
+        "climb": 2.0,
+        "glide": 0.3,
+        "roll": 80
+      }
+    }
+  },
+  "body": {
+    "model_scale": 0.5,
+    "width": 1.6,
+    "height": 1.6,
+    "eye_height": 1.2,
+    "mount": {
+      "seat": [0.0, 1.38, -0.44],
+      "step_height": 1,
+      "turn_rate": 7,
+      "turn_to_travel": true,
+      "camera_distance": 10,
+      "flight": {
+        "cruise_speed": 0.55,
+        "acceleration": 0.035,
+        "braking": 0.07,
+        "climb_speed": 0.32,
+        "descend_speed": 0.4,
+        "turn_degrees": 6.5,
+        "takeoff_ticks": 14,
+        "lift_tick": 4,
+        "landing_ticks": 13,
+        "wing_loop_ticks": 24,
+        "agility": {
+          "boost": 1.55,
+          "strafe": 0.45,
+          "gravity": 0.05,
+          "drag": 0.04,
+          "max_speed": 1.6,
+          "fast_turn": 0.4,
+          "bank": 50,
+          "roll_speed": 0.7,
+          "roll_ticks": 14,
+          "hard_landing": 0.7,
+          "soar": {
+            "coast": 0.015,
+            "sink": 0.07,
+            "turn_in": 6,
+            "flare": 0.05,
+            "zoom": 35,
+            "hover": 0.3
+          }
+        }
+      }
+    }
+  }
+}
