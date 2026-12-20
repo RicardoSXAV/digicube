@@ -56,6 +56,8 @@ public final class DigimonFlightGoal extends Goal {
     }
 
     @Override public boolean canUse() {
+        // a body that never lands has no flights to begin or end: it flies its paths as they are (AloftNavigation)
+        if (mob.neverLands()) return false;
         if (!mob.canFly() || !mob.isAlive() || mob.isNoAi() || mob.isPassenger() || mob.isVehicle()
                 || mob.isLeashed() || mob.isInWater() || mob.isInLava() || mob.isAttacking()) return false;
         if (mob.needsFlightLanding()) return true;

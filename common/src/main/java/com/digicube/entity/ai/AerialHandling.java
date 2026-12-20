@@ -61,7 +61,8 @@ public final class AerialHandling {
     }
 
     /** Share of cruise the back key flies backward at, and of the turn rate the path turns at against the sheet's yaw rate. */
-    private static final double BACK = .3, TURN_SCALE = 1.6;
+    private static final double BACK = .3;
+    public static final double TURN_SCALE = 1.6;
     /** Speed a hard turn costs: a share of the speed per radian turned. */
     private static final double TURN_LOSS = .06;
     /** Blocks over the ground a dive levels out into a skim, and the share of the height left a tick it may still drop. */
@@ -130,6 +131,96 @@ public final class AerialHandling {
         double along = Math.sqrt(Math.max(0, speed * speed - floor * floor));
         if (flat < 1.0E-4) return new Vec3(0, floor, 0);
         return new Vec3(velocity.x / flat * along, floor, velocity.z / flat * along);
+    }
+
+    /** Share of the cruise under which a soaring body's wings push any way at once, as a hoverer's do. */
+    private static final double HOVERING = .35;
+    /** Share of the turn left a tick as a rolled-in turn eases off onto its line. */
+    private static final double TURN_OUT = .35;
+    /** Blocks a tick a soaring body gives up, at most, as it tips out of a hover into its way. */
+    private static final double DIP = .03;
+
+    /**
+     * Soaring flight ({@link AerialMount.Soar}), one tick, for a rider's keys and for the body's own paths alike: the
+     * wings drive toward {@code throttle} of the cruise along {@code look} while {@code forward} is held, slide aside on
+     * {@code strafe}, and speed is energy as in {@link #agile}. What differs is the wing's weight: a turn is rolled into
+     * (the turn rate, kept in {@code turn[0]}, comes on over the sheet's {@code turn_in} ticks and eases off as the path
+     * comes round), nothing held glides on and sinks a little instead of braking, the back key at speed flares, and the
+     * jump and dive keys at speed pull the path up and push it down instead of lifting the body. Slow, it is a hoverer:
+     * the wings push any way at once, the jump and dive keys lift and lower it, and nothing held brakes it to a stop.
+     * @param look unit vector the wings push along (the rider's view, or the way to the body's next point)
+     * @param throttle share of the cruise the wings drive to (1, or the boost's share)
+     * @param turn one number of state the caller keeps for this body: its turn rate (radians a tick)
+     * @return the next motion, before the ground is taken into account ({@link #skim})
+     */
+    public static Vec3 soar(AerialMount p, Vec3 velocity, Vec3 look, double forward, double strafe, boolean ascend, boolean descend,
+                            double throttle, double[] turn) {
+        var a = p.agility();
+        var s = a.soar();
+        double cruise = p.cruiseSpeed(), speed = velocity.length(), pace = Mth.clamp(speed / cruise, 0, 1);
+        Vec3 flat = look.multiply(1, 0, 1);
+        flat = flat.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 left = new Vec3(flat.z, 0, -flat.x);
+        double f = Mth.clamp(forward, -1, 1), side = Mth.clamp(strafe, -1, 1);
+        boolean fast = speed > s.hover() * cruise;
+        if (f < 0 && fast && velocity.dot(flat) > 0) {
+            // the flare: the wings spread against the way, and half of what they take off the speed lifts the body
+            turn[0] = 0;
+            double taken = Math.min(speed, s.flare());
+            return velocity.scale((speed - taken) / speed).add(0, taken * .5, 0);
+        }
+        Vec3 wish = Vec3.ZERO;
+        if (f > 0) {
+            // at speed the jump and dive keys pull the path up and push it down; the slower, the more they lift and lower
+            double pull = ((ascend ? 1 : 0) - (descend ? 1 : 0)) * s.zoom() * pace;
+            wish = (pull == 0 ? look : pitched(look, flat, pull)).scale(f * cruise * throttle);
+        } else if (f < 0) wish = flat.scale(f * cruise * BACK);
+        wish = wish.add(left.scale(side * a.strafe() * cruise));
+        double lift = (ascend ? p.climbSpeed() : 0) - (descend ? p.descendSpeed() : 0);
+        wish = wish.add(0, lift * (f > 0 ? 1 - pace : 1), 0);
+        double wishSpeed = wish.length();
+        if (wishSpeed < 1.0E-4) {
+            turn[0] = 0;
+            if (!fast) {
+                double brake = Math.max(p.braking() * .5, speed * .1);
+                return speed <= brake ? Vec3.ZERO : velocity.scale((speed - brake) / speed);
+            }
+            // nothing held: it glides on, its path settling onto a shallow sink, its speed bleeding away
+            Vec3 dir = velocity.scale(1 / speed);
+            double flatDir = Math.sqrt(Math.max(1.0E-6, 1 - dir.y * dir.y));
+            double slope = Mth.lerp(.1, dir.y / flatDir, -s.sink() * (2 - pace));
+            Vec3 path = new Vec3(dir.x / flatDir, slope, dir.z / flatDir).normalize();
+            return path.scale(speed * (1 - s.coast()));
+        }
+        Vec3 wishDir = wish.scale(1 / wishSpeed);
+        Vec3 dir = speed < 1.0E-4 ? wishDir : velocity.scale(1 / speed);
+        double share = Mth.clamp(cruise / Math.max(cruise, speed), a.fastTurn(), 1);
+        double limit = Math.toRadians(p.turnDegrees() * TURN_SCALE * share);
+        double angle = Math.acos(Mth.clamp(dir.dot(wishDir), -1, 1));
+        double rate = Math.min(angle, limit);
+        if (pace > HOVERING) {
+            double step = limit / s.turnIn();
+            rate = Math.min(rate, Math.min(turn[0] + step, Math.max(step, angle * TURN_OUT)));
+        }
+        turn[0] = rate;
+        Vec3 path = turnTowards(dir, wishDir, angle, rate);
+        // height and speed trade along the path the more it is a wing (a hoverer's beat carries its weight any way), and
+        // the wings drive less the steeper it climbs at speed: a climb is paid for in speed
+        double next = speed + a.gravity() * -path.y * pace;
+        boolean gaining = next < wishSpeed;
+        if (gaining) next = Math.min(wishSpeed, next + p.acceleration() * (1 - Math.max(0, path.y) * pace));
+        else next -= (next - wishSpeed) * a.drag();
+        next = Math.max(0, next - rate * speed * TURN_LOSS);
+        Vec3 result = path.scale(Math.min(a.maxSpeed(), next));
+        // tipping out of a hover into its way, it falls into it a little before the air takes it
+        if (gaining && f > 0 && !ascend && pace < .6 && Math.abs(wishDir.y) < .5) result = result.add(0, -DIP * 4 * (pace / .6) * (1 - pace / .6), 0);
+        return result;
+    }
+
+    /** Unit vector {@code look} tipped {@code degrees} up (down when negative) in its own vertical plane, never past 85 degrees. */
+    private static Vec3 pitched(Vec3 look, Vec3 flat, double degrees) {
+        double pitch = Mth.clamp(Math.toDegrees(Math.asin(Mth.clamp(look.y, -1, 1))) + degrees, -85, 85) * Mth.DEG_TO_RAD;
+        return new Vec3(flat.x * Math.cos(pitch), Math.sin(pitch), flat.z * Math.cos(pitch));
     }
 
     private static Vec3 turnTowards(Vec3 from, Vec3 to, double angle, double limit) {

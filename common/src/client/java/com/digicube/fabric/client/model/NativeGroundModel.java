@@ -1350,7 +1350,9 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         // is rest, so the independent idle clock never doubles body or tail motion.
         // A species with a run clip mixes it in as the pace passes the walk's authored speed; both share the gait phase.
         float run=animations.has("run")?Math.clamp(state.groundRunAmount,0,1):0;
-        if(definition.walkBlend() && animations.blendNames().contains("walk_back")) {
+        // a body with no walk at all (it never lands: its flight pose is its every pose in the world) stays in its idle
+        if(!animations.has("walk") && !animations.blendNames().contains("walk")) {
+        } else if(definition.walkBlend() && animations.blendNames().contains("walk_back")) {
             // Directional gait: planted clips per direction on one phase, mixed by the share of the movement each one carries.
             // A run clip takes over the whole stride as the pace passes the walk's: the entity only asks for a run along the
             // body (DigimonGait.drive), and a galloper drifting through a bend gallops on rather than mixing in sidesteps.
@@ -1518,8 +1520,11 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                 :new float[]{1,3};
         float wingOut=GsonHelper.getAsFloat(f,"wing_out",6),groundOut=GsonHelper.getAsFloat(f,"ground_out",0);
         if(!(wingIn[0]>=0 && wingIn[1]>0 && wingOut>0 && groundOut>=0))throw new IllegalArgumentException("Invalid flight wing timing");
+        // a body that never lands has no takeoff and no landing, so no touchdown to name
+        boolean aloft=GsonHelper.getAsBoolean(f,"aloft",false);
         return new FlightPose.Spec(new org.joml.Vector3f(p.get(0).getAsFloat(),p.get(1).getAsFloat(),p.get(2).getAsFloat()),
-                f.get("landing_contact").getAsFloat(),GsonHelper.getAsString(f,"wings","wing_"),leans,wingIn[0],wingIn[1],wingOut,groundOut);
+                aloft?GsonHelper.getAsFloat(f,"landing_contact",0):f.get("landing_contact").getAsFloat(),GsonHelper.getAsString(f,"wings","wing_"),leans,wingIn[0],wingIn[1],wingOut,groundOut,
+                aloft,GsonHelper.getAsBoolean(f,"beat_clock",false));
     }
 
     private static Spin spin(com.google.gson.JsonObject config) {

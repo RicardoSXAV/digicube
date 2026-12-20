@@ -332,6 +332,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         state.flightCruise=look.cruise(partialTick);state.flightDash=look.dash(partialTick);state.flightDive=look.dive(partialTick);
         state.flightBrake=look.brake(partialTick);state.flightBank=look.bank(partialTick);state.flightPitch=look.pitch(partialTick);
         state.flightPower=look.power(partialTick);state.wingClock=look.wing(partialTick);
+        state.flightGlide=look.glide(partialTick);state.flightLow=look.low(partialTick);state.flightGround=look.ground(partialTick);
         state.attackAir=entity.attackAir();
         state.attackRun=entity.attackRun();
         stance(entity, state, partialTick);

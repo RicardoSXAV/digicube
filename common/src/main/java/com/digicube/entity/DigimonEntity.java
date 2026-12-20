@@ -908,6 +908,27 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public boolean canSwim() { return getLocomotion().canSwim(); }
 
     public boolean canFly() { return getLocomotion().canFly(); }
+    /** A body that never lands (its sheet's {@code locomotion.flight.aloft}): in flight from its first tick to its last. */
+    public boolean neverLands() { var flight = getLocomotion().flight(); return flight != null && flight.aloft() != null; }
+    private com.digicube.digimon.AerialMount aloftDefault;
+    private DigimonFlight aloftDefaultFor;
+    /**
+     * The handling a body that never lands flies its own paths with: its mount's when that soars (so it is ridden at the
+     * pace it flies alone), else a plain soaring one at its flight's speed.
+     */
+    public com.digicube.digimon.AerialMount aloftHandling() {
+        var mount = aerialMount();
+        if (mount != null && mount.agility() != null && mount.agility().soar() != null) return mount;
+        var flight = getLocomotion().flight();
+        if (aloftDefault == null || aloftDefaultFor != flight) {
+            double speed = flight.speed();
+            aloftDefault = new com.digicube.digimon.AerialMount(speed, .04, .08, .3, .3, 8, 14, 4, 13, 4, null,
+                    new com.digicube.digimon.AerialMount.Agility(1.3F, .5F, .05, .05, speed * 1.7, .4F, 45, .6F, 12, .7,
+                            com.digicube.digimon.AerialMount.Soar.DEFAULT));
+            aloftDefaultFor = flight;
+        }
+        return aloftDefault;
+    }
     public FlightPhase getFlightPhase() { return FlightPhase.byId(entityData.get(DATA_FLIGHT_PHASE)); }
     public float getFlightPhaseTime(float partialTick) {
         return Math.max(0, level().getGameTime() - entityData.get(DATA_FLIGHT_START) + partialTick);
@@ -1041,7 +1062,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
 
     @Override public void travel(Vec3 input) {
         if(evolutionLocked()){setDeltaMovement(Vec3.ZERO);return;}
-        if (isFlyingMovement() && !isInWater() && !isInLava()) {
+        if (isFlyingMovement() && (neverLands() || !isInWater() && !isInLava())) {
             // A pounce from the wing flies the body itself (tickLocalPounce sets its speed along the line).
             if (aerialMount()!=null && getControllingPassenger() instanceof Player rider && localPounceTick < 0) {
                 setDeltaMovement(aerialRiding().velocity(rider));
@@ -1583,6 +1604,31 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     private void configureSpeciesMovement() {
         speciesMovementSet = true;
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(getSpecies().map(DigimonSpecies::baseSpeed).orElse(.3F));
+        // A body that never lands keeps the flying paths and the control that flies them for good.
+        if (neverLands()) {
+            if (!(this.navigation instanceof com.digicube.entity.ai.AloftNavigation)) {
+                getNavigation().stop();
+                this.navigation = new com.digicube.entity.ai.AloftNavigation(this, level());
+            }
+            if (!(this.moveControl instanceof com.digicube.entity.ai.AloftMoveControl)) {
+                this.moveControl = new com.digicube.entity.ai.AloftMoveControl(this);
+                this.lookControl = new LookControl(this);
+            }
+            if (!level().isClientSide() && isAlive()) {
+                setNoGravity(true);
+                setFlightPhase(FlightPhase.FLYING);
+            }
+            return;
+        }
+        if (this.navigation instanceof com.digicube.entity.ai.AloftNavigation) {
+            getNavigation().stop();
+            this.navigation = createNavigation(level());
+            this.moveControl = new MoveControl<>(this);
+            if (!level().isClientSide()) {
+                setNoGravity(false);
+                setFlightPhase(FlightPhase.GROUNDED);
+            }
+        }
         // A body that steps round on its paws needs the move control that turns it onto its path at its own pace.
         boolean authoredControls = canSwim() || attacks().stream().anyMatch(com.digicube.digimon.KineticAttacks::handles)
                 || attacks().stream().anyMatch(com.digicube.digimon.ThrownAttacks::handles) || stepsRound();
@@ -6195,6 +6241,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if(evolutionLocked())return;
         LivingEntity tracked = attackTarget != null ? attackTarget : getTarget();
         if (tracked != null && tracked.isAlive()) targetMotion().sample(tracked, tickCount);
+        if (neverLands() && isAlive() && !isPassenger()) {
+            // it is in flight for good, and flying easy is its rest (a rider's hard flying is counted by AerialRiding)
+            setFlightPhase(FlightPhase.FLYING);
+            setNoGravity(true);
+            if (!(getControllingPassenger() instanceof Player)) flightReserve().rest(flightRecharge());
+        }
         if (canFly()) {
             if (getFlightPhase() == FlightPhase.GROUNDED && onGround() && !isInWater() && !isInLava()
                     && !(aerialMount()!=null && isVehicle())) flightReserve().rest(flightRecharge());

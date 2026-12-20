@@ -21,6 +21,10 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code bank}: degrees into a turn and a slide (+ the left side down, as the model's roll); {@code pitch}: degrees
  *   the path tips the body (+ nose down)</li>
  *   <li>{@code power}: how hard the wings work (a climb, a takeoff, a boost); the wing clock runs faster with it</li>
+ *   <li>of a body that never lands ({@code locomotion.flight.aloft}): {@code glide}, its wings held spread (it coasts or
+ *   comes down at speed, and in a steady cruise it beats in bursts and rides between them); {@code low}, how much of
+ *   its hover is the low one (the ground as near as its sheet's {@code low}, none of it at its {@code cruise_height});
+ *   {@code ground}, the blocks of air under its feet</li>
  * </ul>
  * An agile flyer also stirs the world under it: the downwash raises the ground's dust (or the water's spray) when it flies low,
  * the air streams past it at speed, a ring bursts round it as it breaks past {@link #BOOM} blocks a tick, its takeoff
@@ -29,6 +33,11 @@ import net.minecraft.world.phys.Vec3;
 public final class FlightLook {
     private float cruise, dash, dive, brake, bank, pitch, power = .4F, wing;
     private float pCruise, pDash, pDive, pBrake, pBank, pPitch, pPower = .4F, pWing;
+    private float glide, low, ground = PROBE, pGlide, pLow, pGround = PROBE;
+    /** Blocks under a body that never lands its ground is looked for. */
+    private static final int PROBE = 12;
+    /** Ticks of a steady cruise's round of beats and riding, and how many of them it beats. */
+    private static final int ROUND = 96, BEATING = 40;
     private double lastSpeed;
     private float speed, pSpeed;
     private FlightPhase lastPhase = FlightPhase.GROUNDED;
@@ -50,6 +59,9 @@ public final class FlightLook {
     public float power(float p) { return Mth.lerp(p, pPower, power); }
     public float wing(float p) { return Mth.lerp(p, pWing, wing); }
     public float speed(float p) { return Mth.lerp(p, pSpeed, speed); }
+    public float glide(float p) { return Mth.lerp(p, pGlide, glide); }
+    public float low(float p) { return Mth.lerp(p, pLow, low); }
+    public float ground(float p) { return Mth.lerp(p, pGround, ground); }
     public int boomAge() { return boomAge; }
     public int landAge() { return landAge; }
     public float landWeight() { return landWeight; }
@@ -61,11 +73,14 @@ public final class FlightLook {
         dive = pDive = posture.equals("fly_dive") ? 1 : 0;
         brake = pBrake = posture.equals("fly_brake") ? 1 : 0;
         power = pPower = posture.equals("fly_dash") || posture.equals("takeoff") ? 1 : .4F;
+        low = pLow = posture.equals("fly_low") ? 1 : 0;
+        glide = pGlide = posture.equals("wings_glide") ? 1 : 0;
         wing = pWing = at;
     }
 
     public void tick(DigimonEntity e) {
         pCruise = cruise; pDash = dash; pDive = dive; pBrake = brake; pBank = bank; pPitch = pitch; pPower = power; pWing = wing; pSpeed = speed;
+        pGlide = glide; pLow = low; pGround = ground;
         boomAge++; landAge++;
         var phase = e.getFlightPhase();
         var mount = e.aerialMount();
@@ -77,7 +92,8 @@ public final class FlightLook {
         double forward = moved.dot(ahead), aside = moved.dot(left);
         boolean aloft = phase.airborne();
         float wantCruise = 0, wantDash = 0, wantDive = 0, wantBrake = 0, wantBank = 0, wantPitch = 0, wantPower = .45F;
-        float rate = 1;
+        float rate = 1, wantGlide = 0, wantLow = 0;
+        var never = e.getLocomotion().flight() != null ? e.getLocomotion().flight().aloft() : null;
         if (aloft) {
             wantCruise = (float) Mth.clamp(forward / (cruiseSpeed * .75), 0, 1);
             wantDive = (float) (Mth.clamp((-moved.y - .22) / .4, 0, 1) * Mth.clamp((v - cruiseSpeed * .7) / (cruiseSpeed * .6), 0, 1));
@@ -91,7 +107,23 @@ public final class FlightLook {
             wantPitch = (float) (v < .05 ? 0 : Mth.clamp(path, -50, 80) * (.25 + .75 * wantDive) * Mth.clamp(v / .25, 0, 1));
             wantPower = (float) Mth.clamp(.35 + Math.max(0, moved.y) * 4 + wantDash * .6 + (phase == FlightPhase.TAKEOFF ? .7 : 0) + wantBrake * .3, 0, 1);
             rate = (float) (1 + .45 * wantPower + .2 * wantDash - .45 * wantDive);
+            if (never != null) {
+                float room = air(e);
+                ground = ground >= PROBE && room < PROBE ? room : Mth.lerp(.35F, ground, room);
+                double high = e.getLocomotion().flight().cruiseHeight();
+                wantLow = (float) (1 - Mth.clamp((ground - never.low() - .25) / Math.max(.5, high - never.low() - .5), 0, 1));
+                // under way and neither gaining speed nor height its wings are held: always while it loses speed or
+                // comes down, and in a steady cruise between its bursts of beats
+                boolean easy = h > cruiseSpeed * .55 && moved.y < .03 && v - lastSpeed < .006 && wantBrake < .2F && wantDash < .3F;
+                boolean coasting = lastSpeed - v > .0015 || moved.y < -.05;
+                boolean riding = Math.floorMod(e.tickCount + e.getId() * 13, ROUND) >= BEATING;
+                wantGlide = easy && (coasting || riding) ? 1 - wantDive : 0;
+                wantPower = Math.max(wantPower * (1 - .5F * wantGlide), 0);
+                rate *= 1 - .35F * wantGlide;
+            }
         }
+        glide = Mth.lerp(wantGlide > glide ? .14F : .22F, glide, wantGlide);
+        low = Mth.lerp(.12F, low, wantLow);
         float ease = aloft ? .2F : .3F;
         cruise = Mth.lerp(ease, cruise, wantCruise);
         dash = Mth.lerp(ease, dash, wantDash);
@@ -117,6 +149,20 @@ public final class FlightLook {
         fallSpeed = Math.max(0, -moved.y) * .5 + fallSpeed * .5;
         lastPhase = phase;
         lastSpeed = v;
+    }
+
+    /** The blocks of air under the body's feet, down to the first thing that stops a body or holds water; PROBE for none. */
+    private static float air(DigimonEntity e) {
+        var level = e.level();
+        var at = new BlockPos.MutableBlockPos();
+        for (int d = 0; d <= PROBE; d++) {
+            at.set(e.getX(), e.getY() - d, e.getZ());
+            var shape = level.getBlockState(at).getCollisionShape(level, at);
+            double top = !shape.isEmpty() ? at.getY() + shape.max(net.minecraft.core.Direction.Axis.Y)
+                    : !level.getFluidState(at).isEmpty() ? at.getY() + level.getFluidState(at).getHeight(level, at) : Double.NaN;
+            if (!Double.isNaN(top) && top <= e.getY() + 1.0E-3) return (float) Math.min(PROBE, e.getY() - top);
+        }
+        return PROBE;
     }
 
     /** What the flight stirs in the world round the body (particles and the burst's sound), on this client. */

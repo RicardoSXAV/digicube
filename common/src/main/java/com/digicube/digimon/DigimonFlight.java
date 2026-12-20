@@ -18,12 +18,13 @@ package com.digicube.digimon;
  * @param timing the takeoff's and the landing's clocks ({@link Timing#DEFAULT} without)
  * @param sortie how it fights on the wing unridden, or null when it never takes off to fight
  * @param endless whether its wings never tire ({@code endless}): the reserve is never drawn on, so it never has to land
+ * @param aloft a body that never lands ({@link Aloft}), or null for one that takes off and comes down
  */
 public record DigimonFlight(double speed, int capacityTicks, int rechargeTicks, int restTicks,
                             double restartFraction, int landingReserveTicks, int minimumFlightTicks,
                             double startDistance, double stopDistance, double cruiseHeight,
                             float clearanceWidth, float clearanceHeight, Costs costs, Timing timing, Sortie sortie,
-                            boolean endless) {
+                            boolean endless, Aloft aloft) {
     public DigimonFlight {
         if (timing == null) timing = Timing.DEFAULT;
         int landing = timing.landingTicks();
@@ -35,12 +36,21 @@ public record DigimonFlight(double speed, int capacityTicks, int rechargeTicks, 
                 || restartFraction * capacityTicks <= landingReserveTicks + landing
                 || !Double.isFinite(startDistance) || !Double.isFinite(stopDistance)
                 || stopDistance < 2 || startDistance <= stopDistance || startDistance > 32
-                || !Double.isFinite(cruiseHeight) || cruiseHeight < .75 || cruiseHeight > 4
+                || !Double.isFinite(cruiseHeight) || cruiseHeight < .75 || cruiseHeight > (aloft == null ? 4 : 8)
                 || !Float.isFinite(clearanceWidth) || clearanceWidth <= 0 || clearanceWidth > 6
                 || !Float.isFinite(clearanceHeight) || clearanceHeight <= 0 || clearanceHeight > 6
                 || costs == null) {
             throw new IllegalArgumentException("Invalid species flight settings");
         }
+    }
+
+    /** A flyer that takes off and comes down. */
+    public DigimonFlight(double speed, int capacityTicks, int rechargeTicks, int restTicks, double restartFraction,
+                         int landingReserveTicks, int minimumFlightTicks, double startDistance, double stopDistance,
+                         double cruiseHeight, float clearanceWidth, float clearanceHeight, Costs costs, Timing timing, Sortie sortie,
+                         boolean endless) {
+        this(speed, capacityTicks, rechargeTicks, restTicks, restartFraction, landingReserveTicks, minimumFlightTicks,
+                startDistance, stopDistance, cruiseHeight, clearanceWidth, clearanceHeight, costs, timing, sortie, endless, null);
     }
 
     /** Steady costs: a tick of reserve a tick of flight, whatever the flight, and attacks free. */
@@ -56,7 +66,25 @@ public record DigimonFlight(double speed, int capacityTicks, int rechargeTicks, 
                          int landingReserveTicks, int minimumFlightTicks, double startDistance, double stopDistance,
                          double cruiseHeight, float clearanceWidth, float clearanceHeight, Costs costs) {
         this(speed, capacityTicks, rechargeTicks, restTicks, restartFraction, landingReserveTicks, minimumFlightTicks,
-                startDistance, stopDistance, cruiseHeight, clearanceWidth, clearanceHeight, costs, Timing.DEFAULT, null, false);
+                startDistance, stopDistance, cruiseHeight, clearanceWidth, clearanceHeight, costs, Timing.DEFAULT, null, false, null);
+    }
+
+    /**
+     * A body that never lands ({@code locomotion.flight.aloft}): it is in flight from its first tick to its last, wild,
+     * following, idle and in a fight, with no takeoff, no landing and no ground gait. Its paths are the ones every goal
+     * already asks for, lifted off the ground ({@code AloftNavigation}), and flown as a wing flies ({@code AloftMoveControl}:
+     * the handling its rider's keys fly it with). It idles {@code cruise_height} over the ground, comes down to {@code low}
+     * beside its tamer (where it is boarded) and travels {@code travel} over the ground its path crosses. Its flight
+     * reserve is its wind: flying easy refills it, hard flying (a boost, a climb, a roll) spends it, and empty it only
+     * takes the hard flying away; nothing ever brings the body down.
+     * @param low blocks over the ground it hovers at beside its tamer
+     * @param travel blocks over the ground it flies its paths at
+     */
+    public record Aloft(double low, double travel) {
+        public Aloft {
+            if (!(Double.isFinite(low) && low >= .25 && low <= 4 && Double.isFinite(travel) && travel >= low && travel <= 8))
+                throw new IllegalArgumentException("Invalid aloft heights");
+        }
     }
 
     /**
