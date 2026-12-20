@@ -87,6 +87,9 @@ A gauge with `"open": true` does not gate its move: the move is cast at any leve
 - `fill` takes a number a landed hit, each blow of a flurry counted, and may name an attack of another move (a counter's answer).
 - `sway` in `ground_models.json`: a clip for each level from empty to full. A body in a fight blends between them by the
   gauge as the client eases it: the whole body standing, the upper body over a gait.
+- With `sway`, `attack_effects.clips` can loop `gauge_N` at synced level N and play `gauge_M_N` once on the
+  change from M to N before resuming the loop. Missing clips draw nothing. This camera-facing layer at the
+  caster's feet continues through attacks, independent of the eased sway.
 
 ## Chained strikes
 
