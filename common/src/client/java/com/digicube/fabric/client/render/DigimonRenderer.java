@@ -92,8 +92,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         for (var definition : com.digicube.fabric.client.model.NativeGroundModel.definitions().values()) {
             if (!models.containsKey(definition.species())) models.put(definition.species(), new com.digicube.fabric.client.model.NativeGroundModel(
                     context.bakeLayer(definition.layer()), definition));
-            if (definition.attackEffects() != null) {
-                String effect = definition.attackEffects().effect();
+            for (String effect : definition.effectModels()) {
                 if (!attackEffects.containsKey(effect)) attackEffects.put(effect, new com.digicube.fabric.client.model.NativeEffectModel(
                         context.bakeLayer(com.digicube.fabric.client.model.NativeEffectModel.layer(effect)), effect));
             }
@@ -231,24 +230,28 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             if (state.flowerTick >= look.flower().from() && state.flowerTick < look.flower().until())
                 state.flower = entity.shownFlower().orElse(null);
         }
-        if (look.attackEffects() == null || state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
+        if (state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
         String clip = null;
         float tick = state.ageInTicks;
         if (state.flowerTick >= 0) { clip = look.flower().clip(); tick = state.flowerTick; }
+        else if (look.attackEffects() == null) return;
         else if (state.sway > .6F) clip = look.sway().get(Math.round(state.swayGauge * (look.sway().size() - 1)));
         else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden
                 && look.attackEffects().clips().containsKey("idle") && entity.standingOnGround()) clip = "idle";
-        String effect = clip == null ? null : look.attackEffects().clips().get(clip);
+        if (clip == null) return;
+        var effects = look.effectsFor(clip);
+        if (effects == null) return;
+        String effect = effects.clips().get(clip);
         if (effect == null) return;
-        var model = attackEffects.get(look.attackEffects().effect());
+        var model = attackEffects.get(effects.effect());
         if (model.loops(effect)) tick %= model.length(effect);
         else if (tick > model.length(effect)) return;
         var fx = state.attackEffect;
         fx.root = null; fx.clip = effect; fx.tick = tick; fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
         fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0; fx.hidden = java.util.Set.of();
-        fx.unshaded = look.attackEffects().unshaded(); fx.faceCamera = look.attackEffects().faceCamera();
+        fx.unshaded = effects.unshaded(); fx.faceCamera = effects.faceCamera();
         state.idleEffect = "idle".equals(clip);
-        state.attackEffectName = look.attackEffects().effect();
+        state.attackEffectName = effects.effect();
     }
 
     @Override
@@ -435,7 +438,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         }
         swayAndFlower(entity, state, partialTick);
         if (state.viewedClip != null && models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)
-            com.digicube.fabric.client.dev.ClipView.effect(ground.definition().attackEffects(), attackEffects, state);
+            com.digicube.fabric.client.dev.ClipView.effect(ground.definition().effectsFor(state.viewedClip), attackEffects, state);
         if (state.flowerTick >= 0 || entity.isFlyingMovement() || (entity.canSwim() && state.swimAnimationAmount > 0.01F) || state.isBeingRidden
                 || state.attackAnimation.isStarted() && state.attackDefinition != null && state.attackDefinition.locksBodyFacing()) {
             // Swimming, riding and committed attacks turn the entire creature.

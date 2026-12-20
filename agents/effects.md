@@ -27,6 +27,9 @@ outline with the world's depth test. The main pass ends before that filter runs.
 world's prepared frame to close, while its depth is still intact. The extra draw runs only during the sprites'
 visibility windows, so the idle's pauses cost no second pass.
 
+The optional `flower.attack_effects` overrides the body's `attack_effects` for the flower clip alone,
+with the same keys and the flower's clock.
+
 A body with `sway` may also map `gauge_N` and `gauge_M_N` in `attack_effects.clips`. The former shows step N of the
 synced gauge, the latter plays once on a change from M to N before the loop resumes. Missing clips draw nothing.
 This layer faces the camera at the caster's feet and keeps playing through attacks, independently of the eased sway.

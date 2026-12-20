@@ -85,7 +85,13 @@
         ],
         "clip": "flower_sniff",
         "from": 20,
-        "until": 121
+        "until": 121,
+        "attack_effects": {
+          "effect": "muchomon_fx",
+          "unshaded": true,
+          "face_camera": ["note", "crack"],
+          "clips": {"flower_sniff": "flower_sniff"}
+        }
       },
       "attack_effects": {
         "effect": "carnival_fx",

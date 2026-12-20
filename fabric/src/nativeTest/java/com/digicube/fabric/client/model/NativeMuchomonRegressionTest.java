@@ -220,6 +220,16 @@ public final class NativeMuchomonRegressionTest {
         // The flower: where the server stands him for it, until he picks it; then in his wing, and back in the ground once planted.
         var habit = FlowerHabits.get(species.id());
         var flower = definition.flower();
+        var bloom = definition.effectsFor(flower.clip());
+        check(bloom != null && definition.effectModels().contains(bloom.effect()) && bloom.unshaded()
+                && bloom.faceCamera().contains("note"), "flower sprites registered with their own lighting and facing");
+        check(definition.effectsFor("idle") == effects && definition.effectsFor("tropical_beak_jab") == effects,
+                "borrowing a flower leaves the song and attacks on their own model");
+        var petals = new NativeEffectModel(NativeEffectModel.createLayer(bloom.effect()).bakeRoot(), bloom.effect());
+        String sniff = bloom.clips().get(flower.clip());
+        check(sniff != null && !petals.loops(sniff) && petals.length(sniff) == habit.length()
+                && !petals.showsSprite(sniff, 0) && petals.showsSprite(sniff, 40)
+                && !petals.showsSprite(sniff, habit.length()), "flower effects follow the sniff and end with it");
         check(habit.pick() == flower.from() && habit.plant() == flower.until() && clips.length(flower.clip()) == habit.length(), "the habit's ticks are the clip's");
         for (float t = 4; t <= habit.length() - 6; t += .5F) {
             state.flowerTick = t;

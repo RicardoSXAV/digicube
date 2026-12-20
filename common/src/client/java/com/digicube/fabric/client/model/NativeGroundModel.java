@@ -141,6 +141,18 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                              java.util.List<TailChains.Tail> tails, Paws paws, SerpentSpine.Spine spine, boolean glow, Rush rush,
                              FlightPose.Spec flight, Spin spin, Mouth mouth, float[] pouncePivot, float[] pounceAirPivot,
                              Map<String, StanceLook> stances, java.util.List<String> glowParts, java.util.List<String> sway, Flower flower) {
+        /** A flower may carry its own effect model, independent of the body and combat clips. */
+        public AttackEffects effectsFor(String clip) {
+            return flower != null && flower.effects() != null && flower.clip().equals(clip) ? flower.effects() : attackEffects;
+        }
+
+        public java.util.List<String> effectModels() {
+            var names = new java.util.ArrayList<String>();
+            if (attackEffects != null) names.add(attackEffects.effect());
+            if (flower != null && flower.effects() != null) names.add(flower.effects().effect());
+            return names;
+        }
+
         public ModelLayerLocation layer() { return new ModelLayerLocation(species, "main"); }
         public Identifier geometry() { return species.withPath("models/entity/" + species.getPath() + ".mesh.json"); }
         public Identifier animation() { return species.withPath("models/entity/" + species.getPath() + ".animation.json"); }
@@ -157,7 +169,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
      * The flower it borrows ({@code flower} in the catalog; FlowerGoal): the part it is held at (no cubes of its own: the
      * block is drawn standing on it), the clip, and the ticks of the clip it is in the hand.
      */
-    public record Flower(java.util.List<String> path, String clip, float from, float until) {}
+    public record Flower(java.util.List<String> path, String clip, float from, float until, AttackEffects effects) {}
 
     public record TextureWindow(String clip, float from, float until, Identifier texture) {}
 
@@ -1657,7 +1669,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
     private static Flower flower(com.google.gson.JsonObject config) {
         if (!config.has("flower")) return null;
         var f = config.getAsJsonObject("flower");
-        return new Flower(strings(f, "path"), f.get("clip").getAsString(), f.get("from").getAsFloat(), f.get("until").getAsFloat());
+        return new Flower(strings(f, "path"), f.get("clip").getAsString(), f.get("from").getAsFloat(), f.get("until").getAsFloat(), attackEffects(f));
     }
 
     private static AttackEffects attackEffects(com.google.gson.JsonObject config) {
