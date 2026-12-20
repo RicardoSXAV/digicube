@@ -20,6 +20,8 @@ public final class AerialRiding {
      * body is moved by its rider's client between ticks, so the tick's own old position has already caught up with it).
      */
     private Vec3 moved = Vec3.ZERO;
+    /** A soaring body's turn rate under its rider ({@link AerialHandling#soar}), kept on the side that moves the body. */
+    private final double[] turn = new double[1];
     private Vec3 lastPosition;
     /** A step longer than this is a teleport, not flight. */
     private static final double MOST_MOVED = 4;
@@ -46,6 +48,19 @@ public final class AerialRiding {
         if (moved.lengthSqr() > MOST_MOVED * MOST_MOVED) moved = Vec3.ZERO;
         lastPosition = here;
         boolean ridden = mob.getControllingPassenger() instanceof Player;
+        if (mob.neverLands()) {
+            // no takeoff, no landing, no reserve that grounds it: only its wind, which hard flying spends and easy flying refills
+            wasRidden = ridden;
+            if (!ridden) { controls = AerialInput.NONE; jumpHeld = false; return; }
+            if (!mob.isAlive() || mob.isPassenger()) return;
+            mob.setFlightPhase(FlightPhase.FLYING);
+            mob.setNoGravity(true);
+            mob.resetFallDistance();
+            double rate = rate(input(), mob.flightReserve().costs());
+            if (rate > 1) mob.flightReserve().consume(rate - 1);
+            else mob.flightReserve().rest(mob.flightRecharge() * (rate < 1 ? 2 : 1));
+            return;
+        }
         if (!ridden) {
             if (wasRidden && mob.getFlightPhase().airborne()) mob.requestFlightLanding();
             wasRidden = jumpHeld = false;
@@ -166,9 +181,24 @@ public final class AerialRiding {
             double down = Math.min(p.descendSpeed(), .035 + groundDistance(3) * .07);
             target = new Vec3(target.x * .3, -down, target.z * .3);
         }
-        if (mob.getFlightFuel() <= 0) target = new Vec3(target.x * .3, -p.descendSpeed(), target.z * .3);
+        boolean winded = mob.getFlightFuel() <= 0;
+        if (winded && !mob.neverLands()) target = new Vec3(target.x * .3, -p.descendSpeed(), target.z * .3);
         Vec3 next;
-        if (p.agility() != null && phase == FlightPhase.FLYING && mob.getFlightFuel() > 0 && !in.brake()) {
+        if (p.agility() != null && p.agility().soar() != null && phase == FlightPhase.FLYING && (!winded || mob.neverLands()) && !in.brake()) {
+            // soaring flight: out of wind it still flies, without the boost
+            boolean boost = (in.boost() || rider.isSprinting()) && !winded && rider.zza > 0;
+            double r = Math.toRadians(Mth.clamp(rider.getXRot(), -85, 85)), y = Math.toRadians(rider.getYRot());
+            Vec3 look = new Vec3(-Math.sin(y) * Math.cos(r), -Math.sin(r), Math.cos(y) * Math.cos(r));
+            next = AerialHandling.soar(p, mob.getDeltaMovement(), look, rider.zza, rider.xxa, in.ascend(), in.descend(),
+                    boost ? p.agility().boost() : 1, turn);
+            var flight = mob.getLocomotion().flight();
+            if (flight != null && flight.aloft() != null) {
+                // a body that never lands levels out at its low hover, and is lifted back to it from under it
+                double room = groundDistance(8) - flight.aloft().low();
+                next = AerialHandling.skim(next, room + AerialHandling.SKIM);
+                if (room <= 0) next = new Vec3(next.x, Math.max(next.y, Math.min(.1, -room * .2)), next.z);
+            } else next = AerialHandling.skim(next, groundDistance(8));
+        } else if (p.agility() != null && phase == FlightPhase.FLYING && !winded && !in.brake()) {
             boolean boost = in.boost() || rider.isSprinting();
             next = AerialHandling.agile(p, mob.getDeltaMovement(), rider.zza, rider.xxa, rider.getYRot(), rider.getXRot(),
                     in.ascend(), in.descend(), boost);

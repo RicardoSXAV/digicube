@@ -125,6 +125,11 @@ public class DigimonRenderState extends LivingEntityRenderState {
      * its wings' power, its bank and the pitch its path gives it (degrees), and the wing clock its beats play on.
      */
     public float flightCruise, flightDash, flightDive, flightBrake, flightBank, flightPitch, flightPower, wingClock;
+    /**
+     * Of a body that never lands: the share of a glide in its wings (held spread while it coasts), the share of its low
+     * hover in its hover (the ground near under it), and the blocks of air under its feet.
+     */
+    public float flightGlide, flightLow, flightGround = 64;
     /** The attack under way was cast on the wing: its clip's wing form plays ({@code <clip>_air}). */
     public boolean attackAir;
     /** The pounce under way was cast from a run: its clip's run form plays ({@code <clip>_run}) when the model has one. */

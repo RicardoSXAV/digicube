@@ -267,6 +267,15 @@
       "time": "any"
     },
     {
+      "species": "airdramon",
+      "weight": 4,
+      "level": [12, 22],
+      "pack": [1, 1],
+      "regions": ["mountains", "windswept_hills"],
+      "placement": "land",
+      "time": "day"
+    },
+    {
       "species": "kabuterimon",
       "weight": 4,
       "level": [12, 22],

@@ -75,9 +75,16 @@ public record AerialMount(double cruiseSpeed, double acceleration,
      * @param rollSpeed a barrel roll's throw aside (blocks a tick)
      * @param rollTicks ticks a barrel roll takes
      * @param hardLanding downward speed (blocks a tick) at which meeting the ground is a hard landing
+     * @param soar soaring flight ({@link Soar}), or null for the handling that brakes to a hover when nothing is held
      */
     public record Agility(float boost, float strafe, double gravity, double drag, double maxSpeed, float fastTurn,
-                          float bank, float rollSpeed, int rollTicks, double hardLanding) {
+                          float bank, float rollSpeed, int rollTicks, double hardLanding, Soar soar) {
+        /** Without soaring flight. */
+        public Agility(float boost, float strafe, double gravity, double drag, double maxSpeed, float fastTurn,
+                       float bank, float rollSpeed, int rollTicks, double hardLanding) {
+            this(boost, strafe, gravity, drag, maxSpeed, fastTurn, bank, rollSpeed, rollTicks, hardLanding, null);
+        }
+
         public Agility {
             if (!finite(boost, strafe, gravity, drag, maxSpeed, fastTurn, bank, rollSpeed, hardLanding)
                     || boost < 1 || boost > 3 || strafe < 0 || strafe > 1.5 || gravity <= 0 || gravity > .2
@@ -86,6 +93,24 @@ public record AerialMount(double cruiseSpeed, double acceleration,
                     || hardLanding <= 0 || hardLanding > 3) {
                 throw new IllegalArgumentException("Invalid aerial agility");
             }
+        }
+    }
+
+    /**
+     * Soaring flight ({@code body.mount.flight.agility.soar}): the body is a wing, not a platform. With nothing held it
+     * glides on, losing {@code coast} of its speed a tick and sinking a little ({@code sink}, the slope of its path), and
+     * brakes into a hover only once slower than {@code hover} of its cruise. A turn is rolled into: the turn rate comes on
+     * over {@code turnIn} ticks and eases off as the path comes round. The back key at speed is a flare, an air brake
+     * taking {@code flare} blocks a tick off the speed and giving half of it back as height. The jump and dive keys at
+     * speed pull the path up and push it down by up to {@code zoom} degrees, trading speed and height along it; in a
+     * hover they lift and lower the body as they do without soaring flight.
+     */
+    public record Soar(double coast, double sink, int turnIn, double flare, float zoom, double hover) {
+        public static final Soar DEFAULT = new Soar(.015, .07, 6, .05, 35, .3);
+        public Soar {
+            if (!finite(coast, sink, flare, zoom, hover) || coast <= 0 || coast > .2 || sink < 0 || sink > .5 || turnIn < 1 || turnIn > 40
+                    || flare <= 0 || flare > .5 || zoom < 0 || zoom > 70 || hover <= 0 || hover > .8)
+                throw new IllegalArgumentException("Invalid aerial soaring");
         }
     }
 

@@ -21,7 +21,7 @@ public final class SpeciesRegressionTest {
             com.digicube.entity.ConstrictionRegressionTest.run();
             CompoundAttacksRegressionTest.run();
             CounterAttacksRegressionTest.run();
-            check(DigimonSpeciesRegistry.size() == 30, "all bundled species loaded");
+            check(DigimonSpeciesRegistry.size() == 31, "all bundled species loaded");
             var monochromon = DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon"));
             var monochromonGait = monochromon.locomotion().groundGait();
             var monochromonRiding = monochromon.body().mount().orElseThrow().riderAttacks();

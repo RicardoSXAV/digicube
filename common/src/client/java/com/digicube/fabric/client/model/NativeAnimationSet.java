@@ -46,6 +46,8 @@ public final class NativeAnimationSet {
     private final Map<String, Clip> clips = new HashMap<>();
     private final Map<String, BlendPoint[]> blends = new HashMap<>();
     private final ModelPart[] membranes;
+    /** Parts drawn unless a clip hides them (named in some clip's visibility, not a membrane): shown again every pose. */
+    private final ModelPart[] hideable;
     /** Every named part, for layers that drive only some of them. */
     private final Map<String, ModelPart> named = new HashMap<>();
 
@@ -137,6 +139,10 @@ public final class NativeAnimationSet {
             }
             clips.put(name, new Clip(clip.length, clip.loop, tracks, visibility));
         });
+        var hidden = new java.util.LinkedHashSet<ModelPart>();
+        for (Clip clip : clips.values()) for (Visibility v : clip.visibility) hidden.add(v.part);
+        hidden.removeAll(java.util.Arrays.asList(membranes));
+        hideable = hidden.toArray(ModelPart[]::new);
         rawBlends.forEach((name, points) -> {
             if (points.length < 2) throw new IllegalArgumentException("Native blend needs two points");
             for (int i = 0; i < points.length; i++) {
@@ -259,8 +265,15 @@ public final class NativeAnimationSet {
         return new RawTrack(part, rows.toArray(float[][]::new), offset, catmullrom);
     }
 
-    /** Model instances are shared between creatures. Reset visibility on every rendered pose. */
-    public void hideMembranes() { for (ModelPart part : membranes) part.visible = false; }
+    /**
+     * Model instances are shared between creatures. Reset visibility on every rendered pose: a membrane is hidden until a
+     * clip shows it, and a part of the body a clip hides (an eye under a painted one) is back unless this pose's clips
+     * hide it again.
+     */
+    public void hideMembranes() {
+        for (ModelPart part : membranes) part.visible = false;
+        for (ModelPart part : hideable) part.visible = true;
+    }
 
     /** @return whether a clip of this name was saved */
     public boolean has(String name) { return clips.containsKey(name); }

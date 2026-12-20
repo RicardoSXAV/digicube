@@ -1032,6 +1032,100 @@
       }
     },
     "kabuterimon": {
+    "airdramon": {
+      "culling_margin": 10,
+      "attack_blend_in": 2,
+      "attack_blend_out": 4,
+      "rider": {
+        "path": [
+          "root",
+          "girdle"
+        ],
+        "point": [
+          0.0,
+          0.875,
+          1.125
+        ],
+        "pose": [
+          -0.5,
+          0.6,
+          0.3,
+          2.5
+        ],
+        "lean": [
+          0.75,
+          0.9
+        ]
+      },
+      "look": {
+        "path": [
+          "root",
+          "girdle",
+          "head"
+        ],
+        "yaw": 40,
+        "pitch": 25
+      },
+      "tails": [
+        {
+          "path": [
+            "root",
+            "girdle"
+          ],
+          "links": [
+            "body_01",
+            "body_02",
+            "body_03",
+            "body_04",
+            "body_05",
+            "body_06",
+            "body_07",
+            "body_08",
+            "body_09",
+            "body_10",
+            "body_11"
+          ],
+          "tip": [
+            0.0,
+            -0.12,
+            223.47
+          ],
+          "carried": [
+            "body_12",
+            "body_13",
+            "body_14",
+            "body_15"
+          ],
+          "stiffness": 0.08,
+          "tip_stiffness": 0.04,
+          "damping": 0.45,
+          "drag": 0.25,
+          "sag": 0.0004,
+          "bend": 26,
+          "root_bend": 30,
+          "posed": true,
+          "hangs": 1.2
+        }
+      ],
+      "flight": {
+        "pivot": [
+          0.0,
+          -20.02,
+          14.0
+        ],
+        "aloft": true,
+        "beat_clock": true,
+        "wings": "wing_",
+        "leans": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
       "culling_margin": 7,
       "walk_blend": true,
       "aim_path": ["root", "pelvis", "thorax"],

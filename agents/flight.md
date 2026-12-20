@@ -131,6 +131,38 @@ The shared client `MixinCamera` applies impact shake, flight shake and roll at `
 factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
 camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping. Keep these disjoint hooks once each.
 
+## Bodies that never land
+
+A sheet with `locomotion.flight.aloft` (`low`, `travel`: blocks over the ground) is in flight from its first tick to
+its last (`DigimonEntity.neverLands`): always `FLYING`, no gravity, no takeoff, approach or landing, no ground gait, and
+`cruise_height` may be up to 8. It rests at `cruise_height` on its own and at `low` beside its tamer, and travels at
+`travel`. Its reserve is wind, not lift: flying easy brings it back, and spent it flies on without the boost.
+
+- **Alone** it flies as its rider would fly it. `AloftNavigation` (flying paths, each target lifted to `travel`, a way
+  over what a path cannot get round, the path's far points aimed at so it does not fly node to node) and
+  `AloftMoveControl` put the way to the path's next open point through `AerialHandling.soar`: it sets off by tipping
+  into its way, turns in arcs it rolls into, slows for a point inside its turning circle, flares off speed it does not
+  want and arrives braking into a hover. Over the last blocks, and on a way steeper than `STEEP`, it is a hoverer.
+  With no mount block it flies on `DigimonEntity.aloftHandling`'s plain numbers.
+- **Soaring** (`body.mount.flight.agility.soar`, `AerialMount.Soar`; a rider's handling too): the body is a wing, not a
+  platform. With nothing held it glides on, losing `coast` of its speed a tick and sinking by `sink`, and stops into a
+  hover only under `hover` of its cruise. A turn comes on over `turn_in` ticks. The back key at speed is a flare
+  (`flare` off the speed a tick, half of it back as height). Jump and dive at speed pull the path up and push it down
+  by up to `zoom` degrees, trading speed and height (`gravity`); in a hover they lift and lower it. A dive at the
+  ground levels out at `low`, and the dive key stops there: nothing lands it.
+- **Posed** by `FlightPose` with `flight.aloft` in the catalog: only the six postures and `wings_beat`, `wings_power`,
+  `wings_fold` are needed (no `takeoff`, `land` or walk). Optional clips: `fly_low` (the posture within reach of the
+  ground, taking the hover's share and the flare's by `FlightLook.low`), `wings_glide` (the wings held out, by `FlightLook.glide`: flying easy it beats for
+  `BEATING` ticks of every `ROUND` and rides the rest, and coasts with nothing held) and `fly_face` (on the body's
+  age over every posture: blinks). `beat_clock` runs the postures on the wing clock, so the body heaves in step with
+  its wings. A chain with `hangs` ([animation.md](animation.md#tails)) trails the body clear of the ground: its
+  points are lifted from 0.6 over that height (`TailChains.HELD`), none goes under 0.8 of it (`HARD`), and where the
+  plane holds one the links above are turned to within their bend of it (`ROOM` passes), so the body curves onto its
+  floor instead of folding there.
+
+Airdramon is the first ([species/airdramon.md](species/airdramon.md)); `airdramon_checks` pins the server side and
+`:fabric:nativeAirdramonTest` the pose and the chain.
+
 ## The steady handling
 
 A sheet without `agility` (Digmon) keeps the steady handling: `AerialHandling.target`, `step` and, with a `dive` block,

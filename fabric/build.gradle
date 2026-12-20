@@ -282,6 +282,15 @@ tasks.register('nativeDarkTyrannomonTest', JavaExec) {
 }
 tasks.named('check') { dependsOn tasks.named('nativeDarkTyrannomonTest') }
 tasks.register('nativeGarurumonTest', JavaExec) {
+tasks.register('nativeAirdramonTest', JavaExec) {
+    dependsOn tasks.named('nativeTestClasses')
+    classpath = sourceSets.nativeTest.runtimeClasspath
+    mainClass = 'com.digicube.fabric.client.model.NativeAirdramonRegressionTest'
+    workingDir = layout.buildDirectory.dir('native-airdramon-test').get().asFile
+    doFirst { workingDir.mkdirs() }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version) }
+}
+tasks.named('check') { dependsOn tasks.named('nativeAirdramonTest') }
     dependsOn tasks.named('nativeTestClasses')
     classpath = sourceSets.nativeTest.runtimeClasspath
     mainClass = 'com.digicube.fabric.client.model.NativeGarurumonRegressionTest'

@@ -55,6 +55,9 @@ public final class RiderControls {
     /** Field-of-view widening that follows the mount's speed over the ground, eased so the view never pumps. */
     private static float speedFov;
 
+    /** Development scenarios only: holds the dive key down or lets it go, as a rider's finger would. */
+    public static void scenarioDive(boolean down) { if (diveKey != null) diveKey.setDown(down); }
+
     /** Create and register the rider keys, then load the mounted camera preference. */
     public static void initKeys(KeyMapping.Category category, java.util.function.UnaryOperator<KeyMapping> register) {
         quickKey = register.apply(new KeyMapping("key.digicube.rider_quick", InputConstants.KEY_R, category));
@@ -81,20 +84,23 @@ public final class RiderControls {
     /** Poll mounted controls at the end of a client tick. */
     public static void tick(Minecraft minecraft) {
         DigimonEntity mount = RiderAttacks.mount(minecraft);
-        camera(minecraft, mount);
+        // The view, the dive key and what the body reports are the saddle's, whether or not the mount fights under its rider.
+        DigimonEntity ridden = minecraft.player != null && minecraft.player.getVehicle() instanceof DigimonEntity digimon
+                && digimon.rider() == minecraft.player ? digimon : null;
+        camera(minecraft, ridden);
         RiderAim.aimMount = null;
         RiderAim.aimHeights = null;
         grabPrey = mount == null || minecraft.gui.screen() != null ? null : mount.grabPrey();
-        DigimonEntity.localRiderDives = mount != null && minecraft.gui.screen() == null && diveKey.isDown();
+        DigimonEntity.localRiderDives = ridden != null && minecraft.gui.screen() == null && diveKey.isDown();
         DigimonEntity.localRiderDraws = false;
-        speed(mount);
-        seaSight(minecraft, mount);
+        speed(ridden);
+        seaSight(minecraft, ridden);
         // A jet swimmer's pulses run on this client, which moves the mount: the server passes each on to the others.
-        int pulse = mount == null ? -1 : mount.takeJetReport();
+        int pulse = ridden == null ? -1 : ridden.takeJetReport();
         if (pulse >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
             ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.JET_PULSE, PartyActionPayload.NO_MEMBER, pulse));
         // So do a sea mount's barrel rolls.
-        int roll = mount == null ? -1 : mount.takeRollReport();
+        int roll = ridden == null ? -1 : ridden.takeRollReport();
         if (roll >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
             ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.SWIM_ROLL, PartyActionPayload.NO_MEMBER, roll));
         if (mount == null || minecraft.gui.screen() != null) {

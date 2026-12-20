@@ -102,7 +102,7 @@ public final class ScanRegressionTest {
 
     private static void checkFamilies() {
         check(DigimonFamilies.all().equals(List.of(KOROMON, TSUNOMON, BUKAMON, MOTIMON, YOKOMON)), "five families, Koromon's, Tsunomon's, Bukamon's, Motimon's and Yokomon's");
-        check(DigimonFamilies.members(YOKOMON).equals(List.of(YOKOMON, Constants.id("muchomon"))) && DigimonFamilies.of(Constants.id("muchomon")).equals(YOKOMON), "a family with no Champion in the catalog yet is as long as its forms");
+        check(DigimonFamilies.members(YOKOMON).equals(List.of(YOKOMON, Constants.id("muchomon"), Constants.id("airdramon"))) && DigimonFamilies.of(Constants.id("airdramon")).equals(YOKOMON), "a family of one line is as long as its forms");
         check(DigimonFamilies.of(Constants.id("greymon")).equals(KOROMON) && DigimonFamilies.of(Constants.id("darktyrannomon")).equals(TSUNOMON)
                 && DigimonFamilies.of(Constants.id("shellmon")).equals(BUKAMON) && DigimonFamilies.of(Constants.id("digmon")).equals(MOTIMON)
                 && DigimonFamilies.of(KOROMON).equals(KOROMON), "every form belongs to its first form's family");
