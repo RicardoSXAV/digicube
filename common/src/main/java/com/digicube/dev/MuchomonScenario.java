@@ -146,6 +146,7 @@ final class MuchomonScenario {
         CHECKS.add(new Named("learns a player's beat and is not fooled when they stop", new Duel()));
         // His beak finds a beast of the game's own: a cow struck dies at once, a sturdy one runs and is pecked again and again.
         var cow = net.minecraft.world.entity.EntityTypes.COW;
+        CHECKS.add(new Named("pecks a chicken against a wall", new ClosePeck()));
         CHECKS.add(new Named("brings a cow down", new Prey(cow, false, 1200, p -> p.downAt >= 0 && p.downAt <= 100)));
         CHECKS.add(new Named("pecks a running cow", new Prey(cow, true, 1200, p -> p.casts >= 15 && p.missShare() <= .1 && p.idle <= 100)));
         CHECKS.add(new Named("pecks a running chicken", new Prey(net.minecraft.world.entity.EntityTypes.CHICKEN, true, 1200, p -> p.casts >= 10 && p.missShare() <= .15 && p.idle <= 300)));
@@ -401,6 +402,38 @@ final class MuchomonScenario {
             return wanted.test(this);
         }
         @Override public String report() { return note; }
+    }
+
+    /** The early part of the thrust has to fit between the bird and the wall behind a small target. */
+    private static final class ClosePeck implements Check {
+        private final BlockPos wall = new BlockPos(0, CombatScenario.FLOOR_Y, 2);
+        private DigimonEntity bird;
+        private LivingEntity chicken;
+        private DigimonAttack beak;
+        private float health;
+
+        @Override public void start(ServerLevel level) {
+            level.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
+            var prey = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
+            prey.setPos(.5, wall.getY(), wall.getZ() - prey.getBbWidth() / 2 - .01);
+            prey.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            sturdy(prey);
+            level.addFreshEntity(prey);
+            chicken = prey;
+            bird = body(level, "muchomon", new Vec3(.5, wall.getY(), wall.getZ() - .88), 0, false);
+            beak = bird.speciesAttacks().getFirst();
+        }
+
+        @Override public Boolean tick(ServerLevel level, int tick) {
+            bird.setTarget(null);
+            if (tick < 5) return null;
+            if (tick == 5) {
+                health = chicken.getHealth();
+                if (bird.castCompound(beak, chicken)) return null;
+            } else if (bird.isAttacking()) return null;
+            level.setBlock(wall, Blocks.AIR.defaultBlockState(), 3);
+            return chicken.getHealth() < health && bird.gauge(beak) == 1;
+        }
     }
 
     /** A beast of the game's own that never strikes back and runs once struck: how many of his pecks land, and how soon it is down. */

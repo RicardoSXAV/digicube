@@ -22,6 +22,18 @@ colours (`TectonicWaveRenderer`, vanilla's `breezeWind` type), so any depth come
 `"face_camera": ["note"]` turns every part whose name starts so to the camera about the vertical, so a flat picture never
 shows its edge. Such a part lies in the plane across x with its front at +x; its clip may rock it (`xRot`), never turn it.
 
+For the partner under the crosshair, `IdleSprites` also draws the idle's opaque sprite pixels into the filtered blue
+outline with the world's depth test. The main pass ends before that filter runs. `MixinIdleSprites` waits for the
+world's prepared frame to close, while its depth is still intact. The extra draw runs only during the sprites'
+visibility windows, so the idle's pauses cost no second pass.
+
+The optional `flower.attack_effects` overrides the body's `attack_effects` for the flower clip alone,
+with the same keys and the flower's clock.
+
+A body with `sway` may also map `gauge_N` and `gauge_M_N` in `attack_effects.clips`. The former shows step N of the
+synced gauge, the latter plays once on a change from M to N before the loop resumes. Missing clips draw nothing.
+This layer faces the camera at the caster's feet and keeps playing through attacks, independently of the eased sway.
+
 ## Shader packs
 
 A shader pack (Iris) draws the level with a program of its own for each of vanilla's pipelines and skips a pipeline

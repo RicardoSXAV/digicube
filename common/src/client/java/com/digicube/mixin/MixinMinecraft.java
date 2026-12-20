@@ -3,6 +3,7 @@ package com.digicube.mixin;
 import com.digicube.Constants;
 import com.digicube.client.ClientDumpScenario;
 import com.digicube.client.ClientScenarioRun;
+import com.digicube.client.scenes.CarnivalScenario;
 import com.digicube.client.scenes.ClientScenes;
 import com.digicube.client.scenes.FlightFilm;
 import com.digicube.client.scenes.FlowerScenario;
@@ -16,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The client's own hooks that every loader shares: the line that proves the mixins apply, and the client scenarios
- * ({@link ClientDumpScenario}, {@link ClientScenes}, {@link MarksScenario}, {@link FlowerScenario}, {@link FlightFilm}), run at the end of each client tick with no
- * loader event, and the marks scenario's look at each frame before it is drawn. Scenes may also give input just before
+ * ({@link ClientDumpScenario}, {@link ClientScenes}, {@link MarksScenario}, {@link FlowerScenario}, {@link FlightFilm},
+ * {@link CarnivalScenario}), run at the end of each client tick with no loader event, and the marks scenario's look at each frame before it is drawn. Scenes may also give input just before
  * vanilla ticks a screen. Shared client code reaches the dump in {@code common}'s main and the scenes runner beside it.
  *
  * <p>A mixin edits a vanilla class at load time. Reach for one only when there is
@@ -45,6 +46,7 @@ public class MixinMinecraft {
         MarksScenario.tick((Minecraft) (Object) this);
         FlowerScenario.tick((Minecraft) (Object) this);
         FlightFilm.tick((Minecraft) (Object) this);
+        CarnivalScenario.tick((Minecraft) (Object) this);
     }
 
     @Inject(at = @At("HEAD"), method = "renderFrame")

@@ -14,8 +14,8 @@ open gauges in [compound-attacks.md](../compound-attacks.md#open-gauges), counte
 - The face moves: each eye has its pupil, glint and two lids as parts of their own, the beak opens through `jaw` and
   `tongue`, and the clips key them (twelve expressions). `muchomon_blink` shuts the eyes in windows of the idle.
 - Every clip leads with the hips and lets the chest, head and antennae follow late. `walk` and `run` are lattices (the run
-  from 0.067 blocks a tick), `strafe_*` are a step or two aside, the wings folded (spread, they read as a crab's claws),
-  `pivot_*` small steps on the spot.
+  from 0.067 blocks a tick). In `walk_back` and `strafe_*` each foot plants for half the cycle. The wings counter the
+  hips, keeping a quarter of the fighting sway over a full step back or aside. `pivot_*` takes small steps on the spot.
 - `sway_0` to `sway_3` are his fighting stance for no beat to three (`sway` in `ground_models.json`), from a small bounce to the
   whole body dancing; he moves up to 1.2 times as fast with the Rhythm full (`tempo`).
 
@@ -41,9 +41,10 @@ for 60 ticks, his only mark. Unanswered, he trips for 26 ticks and is Exposed hi
 
 ## Effects
 
-`muchomon_fx` draws them all, unshaded: a plume and streamers along the beak, hibiscus petals, a star and feathers where a blow
-lands (`contact_parts`, never on a miss), the bib's triangles flat on the floor under the dances, and one flat note a beat held,
-turned to the camera (`facing` parts). The idle's `song` and the sways have clips of their own in it.
+The three notes above the crown read the synced Rhythm. Gold is one beat, green is the second and red the third. Each
+12-pixel note springs up on a hit. The drop pulls the three into the dive. `carnival_fx` uses the [gauge clips](../effects.md#sprites-in-their-own-colours)
+alongside the caster clips. Each hit window gates a hollow flash and a few feathers (`strike0`, `strike1`, `strike2` in
+`contact_parts`). The turn, slap arc, four guard chevrons and stumble stars play even on a miss.
 
 ## Tactics
 
@@ -91,11 +92,16 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
 - `muchomon_checks`: each form at its beats, three sizes of foe and eight headings; a beat a landed peck and none for a miss; the
   Rhythm lost, spent and saved; each Rookie's blow, a zombie's and a spider's turned away and each kind of shot not; a miss
   stumbles; no dance for a shooter; a zombie's beat learnt, and a player's; the ledge; whole fights against three zombies, a
-  skeleton, two Agumon, a Golemon and a Gomamon in its pool; a cow and a chicken hunted, on flat and rough ground and a
+  skeleton, two Agumon, a Golemon and a Gomamon in its pool; a chicken against a wall, a cow and a chicken hunted on flat and rough ground and a
   step up, by himself and on his tamer's orders (pecks that miss, waits beside the prey, `[muchomon] missed` lines); the
   flower borrowed and planted back as a stand-in tamer sees it, the server's block unchanged throughout, every way the
   borrowing can end early, a flower broken or built over in his hand, a player arriving halfway, two Muchomon and one flower,
   and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+- `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): a retreat and both sidesteps, the jab, two
+  alternating sambas, the drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
+  Set `DIGICUBE_CARNIVAL_FPS=60` for three renders per tick in `digicube_carnival_60`, with the same checks.
+  `[client-carnival]` checks the step directions, clips, gauge steps, note outlines in side-view pixels, strikes, exposure and travel. The run ends with
+  `[client-scenario] PASS|FAIL carnival`.
 - `flower` (`DIGICUBE_CLIENT_SCENARIO=flower` on `:fabric:runClient`, `FlowerScenario`, window hidden): the habit drawn by
   the game in the scenes world, the level frozen and stepped a tick at a time, every tick from six cameras around him
   (`digicube_flower/<view>/<frame>.png` in the game directory); while he holds the flower each view is drawn again with his
@@ -104,6 +110,6 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   fifth of the flower's pixels change; `light`: in his claws it keeps at least 88 % of the brightness it had in the ground;
   `whole`: the clip runs to its end. Each logs `[client-flower] PASS|FAIL <check>`, the run `[client-scenario] PASS|FAIL
   flower`.
-- `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted feet, the gait's numbers,
-  the lids, the sways and the flower's place in the wing and on the ground.
+- `:fabric:nativeMuchomonTest`: the striking parts inside the server's volumes on every tick, planted soles in retreat and each sidestep,
+  the eight notes rising from the bill during the idle song, the lids, the sways and the flower's place in the wing and on the ground.
 - `CounterAttacksRegressionTest` (in `speciesTest`): the blows a counter answers.

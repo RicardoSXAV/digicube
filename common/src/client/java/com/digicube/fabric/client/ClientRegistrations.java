@@ -87,7 +87,7 @@ public final class ClientRegistrations {
         layers.add(new Layer(MarchingFishesModel.LAYER, MarchingFishesModel::createBodyLayer));
         var casterEffects = new LinkedHashSet<>(List.of("rock_punch_fx", "tectonic_fist_fx"));
         for (var definition : NativeGroundModel.definitions().values())
-            if (definition.attackEffects() != null) casterEffects.add(definition.attackEffects().effect());
+            casterEffects.addAll(definition.effectModels());
         for (String effect : casterEffects) layers.add(effect(effect));
         // A move's forms share one effect model: one layer each.
         var authoredEffects = new LinkedHashSet<String>();

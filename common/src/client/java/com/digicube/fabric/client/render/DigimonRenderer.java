@@ -92,8 +92,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         for (var definition : com.digicube.fabric.client.model.NativeGroundModel.definitions().values()) {
             if (!models.containsKey(definition.species())) models.put(definition.species(), new com.digicube.fabric.client.model.NativeGroundModel(
                     context.bakeLayer(definition.layer()), definition));
-            if (definition.attackEffects() != null) {
-                String effect = definition.attackEffects().effect();
+            for (String effect : definition.effectModels()) {
                 if (!attackEffects.containsKey(effect)) attackEffects.put(effect, new com.digicube.fabric.client.model.NativeEffectModel(
                         context.bakeLayer(com.digicube.fabric.client.model.NativeEffectModel.layer(effect)), effect));
             }
@@ -186,40 +185,73 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         state.sinceChain = entity.sinceChain(partial);
     }
 
+    /** Optional gauge_N loops and gauge_M_N transitions in the caster's effect model. */
+    private void gaugeEffect(DigimonEntity entity, DigimonRenderState state, float partialTick,
+                             com.digicube.fabric.client.model.NativeGroundModel.AttackEffects effects, int steps) {
+        int level = Math.round(entity.shownGauge() * steps);
+        int from = Math.round(entity.previousGauge() * steps);
+        float elapsed = entity.ticksSinceGaugeChange() + partialTick;
+        String transition = effects.clips().get("gauge_" + from + "_" + level);
+        boolean changing = transition != null && elapsed < attackEffects.get(effects.effect()).length(transition);
+        String clip = changing ? transition : effects.clips().get("gauge_" + level);
+        if (clip == null) return;
+        if (state.gaugeEffect == null) state.gaugeEffect = new NativeEffectState();
+        var fx = state.gaugeEffect;
+        fx.clip = clip;
+        fx.tick = changing ? elapsed : state.ageInTicks;
+        fx.scale = state.modelScale;
+        fx.unshaded = effects.unshaded();
+        fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
+        state.gaugeEffectName = effects.effect();
+    }
+
     /**
      * The fighting sway ({@code sway}) and the flower in its hand ({@code flower}), and the effects drawn with them and with
      * the idle, on the body's own clock: {@code attack_effects} may name a clip for the idle, each sway and the flower's.
      */
     private void swayAndFlower(DigimonEntity entity, DigimonRenderState state, float partialTick) {
+        state.idleEffect = false;
+        state.gaugeEffectName = null;
         state.sway = state.swayGauge = 0;
         state.flowerTick = -1;
         state.flowerWeight = 1;
         state.flower = null;
         if (!(models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)) return;
         var look = ground.definition();
-        if (!look.sway().isEmpty()) { state.sway = entity.getSway(partialTick); state.swayGauge = entity.getSwayGauge(partialTick); }
+        if (!look.sway().isEmpty()) {
+            state.sway = entity.getSway(partialTick);
+            state.swayGauge = entity.getSwayGauge(partialTick);
+            if (look.attackEffects() != null && entity.isAlive())
+                gaugeEffect(entity, state, partialTick, look.attackEffects(), look.sway().size() - 1);
+        }
         if (look.flower() != null) {
             state.flowerTick = entity.getFlowerTick(partialTick);
             state.flowerWeight = entity.getFlowerWeight(partialTick);
             if (state.flowerTick >= look.flower().from() && state.flowerTick < look.flower().until())
                 state.flower = entity.shownFlower().orElse(null);
         }
-        if (look.attackEffects() == null || state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
+        if (state.attackEffectName != null || state.attackAnimation.isStarted() || !entity.isAlive()) return;
         String clip = null;
         float tick = state.ageInTicks;
         if (state.flowerTick >= 0) { clip = look.flower().clip(); tick = state.flowerTick; }
+        else if (look.attackEffects() == null) return;
         else if (state.sway > .6F) clip = look.sway().get(Math.round(state.swayGauge * (look.sway().size() - 1)));
-        else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden && entity.onGround()) clip = "idle";
-        String effect = clip == null ? null : look.attackEffects().clips().get(clip);
+        else if (state.sway < .1F && state.groundAnimationAmount < .05F && !state.isBeingRidden
+                && look.attackEffects().clips().containsKey("idle") && entity.standingOnGround()) clip = "idle";
+        if (clip == null) return;
+        var effects = look.effectsFor(clip);
+        if (effects == null) return;
+        String effect = effects.clips().get(clip);
         if (effect == null) return;
-        var model = attackEffects.get(look.attackEffects().effect());
+        var model = attackEffects.get(effects.effect());
         if (model.loops(effect)) tick %= model.length(effect);
         else if (tick > model.length(effect)) return;
         var fx = state.attackEffect;
         fx.root = null; fx.clip = effect; fx.tick = tick; fx.scale = state.modelScale; fx.offset = net.minecraft.world.phys.Vec3.ZERO;
         fx.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; fx.outlineColor = 0; fx.hidden = java.util.Set.of();
-        fx.unshaded = look.attackEffects().unshaded(); fx.faceCamera = look.attackEffects().faceCamera();
-        state.attackEffectName = look.attackEffects().effect();
+        fx.unshaded = effects.unshaded(); fx.faceCamera = effects.faceCamera();
+        state.idleEffect = "idle".equals(clip);
+        state.attackEffectName = effects.effect();
     }
 
     @Override
@@ -239,10 +271,18 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             fx.yaw=state.bodyRot;fx.scale=state.modelScale;fx.lightCoords=state.lightCoords;
             TectonicWaveRenderer.submitEffect(fistEffect,"rock_punch_fx",fx,poseStack,collector);
         }
+        if (!state.isInvisible && state.gaugeEffectName != null) {
+            state.gaugeEffect.yaw = cameraState.yRot;
+            TectonicWaveRenderer.submitEffect(attackEffects.get(state.gaugeEffectName), state.gaugeEffectName,
+                    state.gaugeEffect, poseStack, collector);
+        }
         if (!state.isInvisible && state.attackEffectName != null) {
             state.attackEffect.yaw = state.bodyRot;
             state.attackEffect.cameraYaw = cameraState.yRot;
-            TectonicWaveRenderer.submitEffect(attackEffects.get(state.attackEffectName), state.attackEffectName, state.attackEffect, poseStack, collector);
+            var effect = attackEffects.get(state.attackEffectName);
+            TectonicWaveRenderer.submitEffect(effect, state.attackEffectName, state.attackEffect, poseStack, collector);
+            if (state.idleEffect && state.outlineColor == com.digicube.fabric.client.party.PartyClient.AIM_OUTLINE)
+                IdleSprites.keepVisible(effect, state.attackEffectName, state.attackEffect, poseStack, cameraState);
         }
         if (state.riderAim.heights != null) {
             // A ghost of the stone with the white outline a targeted enemy gets: what would rise, where, before it is cast.
@@ -398,7 +438,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         }
         swayAndFlower(entity, state, partialTick);
         if (state.viewedClip != null && models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel ground)
-            com.digicube.fabric.client.dev.ClipView.effect(ground.definition().attackEffects(), attackEffects, state);
+            com.digicube.fabric.client.dev.ClipView.effect(ground.definition().effectsFor(state.viewedClip), attackEffects, state);
         if (state.flowerTick >= 0 || entity.isFlyingMovement() || (entity.canSwim() && state.swimAnimationAmount > 0.01F) || state.isBeingRidden
                 || state.attackAnimation.isStarted() && state.attackDefinition != null && state.attackDefinition.locksBodyFacing()) {
             // Swimming, riding and committed attacks turn the entire creature.

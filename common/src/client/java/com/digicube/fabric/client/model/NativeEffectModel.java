@@ -33,6 +33,8 @@ public final class NativeEffectModel extends EntityModel<NativeEffectState> {
         }
     }
     public boolean has(String clip) { return animation.has(clip); }
+    /** Whether a sprite with a visibility track is on screen at this point of the clip. */
+    public boolean showsSprite(String clip, float tick) { return animation.showsPart(clip, tick); }
     /** Whether the clip loops (a projectile's flight that plays on its age rather than stopping at a hold). */
     public boolean loops(String clip) { return animation.loops(clip); }
     /** The clip's length in ticks. */

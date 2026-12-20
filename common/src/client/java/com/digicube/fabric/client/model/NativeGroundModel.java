@@ -141,6 +141,18 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
                              java.util.List<TailChains.Tail> tails, Paws paws, SerpentSpine.Spine spine, boolean glow, Rush rush,
                              FlightPose.Spec flight, Spin spin, Mouth mouth, float[] pouncePivot, float[] pounceAirPivot,
                              Map<String, StanceLook> stances, java.util.List<String> glowParts, java.util.List<String> sway, Flower flower) {
+        /** A flower may carry its own effect model, independent of the body and combat clips. */
+        public AttackEffects effectsFor(String clip) {
+            return flower != null && flower.effects() != null && flower.clip().equals(clip) ? flower.effects() : attackEffects;
+        }
+
+        public java.util.List<String> effectModels() {
+            var names = new java.util.ArrayList<String>();
+            if (attackEffects != null) names.add(attackEffects.effect());
+            if (flower != null && flower.effects() != null) names.add(flower.effects().effect());
+            return names;
+        }
+
         public ModelLayerLocation layer() { return new ModelLayerLocation(species, "main"); }
         public Identifier geometry() { return species.withPath("models/entity/" + species.getPath() + ".mesh.json"); }
         public Identifier animation() { return species.withPath("models/entity/" + species.getPath() + ".animation.json"); }
@@ -157,7 +169,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
      * The flower it borrows ({@code flower} in the catalog; FlowerGoal): the part it is held at (no cubes of its own: the
      * block is drawn standing on it), the clip, and the ticks of the clip it is in the hand.
      */
-    public record Flower(java.util.List<String> path, String clip, float from, float until) {}
+    public record Flower(java.util.List<String> path, String clip, float from, float until, AttackEffects effects) {}
 
     public record TextureWindow(String clip, float from, float until, Identifier texture) {}
 
@@ -1345,7 +1357,9 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         // Facing a foe it stands in its sway, livelier with every step of its gauge; on the move only its upper body keeps it.
         float sway = definition.sway().isEmpty() ? 0 : Math.clamp(state.sway, 0, 1) * (1 - water);
         gaitClip("idle", state.ageInTicks, (1 - amount)*(1-water)*weight*(1-sway), crouch);
-        if (sway > 0) sway(state, weight * sway * (1 - amount), null);
+        // The sway runs on a separate clock. Fade it off the feet by the first moving column.
+        float standing = upperParts == null ? 1 - amount : Math.max(0, 1 - 4 * amount);
+        if (sway > 0) sway(state, weight * sway * standing, null);
         // The lattice excludes the idle-at-zero contribution. Its amplitude zero
         // is rest, so the independent idle clock never doubles body or tail motion.
         // A species with a run clip mixes it in as the pace passes the walk's authored speed; both share the gait phase.
@@ -1375,8 +1389,11 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
             pivotPose(state, pivot, amount, amount*(1-water)*weight*(1-run));
         }
         if (sway > 0 && amount > 0 && upperParts != null) {
-            fromRest(upperParts, 1 - sway * amount * weight);
-            sway(state, weight * sway * amount, upperParts);
+            // Keep the weight shift and the counter-swing of the wings on a retreat or sidestep.
+            float across = animations.blendNames().contains("walk_back") ? (1 - state.gaitShares[0]) * (1 - run) : 0;
+            float dance = weight * sway * (1 - standing) * (1 - .75F * across * amount);
+            fromRest(upperParts, 1 - dance);
+            sway(state, dance, upperParts);
         }
         if(definition.amphibious()) {
             float power=Math.clamp(state.swimMotionAmount,0,1);
@@ -1652,7 +1669,7 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
     private static Flower flower(com.google.gson.JsonObject config) {
         if (!config.has("flower")) return null;
         var f = config.getAsJsonObject("flower");
-        return new Flower(strings(f, "path"), f.get("clip").getAsString(), f.get("from").getAsFloat(), f.get("until").getAsFloat());
+        return new Flower(strings(f, "path"), f.get("clip").getAsString(), f.get("from").getAsFloat(), f.get("until").getAsFloat(), attackEffects(f));
     }
 
     private static AttackEffects attackEffects(com.google.gson.JsonObject config) {
