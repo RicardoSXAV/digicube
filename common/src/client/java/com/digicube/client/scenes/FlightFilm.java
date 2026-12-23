@@ -124,6 +124,75 @@ public final class FlightFilm {
      */
     private record Shot(String name, Who who, int ticks, BiConsumer<Scene, Integer> server, BiConsumer<Minecraft, Integer> client, List<Cam> cams) {}
 
+    private static Shot fledgling(String name, int ticks, List<Cam> views) {
+        return new Shot(name,Who.WILD,ticks,(s,t) -> {
+            boolean duel=name.startsWith("duel_");
+            boolean air=name.equals("bird_air");
+            boolean moving=name.equals("bird_run") || name.equals("bird_walk");
+            boolean fire=moving || name.equals("bird_stop") || name.equals("bird_wall") || name.equals("bird_fire") || name.equals("bird_break") || name.equals("bird_close") || air;
+            if (t==-LEAD) {
+                s.tamer.setGameMode(GameType.SPECTATOR);
+                s.place(X,air ? 1.25 : 0,moving ? Z-2.4 : Z,0);
+                for (int x=-1;x<=1;x++) for (int y=0;y<3;y++)
+                    s.level.setBlock(BlockPos.containing(X+x,G+y,Z+3),Blocks.AIR.defaultBlockState(),3);
+                if (!duel) s.body.removeAllGoals(g->true);
+                if (air) {
+                    s.body.setNoGravity(true);
+                    s.body.setFlightPhase(com.digicube.entity.ai.FlightPhase.FLYING);
+                }
+                s.body.joinBattleSide(1);
+                String enemy=duel ? name.substring(5) : "agumon";
+                s.dummy=DigimonEntity.spawnWild(s.level,DigimonSpeciesRegistry.getOrThrow(Constants.id(enemy)),
+                        20,new Vec3(X,G,Z+(duel ? 7.25 : moving ? 3.85 : fire ? 5.7 : 2.36)));
+                if (!duel) s.dummy.removeAllGoals(g->true);
+                else s.body.setHealth(35);
+                s.dummy.joinBattleSide(2);
+                s.dummy.setYRot(180);
+                s.dummy.yHeadRot=s.dummy.yBodyRot=180;
+            }
+            var breath=com.digicube.digimon.DigimonSpeciesBootstrap.SPIRAL_TWISTER;
+            var wing=com.digicube.digimon.DigimonSpeciesBootstrap.PIYORIN_ATTACK;
+            if (t==-3 && moving)
+                s.body.getNavigation().moveTo(X,G,Z+3,s.body.modifierForPace(name.equals("bird_run") ? .19 : s.body.walkPace()));
+            if (t==(moving ? 10 : 4)) {
+                s.body.getNavigation().stop();
+                s.body.setTarget(s.dummy);
+                if (duel) s.dummy.setTarget(s.body);
+                else s.body.startAttack(fire ? breath : wing,s.dummy);
+            }
+            if (t==9 && name.equals("bird_wall"))
+                for (int x=-1;x<=1;x++) for (int y=0;y<3;y++)
+                    s.level.setBlock(BlockPos.containing(X+x,G+y,Z+3),Blocks.STONE_BRICKS.defaultBlockState(),3);
+            if (t>=7 && t<=10 && name.equals("bird_miss")) s.dummy.setDeltaMovement(.49,0,0);
+            if (t==30 && name.equals("bird_wait")) s.body.startAttack(wing,s.dummy);
+            if (t==10 && name.equals("bird_break") || t==10 && name.equals("bird_cut")
+                    || t==18 && name.equals("bird_stop")) s.body.interruptAttack();
+            if (t==16 && name.equals("bird_pair") || t==19 && name.equals("bird_late")) s.body.startAttack(wing,s.dummy);
+            if (t==16 && name.equals("bird_chain")) s.body.startAttack(breath,s.dummy);
+            if (t>=24 && t<=34 && name.equals("bird_close")) s.dummy.setDeltaMovement(0,0,-.35);
+            if (t==38 && name.equals("bird_close")) s.body.startAttack(wing,s.dummy);
+        },null,views);
+    }
+
+    private static List<Shot> fledglingShots() {
+        var side=new Cam("side",Kind.TRACK,86,3.9,.54,-2.65,-.24);
+        var front=new Cam("front",Kind.TRACK,22,6.1,.68,-2.2,-.17);
+        var low=new Cam("low",Kind.TRACK,-61,4.45,.2,-1.85,-.17);
+        var near=new Cam("quarter",Kind.TRACK,-56,2.32,.49,-.8,-.14);
+        var high=new Cam("above",Kind.TRACK,159,1.9,2.1,-.85,-.25);
+        var back=new Cam("bank",Kind.TRACK,-121,4.3,.98,-1.48,-.12);
+        var play=new Cam("field",Kind.FIXED,6.2,3.5,3.7,-1.45,-.3);
+        return List.of(fledgling("bird_fire",44,List.of(side,front,low)),
+                fledgling("bird_pair",40,List.of(near,high)),fledgling("bird_break",24,List.of(near)),
+                fledgling("bird_late",45,List.of(low)),fledgling("bird_miss",29,List.of(near)),
+                fledgling("bird_air",46,List.of(side,low)),fledgling("bird_chain",57,List.of(low)),
+                fledgling("bird_run",52,List.of(low)),fledgling("bird_walk",52,List.of(side)),
+                fledgling("bird_cut",27,List.of(near)),fledgling("bird_stop",43,List.of(side)),
+                fledgling("bird_wall",44,List.of(side,back)),fledgling("bird_wait",55,List.of(near)),
+                fledgling("bird_close",62,List.of(side)),fledgling("duel_muchomon",103,List.of(play)),
+                fledgling("duel_agumon",98,List.of(play)),fledgling("duel_betamon",95,List.of(play)));
+    }
+
     private static Shot wind(String name, int frames, boolean fly, int hold, int shot, List<Cam> cameras) {
         return new Shot(name,Who.RIDDEN,frames,(s,t) -> {
             if (t==-LEAD) {
@@ -299,7 +368,7 @@ public final class FlightFilm {
             if (ONLY == null) clear(folder);
             return true;
         });
-        for (Shot shot : SHOTS) {
+        for (Shot shot : SPECIES.equals("piyomon") ? fledglingShots() : SHOTS) {
             if (ONLY != null && !shot.name().matches(ONLY)) continue;
             if (shot.name().equals("ride_double") && !"airdramon".equals(SPECIES)) continue;
             if (shot.name().startsWith("wind_") && (ONLY==null || !"airdramon".equals(SPECIES))) continue;
@@ -353,7 +422,7 @@ public final class FlightFilm {
         scene.tamer.setGameMode(GameType.CREATIVE);
         Digivices.replace(scene.tamer, new ItemStack(DCItems.DIGIVICE));
         var flight = DigimonSpeciesRegistry.getOrThrow(Constants.id(SPECIES)).locomotion().flight();
-        if (flight == null || flight.aloft() == null) throw new IllegalStateException(SPECIES + " is not a body that never lands");
+        if (flight == null || flight.aloft() == null && !SPECIES.equals("piyomon")) throw new IllegalStateException(SPECIES + " is not a body that never lands");
         scene.cruise = flight.speed();
     }
 
@@ -363,7 +432,7 @@ public final class FlightFilm {
         if (scene.dummy!=null) { scene.dummy.discard(); scene.dummy = null; }
         if (scene.tamer.isPassenger()) scene.tamer.stopRiding();
         boolean partner = who != Who.WILD;
-        if (scene.body != null && scene.body.isAlive() && (made != Who.WILD) == partner) return;
+        if (scene.body != null && scene.body.isAlive() && (made != Who.WILD) == partner && !scene.body.fledgling()) return;
         if (scene.body != null) {
             if (made != Who.WILD) throw new IllegalStateException("the wild shots come before the partner's");
             scene.body.discard();
@@ -504,6 +573,13 @@ public final class FlightFilm {
             };
         }
         aim(him, cam);
+        if (TRACE && him.fledglingFrame()!=null) {
+            var cast=him.fledglingFrame();
+            Constants.LOG.info("[client-film] attack {} {} t={} clock={} clip={} age={} wing={} contacts={} position={}",
+                    shot.name(),cam.name(),t,him.level().getGameTime()-cast.start(),cast.clip(),
+                    him.attackAnimationState.isStarted() ? him.attackAnimationState.getTimeInMillis(him.tickCount)/50F : -1,
+                    cast.wing().size(),cast.impacts().size(),him.position());
+        }
         if (TRACE && t % 10 == 0) Constants.LOG.info(String.format(Locale.ROOT, "[client-film] TRACE %s t=%d at=(%.1f %.1f %.1f) v=(%.2f %.2f %.2f) dives=%s",
                 shot.name(), t, him.getX(), him.getY(), him.getZ(), him.getDeltaMovement().x, him.getDeltaMovement().y, him.getDeltaMovement().z, DigimonEntity.localRiderDives));
         pending++;

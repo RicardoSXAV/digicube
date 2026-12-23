@@ -234,6 +234,7 @@ final class BalanceScenario {
             double leftWhenWinning = rounds.stream().filter(r -> r.winner().equals(side.name())).mapToDouble(Round::winnerHealthLeft).average().orElse(0);
             Constants.LOG.info(String.format(Locale.ROOT, "[balance] %s: casts %s, %.1f crits and %.1f dodges per round, Cracked %.2f times per round, took %.1f damage per round, kept %.0f%% health when winning; tactics %s",
                     side.name(), side.casts, (double) side.crits / rounds.size(), (double) side.dodges / rounds.size(), (double) side.cracked / rounds.size(), taken, leftWhenWinning * 100, new TreeMap<>(side.species.tactics().describe())));
+            if (!side.skills.isEmpty()) Constants.LOG.info("[balance] {} totals {}", side.name(), side.skills);
             skillVerdict(side);
         }
         level.getServer().halt(false);

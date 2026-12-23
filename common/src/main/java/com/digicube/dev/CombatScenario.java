@@ -88,6 +88,7 @@ public final class CombatScenario {
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
         if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
         if (NAME.equals("muchomon_checks")) { MuchomonScenario.tick(level); return; }
+        if (NAME.equals("fledgling_checks")) { FledglingScenario.tick(level); return; }
         if (NAME.equals("party_glide_checks")) { PartyGlideScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }

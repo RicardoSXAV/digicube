@@ -14,6 +14,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `<caster>_vs_<prey>[@terrain][+duel][+behind]` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
 | `balance:<a>_vs_<b>` | rounds to the death | [Balance runs](testing.md#balance-runs) |
 | `gait_checks[:<species>]` | paces against strides | [Gait checks](testing.md#gait-checks) |
+| `fledgling_checks` | Spiral Twister, both wing charges, collision, orders and landing | [Biyomon](species/piyomon.md#checks) |
 | `party_glide_checks` | short catch-up flight, descent and release from each party slot | [Biyomon](species/piyomon.md#checks) |
 | `locomotion_checks[:<species>,...\|:all]` | a body moving on its own AI, wild, following and fighting, as a client sees it | [Locomotion checks](testing.md#locomotion-checks) |
 | `rider_checks` | rider attacks cast by a stand-in rider | [mounts.md](mounts.md#rider-attacks) |
@@ -96,7 +97,7 @@ structure remain separate checks.
 are checked without a window by `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
 guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nativeStanceTest` in
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
-`nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
+`nativeFledglingTest` in [species/piyomon.md](species/piyomon.md#checks), `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
 `:fabric:clientDumpProviderTest` checks the client dump's particle-provider lookup against numeric-keyed
 and identifier-keyed resources, preserving stored provider identity and missing entries without creating particles.
