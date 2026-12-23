@@ -33,6 +33,8 @@ public final class DigimonFlightGoal extends Goal {
     private boolean finished;
     /** This flight is a sortie: it fights on the wing (the sheet's flight.sortie) rather than catching up or escaping. */
     private boolean sortie;
+    private boolean crossing;
+    private int blockedFight;
     /** Where a sortie is going: up to its perch for a shot (and to wait there), or in beside the prey for a blow. */
     private enum Plan { PERCH, STRIKE }
     private Plan plan = Plan.PERCH;
@@ -74,7 +76,11 @@ public final class DigimonFlightGoal extends Goal {
                 || Math.abs(owner.getY() - mob.getY()) > 2 && mob.distanceToSqr(owner) > 36
                 || blockedFollowTicks >= 20);
         sortie = !escaping && sortieWanted();
-        if (!escaping && !catchUp && !sortie) return false;
+        boolean obstacle = !escaping && prey != null && prey.isAlive() && mob.fledgling()
+                && mob.distanceToSqr(prey)<64 && (!mob.hasLineOfSight(prey) || prey.getY()-mob.getY()>1.25);
+        blockedFight = obstacle ? blockedFight+1 : 0;
+        crossing = blockedFight>=3;
+        if (!escaping && !catchUp && !sortie && !crossing) return false;
         // Leave room for the raised covers and a full body, not merely a ray through the ceiling.
         double width = Math.max(mob.getBbWidth(), data.clearanceWidth());
         AABB launchSpace = new AABB(mob.getX()-width/2, mob.getY(), mob.getZ()-width/2,
@@ -108,7 +114,8 @@ public final class DigimonFlightGoal extends Goal {
         navigation.setCanOpenDoors(false);
         mob.useFlightNavigation(navigation, new DigimonFlightMoveControl(mob));
         boolean recovering = mob.needsFlightLanding();
-        if (recovering) sortie = false;
+        if (recovering) sortie = crossing = false;
+        blockedFight=0;
         grounding = recovering;
         lastWingCast = planned = mob.tickCount;
         perched = preyless = 0;
@@ -181,7 +188,33 @@ public final class DigimonFlightGoal extends Goal {
         previousPosition = mob.position();
         LivingEntity owner = owner();
         LivingEntity threat = danger();
-        if (threat != null || mob.isOnFire() && !pressing()) escaping = true;
+        // Match takeoff: fire alone cannot end an armed sortie against a live foe.
+        if (threat != null || mob.isOnFire() && !pressing()
+                && !(mob.hasAttacks() && mob.getTarget()!=null && mob.getTarget().isAlive())) escaping = true;
+        if (phase == FlightPhase.FLYING && !escaping && !grounding && (mob.getTarget()!=null || crossing || lastWingCast<0) && mob.fledgling()) {
+            LivingEntity foe=mob.getTarget();
+            if (mob.isAttacking()) return;
+            if (lastWingCast>0 && foe!=null && foe.isAlive() && !mob.flightReserve().mustLand() && elapsed<24) {
+                var move=mob.chooseWingAttack(foe);
+                if (move!=null && mob.getY()-foe.getY()<1.5) {
+                    mob.startAttack(move,foe);
+                    if (mob.isAttacking()) { lastWingCast=-1; return; }
+                }
+                if (crossing && elapsed<23) {
+                    if (--repath<=0) {
+                        repath=4;
+                        mob.getNavigation().moveTo(foe.getX(),Math.min(departure.y+2.25,foe.getY()+2.15),foe.getZ(),1);
+                    }
+                    return;
+                }
+            }
+            if (crossing || lastWingCast<0) {
+                mob.getNavigation().stop();
+                mob.setFlightPhase(FlightPhase.APPROACH);
+                repath=0;
+                return;
+            }
+        }
         // a flight under way joins a fight on the wing as its prey turns up
         if (phase == FlightPhase.FLYING && !sortie && !escaping && !grounding && sortieWanted()) join();
         if (phase == FlightPhase.FLYING && sortie) {
@@ -358,7 +391,7 @@ public final class DigimonFlightGoal extends Goal {
         var s = data.sortie();
         LivingEntity prey = mob.getTarget();
         boolean preyOk = prey != null && prey.isAlive() && mob.canAttack(prey) && !mob.isAllyOf(prey);
-        // badly hurt or burning, the sortie turns into an escape (the ordinary flight's)
+        // A serious threat can still turn a sortie into an escape.
         if (escaping && !mob.isAttacking()) { sortie = false; repath = 0; return; }
         if (mob.isAttacking()) {
             // the cast owns the body: the wings brake it to a hover there, never under a swoop's height over the prey
@@ -544,7 +577,7 @@ public final class DigimonFlightGoal extends Goal {
     }
 
     private LivingEntity danger() {
-        if (pressing()) return null;
+        if (pressing() || mob.getTarget()!=null && mob.getTarget().isAlive() && mob.fledgling()) return null;
         // Armed flyers retaliate while healthy; repeated chip damage must not monopolize their AI.
         if (mob.hasAttacks() && mob.getHealth() >= mob.getMaxHealth() * .4F) return null;
         LivingEntity threat = mob.getLastHurtByMob();

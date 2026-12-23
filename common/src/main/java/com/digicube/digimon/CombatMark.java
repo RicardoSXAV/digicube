@@ -81,7 +81,7 @@ public enum CombatMark {
             case CONSTRICTION -> { return HELD; }
             // a counter leaves what its answer leaves
             case COUNTER -> { return CounterAttacks.handles(attack) ? of(CounterAttacks.get(attack).answer()) : null; }
-            case FIREBALL -> { return BURN; }
+            case FIREBALL, SPIRAL_FLAME -> { return BURN; }
             case COMPOUND -> {
                 // a move cast as forms of other families leaves what its first marking form leaves
                 CompoundAttacks.Definition compound = CompoundAttacks.get(attack);
@@ -105,6 +105,7 @@ public enum CombatMark {
 
     /** How long a body {@code attack} lights burns: a fire breath's, a burning blow's or a burning shot's own, or a fireball's. */
     private static int burnTicks(DigimonAttack attack) {
+        if (attack.kind()==DigimonAttack.Kind.SPIRAL_FLAME) return com.digicube.entity.FledglingFrame.BURN;
         BreathAttacks.Spec breath = BreathAttacks.get(attack);
         if (breath != null && breath.burns()) return breath.burn();
         AuthoredAttacks.Definition authored = AuthoredAttacks.handles(attack) ? AuthoredAttacks.get(attack) : null;

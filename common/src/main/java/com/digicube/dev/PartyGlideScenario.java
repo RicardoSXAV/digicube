@@ -138,7 +138,7 @@ final class PartyGlideScenario {
                 partner.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon")), 10);
                 member = PartyManager.give(tamer, partner);
                 bird = PartyManager.live(data, member);
-                check(bird != null && !bird.hasAttacks(), "movement only");
+                check(bird != null && bird.hasAttacks(), "combat partner can still catch");
                 bird.snapTo(.5, FLOOR, -6.5, 0, 0);
                 return;
             }

@@ -23,9 +23,9 @@ public final class SpeciesRegressionTest {
             CounterAttacksRegressionTest.run();
             check(DigimonSpeciesRegistry.size() == 33, "all bundled species loaded");
             var helper = DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon"));
-            check(!helper.canFight() && helper.body().mount().isEmpty() && helper.locomotion().canFly()
+            check(helper.canFight() && helper.attacks().size() == 2 && helper.body().mount().isEmpty() && helper.locomotion().canFly()
                     && helper.locomotion().partyGlide() && helper.locomotion().groundGait().directional(),
-                    "Biyomon walks, flies and catches a falling player without attacks or a seat");
+                    "Biyomon walks, flies and catches a falling player with two attacks and no seat");
             var bird = DigimonSpeciesRegistry.getOrThrow(Constants.id("birdramon"));
             var saddle = bird.body().mount().orElseThrow();
             check(bird.attacks().stream().map(a -> a.id().getPath()).toList().equals(List.of("meteor_wing", "fire_flap"))

@@ -16,7 +16,7 @@ by itself (`APPROACH`, the landing clip run on `DigimonEntity.landingProgress`):
 climbing, with agile flight only once it is also slow over the ground (`SETTLE_PACE`, so a skim at speed never lands).
 The dive key sinks it onto the ground. A spent reserve (`mustLand`) brings it down. Unridden, a flyer takes off on its
 own (`DigimonFlightGoal`) to catch up with its tamer, to escape danger, or on a sortie to fight on the wing (below);
-burning, an armed one with prey keeps fighting. An unridden flyer's takeoff and landing run on its sheet's clocks
+fire alone does not turn an armed flyer away from live prey, even mid-sortie. An unridden flyer's takeoff and landing run on its sheet's clocks
 (`locomotion.flight`: `lift_tick`, `takeoff_ticks`, `landing_ticks`, and `loop_ticks`, the wing loop's seam a touchdown
 waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's.
 

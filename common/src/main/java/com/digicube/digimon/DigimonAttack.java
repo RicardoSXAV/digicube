@@ -81,6 +81,7 @@ public record DigimonAttack(
     public enum Kind {
         /** Damage applied directly when the target is within melee reach on the hit tick. */
         MELEE,
+        SPIRAL_FLAME, WING_SLAP,
         /** A {@link com.digicube.entity.PepperBreathEntity} fireball launched on the hit tick. */
         FIREBALL,
         /** Eight independent ballistic projectiles. Misses can be ignited by a diving wave. */
@@ -137,12 +138,14 @@ public record DigimonAttack(
     }
 
     public boolean isRanged() {
-        return windCast() || kind == Kind.FEATHER_VOLLEY || kind == Kind.FIREBALL || kind == Kind.BUBBLES
+        return kind == Kind.SPIRAL_FLAME || windCast() || kind == Kind.FEATHER_VOLLEY || kind == Kind.FIREBALL || kind == Kind.BUBBLES
                 || kind == Kind.FLAME_STREAM || kind == Kind.FROST_STREAM || kind == Kind.WATER_WAVE || kind == Kind.GROUND_WAVE || kind == Kind.BOX_BURST || kind == Kind.KINETIC_SHOT
                 || kind == Kind.RETURNING_THROW || kind == Kind.CHARGED_THROW
                 // a compound reaches as far as its furthest form: a sword's with a shot beside it is ranged
                 || kind == Kind.COMPOUND && CompoundAttacks.ranged(id);
     }
+
+    public boolean fledglingCast() { return kind == Kind.SPIRAL_FLAME || kind == Kind.WING_SLAP; }
 
     public boolean windCast() { return kind == Kind.WIND_NEEDLES || kind == Kind.WIND_TRAIL; }
 
@@ -152,6 +155,6 @@ public record DigimonAttack(
 
     /** Whole-body attacks hold a common visual and physical facing. */
     public boolean locksBodyFacing() {
-        return featherCast() || kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
+        return fledglingCast() || featherCast() || kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
     }
 }

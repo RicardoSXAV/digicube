@@ -18,6 +18,13 @@ public final class DigimonSpeciesBootstrap {
             Constants.id("pepper_breath"), DigimonAttack.Kind.FIREBALL,
             1.5F, 100, 24, 12, 10.0, false);
 
+    public static final DigimonAttack SPIRAL_TWISTER = new DigimonAttack(
+            Constants.id("spiral_twister"), DigimonAttack.Kind.SPIRAL_FLAME,
+            2.21F, 120, 34, 9, 6, false, null, null, .16);
+    public static final DigimonAttack PIYORIN_ATTACK = new DigimonAttack(
+            Constants.id("piyorin_attack"), DigimonAttack.Kind.WING_SLAP,
+            .775F, 60, 12, 6, 2.75, true, null, null, .11);
+
     public static final DigimonAttack SPINNING_NEEDLE = new DigimonAttack(
             Constants.id("spinning_needle"), DigimonAttack.Kind.WIND_NEEDLES,
             .87F, 60, 18, 8, 6, false);
@@ -82,7 +89,7 @@ public final class DigimonSpeciesBootstrap {
                 SpinAttacks.attacks().stream(), CompoundAttacks.attacks().stream(), CounterAttacks.attacks().stream()).flatMap(s -> s);
         return java.util.stream.Stream.concat(data, java.util.stream.Stream.of(PEPPER_BREATH, BUBBLE_BLOW,
                 BLUE_BLASTER, HORN_ATTACK, MARCHING_FISHES, CLAW_ATTACK, ROCK_PUNCH, TECTONIC_FIST,
-                CONSTRICTION, METEOR_WING, FIRE_FLAP, SPINNING_NEEDLE, GOD_TORNADO))
+                CONSTRICTION, METEOR_WING, FIRE_FLAP, SPINNING_NEEDLE, GOD_TORNADO, SPIRAL_TWISTER, PIYORIN_ATTACK))
                 .collect(java.util.stream.Collectors.toUnmodifiableMap(DigimonAttack::id, attack -> attack));
     }
 

@@ -5,7 +5,10 @@
   "base_attack": 5,
   "base_defence": 4,
   "base_speed": 0.235,
-  "attacks": [],
+  "attacks": [
+    "spiral_twister",
+    "piyorin_attack"
+  ],
   "evolutions": [
     {
       "target": "digicube:birdramon",
@@ -67,5 +70,10 @@
     },
     "party_glide": true,
     "soft_wingbeats": true
+  },
+  "tactics": {
+    "reaction_ticks": 4,
+    "lead_ticks": 6,
+    "dodge_chance": 0.43
   }
 }

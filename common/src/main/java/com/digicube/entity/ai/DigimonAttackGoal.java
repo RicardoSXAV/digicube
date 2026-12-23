@@ -150,6 +150,7 @@ public final class DigimonAttackGoal extends Goal {
     }
 
     private WindBrain wind;
+    private FledglingBrain fledgling;
     private int windReadAt;
 
     /** Commit to a way out once, normal to the closest dangerous stretch. A ready counter can take priority. */
@@ -204,6 +205,11 @@ public final class DigimonAttackGoal extends Goal {
             return;
         }
         mob.traceCombat(target);
+        if (mob.fledgling()) {
+            if (fledgling == null) fledgling = new FledglingBrain(mob);
+            if (!mob.isAttacking()) fledgling.tick(target, () -> tickDodge(target,mob.tactics()),threateningWindUp(target));
+            return;
+        }
         if (mob.windCaster()) {
             if (wind == null) wind = new WindBrain(mob);
             wind.tick(target);
