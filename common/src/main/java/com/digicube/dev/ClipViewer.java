@@ -24,11 +24,12 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.UUID;
 
 /**
- * Development only: {@code /muchomon} stands a previewed body ({@link SpeciesPreviews}) in front of the player and
- * {@code /muchomon <clip>} plays one of its clips on it, over and over, as animation alone (nothing is struck). A gait is
+ * Development only: {@code /<species>} stands a previewed body ({@link SpeciesPreviews}) in front of the player and
+ * {@code /<species> <clip>} plays one of its clips on it, over and over, as animation alone (nothing is struck). A gait is
  * walked for real, the body carried over the ground at the gait's own pace, so its feet can be judged where they stand.
  * {@code show} goes through every clip with its name over the hotbar, {@code stop} lets it stand, {@code clear} removes it.
  * {@code /muchomon flower} has the player's own partners near it want the next flower now, their wait and chance left aside
@@ -37,12 +38,12 @@ import java.util.UUID;
 public final class ClipViewer {
     /** In {@link DevStatePayload}: the body's entity id and the clip it plays ("" for none). */
     public static final String CLIP = "viewed_clip", ENTITY = "entity", NAME = "name";
-    private static final String SPECIES = "muchomon";
+    private static final String VIEWER_TAG = "digicube_clip_viewer";
     /** Ticks a turn round, a rest between two legs and a gait in the tour take. */
     private static final int TURN = 28, REST = 14, TOUR_GAIT = 130;
 
     /** A clip and how long the tour stays on it. */
-    private static final Map<String, Integer> CLIPS = new LinkedHashMap<>();
+    private static final SequencedMap<String, Integer> CLIPS = new LinkedHashMap<>();
     /** Gaits walked for real: the way (forward, left) in blocks a tick, ticks a leg and degrees turned a tick. */
     private static final Map<String, Gait> GAITS = new LinkedHashMap<>();
 
@@ -70,8 +71,11 @@ public final class ClipViewer {
             CLIPS.put("face_" + face, 74);
     }
 
+    private record Tour(String name, SequencedMap<String, Integer> clips, Map<String, Gait> gaits) {}
+
     private static final class View {
         final DigimonEntity body;
+        final Tour program;
         final float yaw;
         final Vec3 home;
         String clip = "";
@@ -80,7 +84,14 @@ public final class ClipViewer {
         /** The clip the tour is on, or -1. */
         int tour = -1;
 
-        View(DigimonEntity body) { this.body = body; yaw = body.getYRot(); home = body.position(); }
+        View(DigimonEntity body, Tour program) {
+            this.body = body;
+            this.program = program;
+            yaw = body.getYRot();
+            home = body.position();
+        }
+
+        Gait gait() { return program.gaits.get(clip); }
     }
 
     private static final Map<UUID, View> VIEWS = new HashMap<>();
@@ -89,16 +100,25 @@ public final class ClipViewer {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         if (!Services.PLATFORM.isDevelopmentEnvironment()) return;
-        dispatcher.register(Commands.literal(SPECIES)
-                .executes(context -> play(context.getSource().getPlayerOrException(), "idle"))
-                .then(Commands.literal("flower").executes(context -> flower(context.getSource().getPlayerOrException())))
+        register(dispatcher, new Tour("muchomon", CLIPS, GAITS));
+        SpeciesPreviews.tours().forEach((name, clips) -> {
+            if (DigimonSpeciesRegistry.get(Constants.id(name)).isPresent()) register(dispatcher, new Tour(name, clips, Map.of()));
+        });
+    }
+
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher, Tour program) {
+        var command = Commands.literal(program.name)
+                .executes(context -> play(context.getSource().getPlayerOrException(), program, "idle"))
                 .then(Commands.argument("clip", StringArgumentType.word())
                         .suggests((context, builder) -> {
                             List<String> words = new ArrayList<>(List.of("show", "stop", "clear"));
-                            words.addAll(CLIPS.keySet());
+                            words.addAll(program.clips.keySet());
                             return SharedSuggestionProvider.suggest(words, builder);
                         })
-                        .executes(context -> play(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "clip")))));
+                        .executes(context -> play(context.getSource().getPlayerOrException(), program, StringArgumentType.getString(context, "clip"))));
+        if (program.name.equals("muchomon"))
+            command.then(Commands.literal("flower").executes(context -> flower(context.getSource().getPlayerOrException())));
+        dispatcher.register(command);
     }
 
     private static int flower(ServerPlayer player) {
@@ -109,47 +129,52 @@ public final class ClipViewer {
         return near.size();
     }
 
-    private static int play(ServerPlayer player, String clip) {
+    private static int play(ServerPlayer player, Tour program, String clip) {
         View view = VIEWS.get(player.getUUID());
         if (clip.equals("clear")) {
-            if (view != null) view.body.discard();
+            if (view == null || !view.program.name.equals(program.name)) return 0;
+            view.body.discard();
             VIEWS.remove(player.getUUID());
             return 1;
         }
         boolean show = clip.equals("show"), stop = clip.equals("stop");
-        if (!show && !stop && !CLIPS.containsKey(clip)) {
+        if (!show && !stop && !program.clips.containsKey(clip)) {
             player.sendSystemMessage(Component.literal("No clip " + clip));
             return 0;
         }
-        if (view == null || view.body.isRemoved() || view.body.level() != player.level() || view.body.distanceToSqr(player) > 24 * 24) {
+        if (view == null || !view.program.name.equals(program.name) || view.body.isRemoved()
+                || view.body.level() != player.level() || view.body.distanceToSqr(player) > 24 * 24) {
             if (view != null) view.body.discard();
-            view = stand(player);
+            view = stand(player, program);
             if (view == null) return 0;
             VIEWS.put(player.getUUID(), view);
         }
         view.tour = show ? 0 : -1;
-        start(player, view, show ? CLIPS.keySet().iterator().next() : stop ? "" : clip);
+        start(player, view, show ? program.clips.firstEntry().getKey() : stop ? "" : clip);
         return 1;
     }
 
-    /** Three blocks ahead of the player, facing them, out of every fight. */
-    private static View stand(ServerPlayer player) {
-        DigimonSpecies species = DigimonSpeciesRegistry.get(Constants.id(SPECIES)).orElse(null);
+    /** Ahead of the player, facing them, out of every fight. Leave room for a tall body's head. */
+    private static View stand(ServerPlayer player, Tour program) {
+        DigimonSpecies species = DigimonSpeciesRegistry.get(Constants.id(program.name)).orElse(null);
         if (species == null) return null;
-        ServerLevel level = (ServerLevel) player.level();
+        ServerLevel level = player.level();
         // a body saved with the world by an earlier session goes first
         List<DigimonEntity> left = new ArrayList<>();
         for (var entity : level.getAllEntities())
-            if (entity instanceof DigimonEntity digimon && digimon.getSpecies().orElse(null) == species && VIEWS.values().stream().noneMatch(v -> v.body == digimon))
+            if (entity instanceof DigimonEntity digimon && digimon.entityTags().contains(VIEWER_TAG)
+                    && VIEWS.values().stream().noneMatch(v -> v.body == digimon))
                 left.add(digimon);
         left.forEach(DigimonEntity::discard);
-        DigimonEntity body = DigimonEntity.spawnWild(level, species, 10, player.position().add(way(player.getYRot(), 3, 0)));
+        double distance = Math.max(3, species.body().dimensions().height() * 1.5);
+        DigimonEntity body = DigimonEntity.spawnWild(level, species, 10, player.position().add(way(player.getYRot(), distance, 0)));
         if (body == null) return null;
+        body.addTag(VIEWER_TAG);
         body.setNoAi(true);
         body.setInvulnerable(true);
         body.setSilent(true);
         face(body, player.getYRot() + 180);
-        return new View(body);
+        return new View(body, program);
     }
 
     private static void start(ServerPlayer player, View view, String clip) {
@@ -157,7 +182,7 @@ public final class ClipViewer {
         view.ticks = 0;
         view.climb = 0;
         // a gait passes in front of the player, half its leg to each side of where the body first stood
-        Gait gait = GAITS.get(clip);
+        Gait gait = view.gait();
         float yaw = view.yaw + (gait != null && gait.forward != 0 ? 90 : 0);
         Vec3 from = gait == null ? view.home : view.home.subtract(way(yaw, gait.forward, gait.left).scale(gait.leg / 2.0));
         view.body.snapTo(from.x, from.y, from.z, yaw, 0);
@@ -181,11 +206,11 @@ public final class ClipViewer {
                 it.remove();
                 continue;
             }
-            Gait gait = GAITS.get(view.clip);
+            Gait gait = view.gait();
             if (gait != null) walk(view, gait);
             view.ticks++;
-            if (view.tour >= 0 && view.ticks >= CLIPS.get(view.clip)) {
-                List<String> names = List.copyOf(CLIPS.keySet());
+            if (view.tour >= 0 && view.ticks >= view.program.clips.get(view.clip)) {
+                List<String> names = List.copyOf(view.program.clips.keySet());
                 view.tour = (view.tour + 1) % names.size();
                 start(player, view, names.get(view.tour));
             } else if (view.tour >= 0 && view.ticks % 40 == 0) player.sendOverlayMessage(Component.literal(view.clip));
