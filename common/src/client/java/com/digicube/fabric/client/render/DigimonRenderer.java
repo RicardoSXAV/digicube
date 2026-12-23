@@ -287,6 +287,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         SerpentShadow.submit(state, state.shadowLevel, poseStack, collector);
         FlightStrokes.submit(state, poseStack, collector, cameraState);
         WindCurrent.submit(state,poseStack,collector,cameraState);
+        SpectralFire.submit(state,poseStack,collector,cameraState);
         if (!state.isInvisible && state.attackAnimation.isStarted() && state.attackDefinition != null
                 && state.attackDefinition.featherCast() && models.get(state.species) instanceof com.digicube.fabric.client.model.NativeGroundModel bird) {
             float tick = state.attackAnimation.getTimeInMillis(state.ageInTicks) / 50F;
@@ -416,6 +417,9 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             float t = Math.clamp((client.player.getXRot()-14)/24,0,1);
             state.saddleOpacity = 1-.96F*t*t*(3-2*t);
         }
+        state.fledgling = entity.isGuiPreview() ? null : entity.fledglingFrame();
+        state.lastFledgling = state.fledgling == null ? null : entity.lastFledgling();
+        state.fledglingTime = entity.fledglingTime(partialTick);
         state.wind = entity.isGuiPreview() ? null : entity.shownWind();
         state.lastWind = entity.lastShownWind();
         state.windPartial = partialTick;
@@ -500,7 +504,7 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
             // Swimming, riding and committed attacks turn the entire creature.
             // Keep its rendered body aligned with the server's steering direction.
             state.bodyRot = state.attackAnimation.isStarted() && state.attackDefinition != null
-                    && (state.attackDefinition.kind()==DigimonAttack.Kind.GROUND_WAVE || state.attackDefinition.kind()==DigimonAttack.Kind.FIST
+                    && (state.attackDefinition.fledglingCast() && entity.attackYawFresh() || state.attackDefinition.kind()==DigimonAttack.Kind.GROUND_WAVE || state.attackDefinition.kind()==DigimonAttack.Kind.FIST
                     || com.digicube.digimon.AuthoredAttacks.handles(state.attackDefinition)
                     || state.attackDefinition.kind()==DigimonAttack.Kind.FIREBALL && entity.attackYawFresh())
                     ? entity.getAttackYaw(partialTick) : Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
@@ -704,6 +708,10 @@ public class DigimonRenderer extends MobRenderer<DigimonEntity, DigimonRenderSta
         }
         if (entity.windCaster() && entity.flightLook().slipstream(1)>.025F)
             bounds = bounds.expandTowards(entity.flightLook().airflow(1).scale(-WindCurrent.WAKE_TICKS)).inflate(4);
+        if (entity.fledglingFrame()!=null && entity.fledglingFrame().shot()!=null) {
+            var shot=entity.fledglingFrame().shot();
+            bounds=bounds.minmax(new AABB(shot.at(0),shot.at(shot.length())).inflate(1.25));
+        }
         if (entity.shownWind()!=null) {
             var wind = entity.shownWind();
             for (var p : wind.path().knots()) bounds = bounds.minmax(new AABB(p,p).inflate(3.4,5.3,3.4));

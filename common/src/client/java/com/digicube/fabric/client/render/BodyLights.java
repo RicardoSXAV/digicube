@@ -66,11 +66,23 @@ public final class BodyLights {
         for (var entity : level.entitiesForRendering()) {
             if (!(entity instanceof DigimonEntity body) || !body.isAlive() || body.isInvisible()) continue;
             var definition = NativeGroundModel.definitions().get(body.getSpeciesId());
-            if (definition == null || definition.blockLight() <= 0) continue;
+            if (definition == null) continue;
             Vec3 point = body.getBoundingBox().getCenter();
+            int light=definition.blockLight();
+            var frame=body.fledglingFrame();
+            if (frame!=null && frame.shot()!=null) {
+                var shot=frame.shot();
+                double age=body.fledglingTime(1)-shot.time();
+                if (shot.live(age)) {
+                    double span=SpectralRibbons.front(shot,age)-shot.tail(age);
+                    point=shot.at(shot.tail(age)+span*.66);
+                    light=(int)Math.round(13*Math.sqrt(span/6));
+                }
+            }
+            if (light<=0) continue;
             var pos = BlockPos.containing(point);
             if (!level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4) || level.getBlockState(pos).isSolidRender()) continue;
-            sources.add(new Source(body.getId(), point, definition.blockLight(), camera.distanceToSqr(point)));
+            sources.add(new Source(body.getId(), point, light, camera.distanceToSqr(point)));
         }
 
         // Retain slots by identity, even when two birds cross or swap distance order.

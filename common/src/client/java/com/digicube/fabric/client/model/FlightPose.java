@@ -222,7 +222,7 @@ final class FlightPose {
 
     /** The attack clip this frame: the wing form when it was cast on the wing and the model has one; null for none. */
     private String attackClip(DigimonRenderState s) {
-        if (s.attackAnimationName == null || !s.attackAnimation.isStarted()) return null;
+        if (s.fledgling != null || s.attackAnimationName == null || !s.attackAnimation.isStarted()) return null;
         if (s.wingWave()) return s.wingStroke.clip(s.attackAir);
         String clip = s.attackAnimationName;
         if (s.attackAir && animations.has(clip + "_air")) clip = clip + "_air";

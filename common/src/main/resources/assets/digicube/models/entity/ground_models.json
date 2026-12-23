@@ -945,6 +945,120 @@
           "from": 27,
           "until": 28,
           "texture": "piyomon_effort"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 2,
+          "until": 5,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 5,
+          "until": 8,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 8,
+          "until": 10.5,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 10.5,
+          "until": 20,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 20,
+          "until": 23,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 23,
+          "until": 24.5,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 27.6,
+          "until": 28,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 28,
+          "until": 28.9,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "spiral_twister",
+          "from": 28.9,
+          "until": 29.55,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "piyorin_attack",
+          "from": 1.1,
+          "until": 4.9,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "piyorin_attack",
+          "from": 4.9,
+          "until": 7.4,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "piyorin_attack",
+          "from": 7.4,
+          "until": 10.8,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "piyorin_attack",
+          "from": 13.8,
+          "until": 14.4,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "piyorin_attack",
+          "from": 14.4,
+          "until": 15,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "piyorin_attack_mirrored",
+          "from": 1.1,
+          "until": 4.9,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "piyorin_attack_mirrored",
+          "from": 4.9,
+          "until": 7.4,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "piyorin_attack_mirrored",
+          "from": 7.4,
+          "until": 10.8,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "piyorin_attack_mirrored",
+          "from": 13.8,
+          "until": 14.4,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "piyorin_attack_mirrored",
+          "from": 14.4,
+          "until": 15,
+          "texture": "piyomon_soft"
         }
       ],
       "flight": {

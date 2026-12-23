@@ -339,6 +339,10 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
      */
     public Identifier texture(DigimonRenderState state) {
         if (state.viewedClip != null) return definition.texture(state.viewedClip, state.viewedTick);
+        if (state.fledgling!=null) {
+            var eyes=FledglingPose.layer(state.fledgling,state.fledglingTime,FlightPose.applies(state));
+            if (eyes.weight()>.12F) return definition.texture(eyes.name(),eyes.tick());
+        }
         if (state.attackAnimation.isStarted())
             return definition.texture(state.attackAnimationName, state.attackAnimation.getTimeInMillis(state.ageInTicks) / 50F);
         return animations.has("idle") ? definition.texture("idle", state.ageInTicks % animations.length("idle")) : definition.texture();
@@ -630,6 +634,20 @@ public final class NativeGroundModel extends EntityModel<DigimonRenderState> imp
         // In its shell the body plays its spin's performance, and the shell turns and wobbles.
         if (spinPart != null && state.spinPhase != null) {
             spinPose(state);
+            return;
+        }
+        if (state.fledgling!=null && animations.has(state.fledgling.clip())) {
+            boolean flying=flightPose!=null && FlightPose.applies(state);
+            var cast=FledglingPose.layer(state.fledgling,state.fledglingTime,flying);
+            var prior=FledglingPose.layer(state.lastFledgling,state.fledglingTime,flying);
+            float carry=(1-cast.weight())*prior.weight();
+            float free=(1-cast.weight())-carry;
+            float ground=flying ? flightPose.groundShare(state) : 1;
+            applyGround(state,free*ground);
+            look(state,free*ground);
+            if (flying) flightPose.pose(state,0,0,free*(1-ground));
+            if (carry>0) animations.apply(prior.name(),prior.tick(),carry);
+            if (cast.weight()>0) animations.apply(cast.name(),cast.tick(),cast.weight());
             return;
         }
         // Off the ground a flyer's flight pose takes the whole body, its attacks on the wing included.

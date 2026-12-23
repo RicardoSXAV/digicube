@@ -130,6 +130,8 @@ public class DigimonRenderState extends LivingEntityRenderState {
     public float flightCruise, flightDash, flightDive, flightBrake, flightBank, flightPitch, flightPower, wingClock;
     FlightStrokes.Frame flightStrokes;
     WindCurrent.Wake wake;
+    public com.digicube.entity.FledglingFrame fledgling, lastFledgling;
+    public double fledglingTime;
     public com.digicube.entity.WindFrame wind, lastWind;
     public float windPartial;
     float saddleOpacity = 1;
