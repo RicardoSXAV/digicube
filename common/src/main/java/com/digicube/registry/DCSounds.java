@@ -25,6 +25,9 @@ public final class DCSounds {
             IKKAKUMON_BELLOW=register("ikkakumon_bellow"),IKKAKUMON_STEP=register("ikkakumon_step"),GARURUMON_STEP=register("garurumon_step"),
             HOWLING_BLASTER_START=register("howling_blaster_start"),HOWLING_BLASTER_LOOP=register("howling_blaster_loop"),
             HOWLING_BLASTER_END=register("howling_blaster_end");
+    public static final SoundEvent WIND_DRAW = register("wind_draw"), WIND_SNAP = register("wind_snap"),
+            STORM_CALL = register("storm_call"), STORM_BREAK = register("storm_break"), STORM_ROLL = register("storm_roll"),
+            STORM_RISE = register("storm_rise"), STORM_FADE = register("storm_fade"), SOAR_BEAT = register("soar_beat");
     private DCSounds() {}
     private static SoundEvent register(String name){var id=Constants.id(name);return Registry.register(BuiltInRegistries.SOUND_EVENT,id,SoundEvent.createVariableRangeEvent(id));}
     public static void init() {}
