@@ -97,7 +97,9 @@ public final class FlightFilm {
         MinecraftServer server;
         ServerLevel level;
         ServerPlayer tamer;
-        DigimonEntity body;
+        DigimonEntity body, dummy;
+        Vec3 previous, plume;
+        double maxGap, maxStep;
         double cruise;
 
         void place(double x, double over, double z, float yaw) {
@@ -121,6 +123,57 @@ public final class FlightFilm {
      * nothing) and what the tamer's client does (keys and view; null for nothing), and its cameras.
      */
     private record Shot(String name, Who who, int ticks, BiConsumer<Scene, Integer> server, BiConsumer<Minecraft, Integer> client, List<Cam> cams) {}
+
+    private static Shot wind(String name, int frames, boolean fly, int hold, int shot, List<Cam> cameras) {
+        return new Shot(name,Who.RIDDEN,frames,(s,t) -> {
+            if (t==-LEAD) {
+                if (name.equals("wind_water")) {
+                    for (int x=-6; x<=6; x++) for (int z=-18; z<=15; z++)
+                        s.level.setBlock(BlockPos.containing(X+x,G-1,Z+z),Blocks.WATER.defaultBlockState(),2);
+                }
+                s.place(X,2.45,Z-8,0);
+                s.previous = s.plume = null;
+                s.maxGap = s.maxStep = 0;
+                s.tamerAt(X+2,Z-8,0);
+                s.body.readyAttacks();
+                s.body.flightReserve().restore(s.body.getLocomotion().flight().capacityTicks(),0);
+                s.dummy = DigimonEntity.spawnWild(s.level,DigimonSpeciesRegistry.getOrThrow(Constants.id("agumon")),
+                        20,new Vec3(X,G,Z-8+(fly ? 7.5 : 3.1)));
+                s.dummy.removeAllGoals(goal -> true);
+                s.dummy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                s.dummy.setHealth(s.dummy.getMaxHealth());
+            }
+            if (t==-LEAD+8) s.body.giveRide(s.tamer);
+            if (t>=0 && TRACE) {
+                if (s.previous!=null) s.maxGap = Math.max(s.maxGap,s.previous.distanceTo(s.body.position()));
+                s.previous = s.body.position();
+                var f = s.body.windFrame();
+                if (f!=null && f.pose().draw()>=6) {
+                    var tip = f.spine().getLast();
+                    if (s.plume!=null) s.maxStep = Math.max(s.maxStep,s.plume.distanceTo(tip));
+                    s.plume = tip;
+                }
+                if (t==frames-1) Constants.LOG.info("[client-film] {} max gap={} tip step={}",name,s.maxGap,s.maxStep);
+            }
+            if (TRACE && (t==4 || t==10 || t==40)) Constants.LOG.info("[client-film] server {} {} fuel={} cooldown={} wind={}",
+                    name,t,s.body.flightReserve().charge(),s.body.readyIn(s.body.speciesAttacks().get(1)),
+                    s.body.windFrame()==null ? "-" : s.body.windFrame().pose());
+        },(m,t) -> {
+            if (t==0 && m.player.getVehicle() instanceof DigimonEntity body) body.readyAttacks();
+            if (TRACE && (t==4 || t==10 || t==40) && m.player.getVehicle() instanceof DigimonEntity body)
+                Constants.LOG.info("[client-film] client {} {} cooldown={} wind={}",name,t,body.seenCooldown(body.speciesAttacks().get(1)),
+                        body.windFrame()==null ? "-" : body.windFrame().pose());
+            int turn = name.equals("wind_bank") ? -1 : name.equals("wind_right") ? 1 : 0;
+            boolean descent = name.equals("wind_dive");
+            boolean diving = descent && t>=19 && t<40;
+            keys(m,fly && t>=(descent ? 19 : 3) && t<(hold>=60 ? 75 : 42),0,descent && t>=0 && t<19,false,diving,
+                    Math.clamp(t-12,0,27)*4*turn,diving ? 68 : fly ? 0 : 55);
+            // Fire just into the descent. The two needles fly along the dive even as the pilot levels out.
+            boolean down = descent && diving && m.player.getVehicle() instanceof DigimonEntity mount
+                    && mount.getDeltaMovement().y<-.23 && mount.getY()>G+4;
+            RiderControls.scenarioAttacks(down || t>=shot && t<shot+2,t>=5 && t<5+hold);
+        },cameras);
+    }
 
     private static final List<Shot> SHOTS = List.of(
             new Shot("hover", Who.WILD, 96, (s, t) -> { if (t == -LEAD) s.place(X, 3.2, Z, 0); s.body.getNavigation().stop(); }, null,
@@ -154,6 +207,14 @@ public final class FlightFilm {
             new Shot("ride_climb_dive", Who.RIDDEN, 230, (s, t) -> { if (t == -LEAD) { s.place(X, 6, Z - 40, 0); s.tamerAt(X + 2, Z - 40, 0); } if (t == -LEAD + 8) s.body.giveRide(s.tamer); },
                     (m, t) -> { keys(m, t >= 0, 0, t >= 40 && t < 80, false, false, 0, 0); RiderControls.scenarioDive(t >= 110 && t < 150); },
                     List.of(track("side", 90, 22, 0), chase("chase", 13, 4.5), own("rider", true))),
+            new Shot("ride_double", Who.RIDDEN, 176, (s,t) -> {
+                if (t == -LEAD) { s.place(X, 4.5, Z-48, 0); s.tamerAt(X+2,Z-48,0); }
+                if (t == -LEAD+8) s.body.giveRide(s.tamer);
+            }, (m,t) -> {
+                boolean forward = t>=0 && t<32 || t==44 || t==45 || t>=48 && t<108 || t>=120;
+                float yaw = Math.clamp((t-67)*2,0,50);
+                keys(m,forward,0,false,t>=142 && t<165,false,yaw,0);
+            }, List.of(own("rider",true),chase("above",14,8),own("saddle",false))),
             new Shot("ride_boost", Who.RIDDEN, 150, (s, t) -> { if (t == -LEAD) { s.place(X, 5, Z - 40, 0); s.tamerAt(X + 2, Z - 40, 0); } if (t == -LEAD + 8) s.body.giveRide(s.tamer); },
                     (m, t) -> keys(m, t >= 0, 0, false, t >= 35 && t < 110, false, 0, 0), List.of(track("side", 90, 15, 1), chase("chase", 13, 4.5))),
             new Shot("ride_roll", Who.RIDDEN, 170, (s, t) -> { if (t == -LEAD) { s.place(X, 6, Z - 40, 0); s.tamerAt(X + 2, Z - 40, 0); } if (t == -LEAD + 8) s.body.giveRide(s.tamer); },
@@ -169,9 +230,28 @@ public final class FlightFilm {
                 if (t == -LEAD + 8) s.body.giveRide(s.tamer);
                 if (t == 120) s.tamer.stopRiding();
             }, (m, t) -> { keys(m, false, 0, false, false, false, 0, 0); RiderControls.scenarioDive(t >= 15 && t < 80); },
-                    List.of(new Cam("side", Kind.TRACK, 90, 12, .5, 2.5, -.3), new Cam("quarter", Kind.TRACK, 40, 11, 2.5, 2.5, -.3))));
+                    List.of(new Cam("side", Kind.TRACK, 90, 12, .5, 2.5, -.3), new Cam("quarter", Kind.TRACK, 40, 11, 2.5, 2.5, -.3))),
+            wind("wind_needle",40,false,0,5,List.of(new Cam("front",Kind.TRACK,0,9,1,0,0),
+                    new Cam("quarter",Kind.TRACK,48,9,2,0,0),own("mounted",true))),
+            wind("wind_tap",42,false,2,100,List.of(new Cam("side",Kind.TRACK,86,8,.1,-1,-1),own("saddle",false))),
+            wind("wind_pass",94,true,40,15,List.of(track("side",90,13,1),
+                    new Cam("ground",Kind.TRACK,114,10,-2.3,10,-1),own("mounted",true))),
+            wind("wind_bank",92,true,32,19,List.of(track("above",132,10,12),chase("rear",15,4))),
+            wind("wind_right",92,true,32,19,List.of(track("arc",-123,11,10))),
+            wind("wind_dive",64,true,0,100,List.of(new Cam("dive",Kind.TRACK,62,10,.7,1,-1.1))),
+            wind("wind_water",102,true,37,14,List.of(new Cam("shore",Kind.TRACK,103,13,1.5,11,-.6))),
+            wind("wind_long",151,true,73,32,List.of(new Cam("side",Kind.TRACK,100,24,6,17,-.3),
+                    own("pilot",true),new Cam("front",Kind.TRACK,115,15,2.8,16,-.4))),
+            wind("wind_return",72,false,2,16,List.of(new Cam("arc",Kind.TRACK,50,10,2,0,-1.1))));
 
     private static FlightFilm run;
+    private boolean windSeen, windHit, wet, rise, gale, buzz;
+    private double maxLength, maxSweep, lastSweep, largestChange;
+    private float shotBank;
+    private boolean single, doubleTap, releasedBoost, sprintKey;
+    private int sailTicks, strokeTicks;
+    private double minBoostSpeed;
+    private float startFuel, cruiseLens, boostLens;
 
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<String> failures = new ArrayList<>();
@@ -184,6 +264,7 @@ public final class FlightFilm {
     private Who made;
     /** The shot being filmed: its tick, frames asked for and still being read back, frames with no body, the rider seen. */
     private int at = Integer.MIN_VALUE, pending, missing;
+    private final List<java.util.concurrent.CompletableFuture<Void>> writes = new ArrayList<>();
     private boolean seated;
     private float chaseYaw;
 
@@ -220,6 +301,8 @@ public final class FlightFilm {
         });
         for (Shot shot : SHOTS) {
             if (ONLY != null && !shot.name().matches(ONLY)) continue;
+            if (shot.name().equals("ride_double") && !"airdramon".equals(SPECIES)) continue;
+            if (shot.name().startsWith("wind_") && (ONLY==null || !"airdramon".equals(SPECIES))) continue;
             for (Cam cam : shot.cams()) {
                 add("casting " + shot.name(), WAIT_LIMIT, onServer(server -> cast(shot.who())));
                 add("filming " + shot.name() + " from " + cam.name(), shot.ticks() + LEAD + WAIT_LIMIT, minecraft -> film(minecraft, shot, cam));
@@ -277,6 +360,7 @@ public final class FlightFilm {
     /** Server thread: the body a shot needs, a wild one or the tamer's partner, made once and kept while shots share it. */
     private void cast(Who who) {
         wall(scene.level, false);
+        if (scene.dummy!=null) { scene.dummy.discard(); scene.dummy = null; }
         if (scene.tamer.isPassenger()) scene.tamer.stopRiding();
         boolean partner = who != Who.WILD;
         if (scene.body != null && scene.body.isAlive() && (made != Who.WILD) == partner) return;
@@ -312,6 +396,15 @@ public final class FlightFilm {
     private boolean film(Minecraft minecraft, Shot shot, Cam cam) {
         if (at == Integer.MIN_VALUE) {
             at = -LEAD;
+            boolean hud = cam.kind()==Kind.OWN && shot.name().startsWith("wind_");
+            if (minecraft.gui.hud.isHidden()==hud) minecraft.gui.hud.toggle();
+            windSeen = windHit = wet = rise = gale = buzz = false;
+            maxLength = maxSweep = lastSweep = largestChange = 0;
+            shotBank = 0;
+            single = doubleTap = releasedBoost = sprintKey = false;
+            sailTicks = strokeTicks = 0;
+            minBoostSpeed = Double.POSITIVE_INFINITY;
+            startFuel = cruiseLens = boostLens = 0;
             missing = 0;
             seated = false;
             minecraft.options.setCameraType(cam.kind() == Kind.OWN && cam.a() == 0 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -319,8 +412,32 @@ public final class FlightFilm {
         if (at >= shot.ticks()) {
             camera = null;
             release(minecraft);
-            if (pending > 0) return false;
+            if (pending > 0 || writes.stream().anyMatch(task -> !task.isDone())) return false;
+            for (var task : writes) task.join();
+            writes.clear();
             boolean whole = missing == 0 && (shot.who() != Who.RIDDEN || seated);
+            if (shot.name().startsWith("wind_")) {
+                whole &= windSeen && windHit && (!shot.name().equals("wind_water") || wet)
+                        && (!shot.name().equals("wind_bank") || shotBank>9)
+                        && (!shot.name().equals("wind_right") || shotBank< -9);
+                if (shot.name().equals("wind_long")) {
+                    whole &= maxLength>24 && maxSweep>5 && largestChange<1 && rise && gale;
+                    Constants.LOG.info("[client-film] long path={} camera={} largest change={} rise={} gale={}",
+                            maxLength,maxSweep,largestChange,rise,gale);
+                }
+                Constants.LOG.info("[client-film] {} {} wind={} release={} bank={}",shot.name(),cam.name(),windSeen,windHit,shotBank);
+            }
+            if (shot.name().equals("ride_double")) {
+                Constants.LOG.info("[client-film] {} single={} double={} release={} sprint={} fov={} to {}",
+                        cam.name(),single,doubleTap,releasedBoost,sprintKey,cruiseLens,boostLens);
+                whole &= single && doubleTap && releasedBoost && sprintKey && boostLens>cruiseLens+.065F;
+            }
+            if (shot.name().equals("ride_boost") && "airdramon".equals(SPECIES)) {
+                Constants.LOG.info("[client-film] steady boost: {} glide ticks, {} drive ticks, minimum speed ratio {}",
+                        sailTicks,strokeTicks,minBoostSpeed);
+                whole &= sailTicks==0 && strokeTicks>=52 && minBoostSpeed>.95;
+            }
+            whole &= !buzz;
             checks++;
             String said = String.format(Locale.ROOT, "%s %s: %d frames, the body missing on %d%s", shot.name(), cam.name(), shot.ticks(), missing,
                     shot.who() == Who.RIDDEN ? seated ? ", its rider on it" : ", no rider on it" : "");
@@ -340,6 +457,51 @@ public final class FlightFilm {
         if (t == 0) {
             seated = minecraft.player.getVehicle() == him;
             chaseYaw = him.getYRot();
+        }
+        if (shot.name().equals("ride_double")) {
+            var input = him.aerialRiding().input();
+            double cruise = him.aerialMount().cruiseSpeed();
+            double speed = him.flightLook().speed(1);
+            float trail = him.flightLook().slipstream(1);
+            if (t==31) {
+                single = !input.boost() && speed>.9*cruise && speed<1.05*cruise && trail<.01;
+                cruiseLens = com.digicube.fabric.client.FlightFeel.fov(1);
+            }
+            if (t==47) startFuel = him.getFlightFuel();
+            if (t>=64 && t<108 && input.boost() && speed>1.4*cruise && trail>.8 && him.getFlightFuel()<startFuel) {
+                doubleTap = true;
+                boostLens = Math.max(boostLens,com.digicube.fabric.client.FlightFeel.fov(1));
+            }
+            if (t==140) releasedBoost = !input.boost() && speed<1.15*cruise && trail<.15;
+            if (t>=155 && t<165 && input.boost() && speed>1.4*cruise && trail>.8) sprintKey = true;
+        }
+        if (shot.name().equals("ride_boost") && t>=50 && t<110 && him.windCaster()) {
+            var flight = him.aerialMount();
+            double target = flight.cruiseSpeed()*flight.agility().boost();
+            minBoostSpeed = Math.min(minBoostSpeed,him.flightLook().speed(1)/target);
+            if (him.flightLook().glide(1)>.9) sailTicks++;
+            if (him.flightLook().power(1)>.45) strokeTicks++;
+        }
+        int loops = com.digicube.fabric.client.FlightFeel.soundMask(him);
+        buzz |= him.neverLands() && (loops & 1)!=0;
+        rise |= (loops & 2)!=0;
+        gale |= (loops & 4)!=0;
+        double sweep = him.flightLook().sweep(1);
+        maxSweep = Math.max(maxSweep,sweep);
+        if (t>0) largestChange = Math.max(largestChange,Math.abs(sweep-lastSweep));
+        lastSweep = sweep;
+        if (him.windFrame()!=null) {
+            maxLength = Math.max(maxLength,him.windFrame().path().length());
+            var wind = him.windFrame();
+            if (!wind.needles().isEmpty()) shotBank = wind.needles().getFirst().bank();
+            if (shot.name().equals("wind_water")) wet |= com.digicube.fabric.client.render.WindCurrent.ripple(him,wind)!=null;
+            windSeen |= shot.name().equals("wind_tap") ? wind.pose().quick()
+                    : wind.pose().needle()>0 || !wind.needles().isEmpty();
+            windHit |= switch (shot.name()) {
+                case "wind_needle" -> !wind.needles().isEmpty();
+                case "wind_dive" -> wind.needles().stream().anyMatch(n -> n.impact()==4);
+                default -> wind.distance()>=0;
+            };
         }
         aim(him, cam);
         if (TRACE && t % 10 == 0) Constants.LOG.info(String.format(Locale.ROOT, "[client-film] TRACE %s t=%d at=(%.1f %.1f %.1f) v=(%.2f %.2f %.2f) dives=%s",
@@ -384,13 +546,17 @@ public final class FlightFilm {
     }
 
     private void taken(NativeImage image, Path file) {
+        // Encoding a PNG on the render thread can batch multiple ticks of rider input into one.
+        pending--;
+        writes.add(java.util.concurrent.CompletableFuture.runAsync(() -> write(image,file)));
+    }
+
+    private static void write(NativeImage image, Path file) {
         try (image) {
             Files.createDirectories(file.getParent());
             image.writeToFile(file);
         } catch (IOException failure) {
             throw new IllegalStateException(failure);
-        } finally {
-            pending--;
         }
     }
 
@@ -410,6 +576,7 @@ public final class FlightFilm {
         var options = minecraft.options;
         for (var key : List.of(options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump, options.keySprint)) key.setDown(false);
         RiderControls.scenarioDive(false);
+        RiderControls.scenarioAttacks(false,false);
     }
 
     /** The tamer turns to the body, wherever it is. */

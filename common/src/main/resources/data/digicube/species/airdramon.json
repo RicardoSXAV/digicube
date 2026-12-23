@@ -5,7 +5,12 @@
   "base_attack": 15,
   "base_defence": 10,
   "base_speed": 0.3,
-  "attacks": [],
+  "attacks": ["spinning_needle", "god_tornado"],
+  "tactics": {
+    "reaction_ticks": 4,
+    "lead_ticks": 6,
+    "dodge_chance": 0.52
+  },
   "evolutions": [],
   "locomotion": {
     "follow_start_distance": 8,
@@ -34,7 +39,10 @@
         "boost": 3.0,
         "climb": 2.0,
         "glide": 0.3,
-        "roll": 80
+        "roll": 80,
+        "attack": 0.09,
+        "combat_recharge": 0.64,
+        "combat_ticks": 80
       }
     }
   },
@@ -49,6 +57,10 @@
       "turn_rate": 7,
       "turn_to_travel": true,
       "camera_distance": 10,
+      "rider_attacks": [
+        {"attack": "spinning_needle", "aim": "shot", "move": true, "air": true},
+        {"attack": "god_tornado", "aim": "stream", "input": "hold", "move": true, "air": true}
+      ],
       "flight": {
         "cruise_speed": 0.55,
         "acceleration": 0.035,

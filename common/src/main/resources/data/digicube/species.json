@@ -30,13 +30,16 @@
     "leomon",
     "pyocomon",
     "muchomon",
-    "airdramon"
+    "piyomon",
+    "airdramon",
+    "birdramon"
   ],
   "command_names": {
     "centalmon": "centarumon",
     "mochimon": "motimon",
     "pukamon": "bukamon",
     "ganimon": "crabmon",
+    "piyomon": "biyomon",
     "pyocomon": "yokomon"
   }
 }

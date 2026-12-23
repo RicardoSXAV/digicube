@@ -20,6 +20,14 @@
         "foe": "vaccine",
         "place": "forest"
       }
+    },
+    {
+      "target": "digicube:piyomon",
+      "min_level": 10,
+      "raising": {
+        "foe": "virus",
+        "place": "hot"
+      }
     }
   ],
   "body": {

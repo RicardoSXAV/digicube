@@ -83,6 +83,14 @@ public record DigimonAttack(
         MELEE,
         /** A {@link com.digicube.entity.PepperBreathEntity} fireball launched on the hit tick. */
         FIREBALL,
+        /** Eight independent ballistic projectiles. Misses can be ignited by a diving wave. */
+        FEATHER_VOLLEY,
+        /** Two converging wingtip missiles, steered by bank at release. */
+        WIND_NEEDLES,
+        /** A vortex following a drawn tail path, or a short frontal sweep on a tap. */
+        WIND_TRAIL,
+        /** A descending wing strike, or a recoil on foot, with an expanding thermal front. */
+        DIVING_WAVE,
         /** A non-burning bubble volley launched on the hit tick. */
         BUBBLES,
         /** Collision-safe forward movement and swept contact along the authored horn. */
@@ -129,15 +137,21 @@ public record DigimonAttack(
     }
 
     public boolean isRanged() {
-        return kind == Kind.FIREBALL || kind == Kind.BUBBLES
+        return windCast() || kind == Kind.FEATHER_VOLLEY || kind == Kind.FIREBALL || kind == Kind.BUBBLES
                 || kind == Kind.FLAME_STREAM || kind == Kind.FROST_STREAM || kind == Kind.WATER_WAVE || kind == Kind.GROUND_WAVE || kind == Kind.BOX_BURST || kind == Kind.KINETIC_SHOT
                 || kind == Kind.RETURNING_THROW || kind == Kind.CHARGED_THROW
                 // a compound reaches as far as its furthest form: a sword's with a shot beside it is ranged
                 || kind == Kind.COMPOUND && CompoundAttacks.ranged(id);
     }
 
+    public boolean windCast() { return kind == Kind.WIND_NEEDLES || kind == Kind.WIND_TRAIL; }
+
+    public boolean featherCast() {
+        return kind == Kind.FEATHER_VOLLEY || kind == Kind.DIVING_WAVE;
+    }
+
     /** Whole-body attacks hold a common visual and physical facing. */
     public boolean locksBodyFacing() {
-        return kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
+        return featherCast() || kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
     }
 }

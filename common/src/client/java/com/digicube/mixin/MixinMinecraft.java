@@ -8,9 +8,11 @@ import com.digicube.client.scenes.ClientScenes;
 import com.digicube.client.scenes.FlightFilm;
 import com.digicube.client.scenes.FlowerScenario;
 import com.digicube.client.scenes.MarksScenario;
+import com.digicube.fabric.client.render.BodyLights;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,7 +28,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * conflict with other mods.
  */
 @Mixin(Minecraft.class)
-public class MixinMinecraft {
+public class MixinMinecraft implements BodyLights.Access {
+    @Unique private final BodyLights digicube$lights = new BodyLights();
+
+    @Override public BodyLights digicube$bodyLights() { return digicube$lights; }
 
     @Inject(at = @At("TAIL"), method = "<init>")
     private void digicube$onClientInit(CallbackInfo info) {

@@ -18,6 +18,20 @@ public final class DigimonSpeciesBootstrap {
             Constants.id("pepper_breath"), DigimonAttack.Kind.FIREBALL,
             1.5F, 100, 24, 12, 10.0, false);
 
+    public static final DigimonAttack SPINNING_NEEDLE = new DigimonAttack(
+            Constants.id("spinning_needle"), DigimonAttack.Kind.WIND_NEEDLES,
+            .87F, 60, 18, 8, 6, false);
+    public static final DigimonAttack GOD_TORNADO = new DigimonAttack(
+            Constants.id("god_tornado"), DigimonAttack.Kind.WIND_TRAIL,
+            1.32F, 160, 70, 6, 28, false);
+
+    public static final DigimonAttack METEOR_WING = new DigimonAttack(
+            Constants.id("meteor_wing"), DigimonAttack.Kind.FEATHER_VOLLEY,
+            .55F, 64, 22, 10, 16, false);
+    public static final DigimonAttack FIRE_FLAP = new DigimonAttack(
+            Constants.id("fire_flap"), DigimonAttack.Kind.DIVING_WAVE,
+            .22F, 78, 24, 11, 10, false);
+
     /** Shared baby-stage move: a small bubble stream every two seconds. */
     public static final DigimonAttack BUBBLE_BLOW = new DigimonAttack(
             Constants.id("bubble_blow"), DigimonAttack.Kind.BUBBLES,
@@ -68,7 +82,7 @@ public final class DigimonSpeciesBootstrap {
                 SpinAttacks.attacks().stream(), CompoundAttacks.attacks().stream(), CounterAttacks.attacks().stream()).flatMap(s -> s);
         return java.util.stream.Stream.concat(data, java.util.stream.Stream.of(PEPPER_BREATH, BUBBLE_BLOW,
                 BLUE_BLASTER, HORN_ATTACK, MARCHING_FISHES, CLAW_ATTACK, ROCK_PUNCH, TECTONIC_FIST,
-                CONSTRICTION))
+                CONSTRICTION, METEOR_WING, FIRE_FLAP, SPINNING_NEEDLE, GOD_TORNADO))
                 .collect(java.util.stream.Collectors.toUnmodifiableMap(DigimonAttack::id, attack -> attack));
     }
 

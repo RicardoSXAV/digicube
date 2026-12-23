@@ -91,11 +91,12 @@ public record DigimonFlight(double speed, int capacityTicks, int rechargeTicks, 
      * The clocks of an unridden flyer's takeoff and landing ({@code locomotion.flight}: {@code lift_tick},
      * {@code takeoff_ticks}, {@code landing_ticks}, {@code loop_ticks}): it leaves the ground at {@code liftTick} of a
      * takeoff that becomes flight at {@code takeoffTicks}; a landing lasts {@code landingTicks} from the touchdown, which
-     * waits on the ground for the wing loop's seam ({@code loopTicks}; 1 lands at once). A flying mount keeps the clocks
+     * waits on the ground for the wing loop's seam ({@code loopTicks}; 1 lands at once). With quickLanding a low flyer touches down on contact
+     * and can go directly to a safe floor. A flying mount keeps the clocks
      * of its {@code body.mount.flight}.
      */
-    public record Timing(int liftTick, int takeoffTicks, int landingTicks, int loopTicks) {
-        public static final Timing DEFAULT = new Timing(13, 32, 32, 40);
+    public record Timing(int liftTick, int takeoffTicks, int landingTicks, int loopTicks, boolean quickLanding) {
+        public static final Timing DEFAULT = new Timing(13, 32, 32, 40, false);
         public Timing {
             if (!(liftTick >= 0 && takeoffTicks > liftTick && takeoffTicks <= 80 && landingTicks >= 4 && landingTicks <= 80
                     && loopTicks >= 1 && loopTicks <= 80)) throw new IllegalArgumentException("Invalid flight timing");

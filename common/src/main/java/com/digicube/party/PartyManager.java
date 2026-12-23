@@ -300,8 +300,11 @@ public final class PartyManager {
         int now = server.getTickCount();
         // Every tick: a Digivice put down takes its partners with it at once.
         var away = new java.util.HashSet<UUID>();
-        for (ServerPlayer player : server.getPlayerList().getPlayers())
-            if (player.isAlive() && !player.isSpectator() && checkDevice(player, now)) away.add(player.getUUID());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean missing = player.isAlive() && !player.isSpectator() && checkDevice(player, now);
+            if (missing) away.add(player.getUUID());
+            PartyGlide.tick(data, player, missing);
+        }
         boolean regenerate = now % Progression.RESERVE_REGEN_INTERVAL_TICKS == 0;
         if (now % 20 != 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -311,7 +314,8 @@ public final class PartyManager {
             if (away.contains(player.getUUID())) continue;
             regroup(data, player.getUUID());
             for (PartyMember member : data.roster().party(player.getUUID())) {
-                if (!data.live.containsKey(member.id())) deploy(data, member, player);
+                if (!data.live.containsKey(member.id()))
+                    deploy(data, member, player);
             }
         }
     }
@@ -578,6 +582,24 @@ public final class PartyManager {
         entity.setOwner(player);
         entity.setDeltaMovement(Vec3.ZERO);
         return entity;
+    }
+
+    /** A recalled helper leaves the device beside the tamer and must fly the remaining distance. */
+    static DigimonEntity launchHelper(PartySavedData data, PartyMember member, ServerPlayer player) {
+        DigimonEntity entity = restore(member, player);
+        if (entity == null) return null;
+        var level = player.level();
+        for (int side : new int[]{1, -1}) {
+            var point = player.position().add(new Vec3(side * 1.35, .75, .45)
+                    .yRot((float) Math.toRadians(-player.yBodyRot)));
+            entity.setPos(point);
+            if (!level.noCollision(entity) || level.containsAnyLiquid(entity.getBoundingBox())
+                    || !level.getWorldBorder().isWithinBounds(entity.getBoundingBox())) continue;
+            entity.setYRot(player.yBodyRot);
+            entity.yBodyRot = player.yBodyRot;
+            return spawn(data, member, entity, level) ? entity : null;
+        }
+        return null;
     }
 
     private static boolean deploy(PartySavedData data, PartyMember member, ServerPlayer player) {

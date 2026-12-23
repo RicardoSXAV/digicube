@@ -16,9 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinHumanoidModel {
     @Shadow @Final public ModelPart leftLeg;
     @Shadow @Final public ModelPart rightLeg;
+    @Shadow @Final public ModelPart leftArm;
+    @Shadow @Final public ModelPart rightArm;
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void digicube$fitRiderLegs(HumanoidRenderState state, CallbackInfo ci) {
         EntityRenderHooks.fitRiderLegs(state, leftLeg, rightLeg);
+        com.digicube.fabric.client.render.GlideVisuals.suspend(state, leftArm, rightArm, leftLeg, rightLeg);
     }
 }

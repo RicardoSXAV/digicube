@@ -59,6 +59,9 @@ final class FlightPose {
      * off hands its legs over to the takeoff instead of snapping to its first pose.
      */
     float groundShare(DigimonRenderState s) {
+        if (feathers != null && s.flightPhase == FlightPhase.LANDING) return feathers.groundShare(s);
+        if (s.quickLanding && s.flightPhase == FlightPhase.LANDING)
+            return smooth((s.flightPhaseTime - 1) / Math.max(1, spec.wingOut() - 1));
         if (s.flightPhase != FlightPhase.TAKEOFF || spec.groundOut() <= 0) return 0;
         return 1 - smooth(s.flightPhaseTime / spec.groundOut());
     }
@@ -66,7 +69,9 @@ final class FlightPose {
     private final Spec spec;
     private final NativeAnimationSet animations;
     private final ModelPart root;
-    private final Set<ModelPart> wings;
+    private final Set<ModelPart> wings, trunk;
+    private final FeatherPose feathers;
+    boolean feathered() { return feathers != null; }
     private final java.util.Map<String, Boolean> keysWings = new java.util.HashMap<>();
 
     FlightPose(Spec spec, NativeAnimationSet animations, ModelPart root) {
@@ -74,6 +79,9 @@ final class FlightPose {
         this.animations = animations;
         this.root = root;
         this.wings = animations.partsNamed(spec.wingPrefix());
+        trunk = animations.partsNamed("");
+        trunk.removeAll(wings);
+        feathers = animations.has("wings_clear") ? new FeatherPose(spec, animations, root) : null;
         for (String clip : POSTURES) if (!animations.has(clip)) throw new IllegalArgumentException("A flyer needs the clip " + clip);
         for (String clip : spec.aloft() ? new String[]{"wings_beat", "wings_power", "wings_fold"} : new String[]{"wings_beat", "wings_power", "wings_fold", "takeoff", "land"})
             if (!animations.has(clip)) throw new IllegalArgumentException("A flyer needs the clip " + clip);
@@ -99,7 +107,10 @@ final class FlightPose {
      * postures' lean, which is the body's own carriage under the seat: a dive posture's lean on top of a steep path tips
      * the body past upright, and read off the body that came out as the rider rolled upside down.
      */
-    float[] riderLean(float pitchShare, float rollShare) { return new float[]{pathPitch * pitchShare, -(bank * rollShare + spin)}; }
+    float[] riderLean(float pitchShare, float rollShare) {
+        if (feathers != null) return feathers.lean(pitchShare, rollShare);
+        return new float[]{pathPitch * pitchShare, -(bank * rollShare + spin)};
+    }
 
     /** The whole pose for this frame; {@code attackBlendIn}/{@code Out} are the catalog's attack blends (ticks). */
     void pose(DigimonRenderState s, float attackBlendIn, float attackBlendOut) {
@@ -108,6 +119,14 @@ final class FlightPose {
 
     /** As {@link #pose(DigimonRenderState, float, float)}, every layer weighted by {@code weight} (the ground keeps the rest). */
     void pose(DigimonRenderState s, float attackBlendIn, float attackBlendOut, float weight) {
+        if (feathers != null) {
+            feathers.pose(s, weight, attackClip(s), attackBlendIn, attackBlendOut);
+            return;
+        }
+        if (s.wind!=null) {
+            wind(s);
+            return;
+        }
         float t = s.flightPhaseTime, age = s.ageInTicks, wing = s.wingClock;
         String attack = attackClip(s);
         float attackTick = attack == null ? 0 : s.attackAnimation.getTimeInMillis(s.ageInTicks) / 50F;
@@ -131,11 +150,16 @@ final class FlightPose {
         float roll = Math.abs(s.swimRoll) / 360F, tuck = roll > 0 ? Mth.sin(roll * Mth.PI) : 0;
         lean = 0;
         switch (phase) {
-            case TAKEOFF -> animations.apply("takeoff", t, keep);
+            case TAKEOFF -> {
+                float fly = s.quickLanding ? smooth((t - spec.groundOut()) /
+                        Math.max(1, animations.length("takeoff") - spec.groundOut())) : 0;
+                animations.apply("takeoff", t, keep * (1 - fly));
+                if (fly > 0) postures(s, wing, keep * fly, tuck);
+            }
             case LANDING -> animations.apply("land", spec.contact() + t, keep);
             case APPROACH -> {
                 float landed = smooth(s.flightLandingProgress);
-                postures(s, age, keep * (1 - landed), tuck);
+                postures(s, spec.beatClock() ? wing : age, keep * (1 - landed), tuck);
                 animations.apply("land", spec.contact() * s.flightLandingProgress, keep * landed);
             }
             default -> postures(s, spec.beatClock() ? wing : age, keep, tuck);
@@ -149,7 +173,7 @@ final class FlightPose {
         wingLayer(s, wing, wingWeight * keep, tuck);
         // the body turns about the seat: along its path, into its turns, round in a roll; an attack owns the body (a
         // pounce's own line pitches it instead)
-        float air = phase == FlightPhase.TAKEOFF ? smooth((t - 2) / 6) : phase == FlightPhase.LANDING ? 0
+        float air = phase == FlightPhase.TAKEOFF ? smooth((t - 2) / (s.quickLanding ? 4 : 6)) : phase == FlightPhase.LANDING ? 0
                 : phase == FlightPhase.APPROACH ? 1 - smooth(s.flightLandingProgress) : 1;
         pathPitch = (s.flightPitch * keep - s.pouncePitch * aw) * air;
         bank = s.flightBank * keep * air;
@@ -158,9 +182,48 @@ final class FlightPose {
         if (pitch != 0 || bank != 0 || spin != 0) turnAboutSeat(pitch, bank + spin);
     }
 
+    /** The wrists can cast while the spine continues drawing. Keep path pitch and bank about the saddle. */
+    private void wind(DigimonRenderState s) {
+        var now = s.wind.pose();
+        var prior = s.lastWind==null ? com.digicube.entity.WindPose.NONE : s.lastWind.pose();
+        // Blend two complete samples, including at draw -> whip, a cancellation or a missing update.
+        // The passive beat keeps running under both. Sampling only the new clock repeats tick zero.
+        float u = s.windPartial;
+        float body = Mth.lerp(u,prior.shotBody()+prior.callBody()+prior.heldBody(),
+                now.shotBody()+now.callBody()+now.heldBody());
+        float arms = Mth.lerp(u,prior.shotWeight()+prior.callWings()+prior.heldWings(),
+                now.shotWeight()+now.callWings()+now.heldWings());
+        float tuck = Mth.sin(Math.abs(s.swimRoll)*Mth.PI/360);
+        lean = 0;
+        postures(s,s.wingClock,1-body,tuck);
+        if (face) animations.apply("fly_face",s.ageInTicks,1-body);
+        wingLayer(s,s.wingClock,1-arms,tuck);
+        overlay(prior,1-u);
+        overlay(now,u);
+        // Keep the pilot's pitch and bank in control. The server's release angle matters at the wrist.
+        float align = Mth.lerp(u,prior.shotWeight(),now.shotWeight());
+        var before = s.lastWind==null ? s.wind : s.lastWind;
+        bank = Mth.lerp(align,s.flightBank,Mth.lerp(u,before.bank(),s.wind.bank()));
+        pathPitch = Mth.lerp(align,s.flightPitch,Mth.lerp(u,before.pitch(),s.wind.pitch()));
+        spin = s.swimRoll;
+        turnAboutSeat(pathPitch+lean,bank+spin);
+    }
+
+    private void overlay(com.digicube.entity.WindPose pose, float weight) {
+        if (weight<=0) return;
+        animations.apply(pose.shot(),pose.needle(),weight*pose.shotWeight());
+        if (pose.held()>=0) {
+            animations.apply("god_tornado",pose.held(),weight*pose.heldBody(),trunk);
+            animations.apply("god_tornado",pose.held(),weight*pose.heldWings(),wings);
+        }
+        animations.apply(pose.storm(),pose.stormTick(),weight*pose.callBody(),trunk);
+        animations.apply(pose.storm(),pose.stormTick(),weight*pose.callWings(),wings);
+    }
+
     /** The attack clip this frame: the wing form when it was cast on the wing and the model has one; null for none. */
     private String attackClip(DigimonRenderState s) {
         if (s.attackAnimationName == null || !s.attackAnimation.isStarted()) return null;
+        if (s.wingWave()) return s.wingStroke.clip(s.attackAir);
         String clip = s.attackAnimationName;
         if (s.attackAir && animations.has(clip + "_air")) clip = clip + "_air";
         return animations.has(clip) ? clip : null;

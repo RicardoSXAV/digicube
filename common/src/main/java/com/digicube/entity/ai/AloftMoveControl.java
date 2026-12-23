@@ -93,7 +93,7 @@ public final class AloftMoveControl extends MoveControl<DigimonEntity> {
                     Vec3 there = at.add(next.x * ahead, 0, next.z * ahead);
                     if (mob.level().noCollision(mob, mob.getBoundingBox().move(there.subtract(at)))) low = Math.min(low, AloftNavigation.heightOver(mob, there));
                 }
-                double floor = flight.aloft().low() * FLOOR;
+                double floor = flight.aloft().low() * (mob.windFrame()!=null ? .56 : FLOOR);
                 if (low < floor) next = new Vec3(next.x, Math.max(next.y, Math.min(p.climbSpeed(), (floor - low) * .25)), next.z);
             }
         } else {
@@ -104,16 +104,26 @@ public final class AloftMoveControl extends MoveControl<DigimonEntity> {
             next = slowed(p, v, speed, cruise).lerp(new Vec3(0, rise, 0), EASE);
             turn[0] = 0;
         }
+        // Bound the change of thrust when passing between following, steering and waiting.
+        if (mob.windFrame()==null && mob.getSwimRoll(0)==0 && v.length()<=p.agility().maxSpeed()) {
+            Vec3 change = next.subtract(v);
+            double limit = Math.max(p.braking(),.118);
+            if (change.lengthSqr()>limit*limit) next = v.add(change.normalize().scale(limit));
+        }
         if (next.lengthSqr() < 1.0E-6) next = Vec3.ZERO;
+        next = com.digicube.entity.WindCombat.flight(mob.windFrame(), next, mob.getYRot());
         mob.setDeltaMovement(next);
         double flat = next.horizontalDistance();
         float yaw = mob.getYRot();
-        if (flat > HEADING_PACE) {
+        var wind = mob.windFrame();
+        boolean aiming = facing!=null && wind!=null && (wind.pose().needle()>=0 && wind.pose().needle()<8
+                || wind.recovery()>0) && wind.pose().draw()<0;
+        if (flat > HEADING_PACE && !aiming) {
             float heading = (float) (Math.toDegrees(Math.atan2(next.z, next.x)) - 90);
             yaw = rotlerp(yaw, heading, (float) Mth.clamp(flat / cruise, .3, 1) * 14);
         } else if (facing != null) {
             Vec3 look = facing.subtract(at);
-            if (look.horizontalDistanceSqr() > .01) yaw = rotlerp(yaw, (float) (Math.toDegrees(Math.atan2(look.z, look.x)) - 90), 5);
+            if (look.horizontalDistanceSqr() > .01) yaw = rotlerp(yaw, (float) (Math.toDegrees(Math.atan2(look.z, look.x)) - 90), aiming ? 11 : 5);
         }
         facing = null;
         mob.setYRot(yaw);
@@ -131,6 +141,7 @@ public final class AloftMoveControl extends MoveControl<DigimonEntity> {
 
     /** Blocks over the ground it rests at: its sheet's low hover beside its tamer (and while held), else its cruise height. */
     private double restingHeight(com.digicube.digimon.DigimonFlight flight) {
+        if (mob.windFrame()!=null && mob.getTarget()!=null) return 1.37;
         LivingEntity owner = mob.getOwner();
         double near = mob.getLocomotion().followStartDistance() + 1;
         boolean beside = owner != null && owner.isAlive() && owner.level() == mob.level() && mob.distanceToSqr(owner) < near * near;

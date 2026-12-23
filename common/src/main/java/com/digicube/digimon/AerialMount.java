@@ -14,11 +14,12 @@ package com.digicube.digimon;
  * @param wingLoopTicks length of the repeating native flight clip
  * @param dive optional altitude-to-speed handling; null retains steady flight
  * @param agility optional agile flight (the view-led dive, boost, strafe, barrel roll); null keeps the steady handling
+ * @param feathered use a wing-driven launch, coordinated turns and a flared recovery
  */
 public record AerialMount(double cruiseSpeed, double acceleration,
                           double braking, double climbSpeed, double descendSpeed,
                           float turnDegrees, int takeoffTicks, int liftTick,
-                          int landingTicks, int wingLoopTicks, Dive dive, Agility agility) {
+                          int landingTicks, int wingLoopTicks, Dive dive, Agility agility, boolean feathered) {
     /** Reject invalid or unbounded species tuning. */
     public AerialMount {
         if (!finite(cruiseSpeed, acceleration, braking, climbSpeed, descendSpeed, turnDegrees)
@@ -28,10 +29,17 @@ public record AerialMount(double cruiseSpeed, double acceleration,
                 || turnDegrees <= 0 || turnDegrees > 45 || takeoffTicks < 4 || takeoffTicks > 100
                 || liftTick < 0 || liftTick >= takeoffTicks || landingTicks < 4 || landingTicks > 100
                 || wingLoopTicks < 2 || wingLoopTicks > 100
+                || feathered && (agility == null || agility.soar() != null || dive != null)
                 || dive != null && dive.maxSpeed() < cruiseSpeed
                 || agility != null && agility.maxSpeed() < cruiseSpeed * agility.boost()) {
             throw new IllegalArgumentException("Invalid aerial mount handling");
         }
+    }
+
+    public AerialMount(double cruiseSpeed, double acceleration, double braking, double climbSpeed, double descendSpeed,
+                       float turnDegrees, int takeoffTicks, int liftTick, int landingTicks, int wingLoopTicks, Dive dive, Agility agility) {
+        this(cruiseSpeed, acceleration, braking, climbSpeed, descendSpeed, turnDegrees, takeoffTicks, liftTick, landingTicks,
+                wingLoopTicks, dive, agility, false);
     }
 
     /** Steady handling only (no agile flight). */

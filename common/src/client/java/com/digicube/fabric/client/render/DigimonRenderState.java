@@ -113,6 +113,9 @@ public class DigimonRenderState extends LivingEntityRenderState {
     public net.minecraft.world.phys.Vec3 kineticOffset = net.minecraft.world.phys.Vec3.ZERO;
     public com.digicube.entity.ai.FlightPhase flightPhase = com.digicube.entity.ai.FlightPhase.GROUNDED;
     public float flightPhaseTime;
+    public boolean quickLanding;
+    public int idleSeed;
+    public int stillTicks;
     public float flightLoopTime;
     public float flightWalkAmount;
     public float aerialBank;
@@ -125,6 +128,19 @@ public class DigimonRenderState extends LivingEntityRenderState {
      * its wings' power, its bank and the pitch its path gives it (degrees), and the wing clock its beats play on.
      */
     public float flightCruise, flightDash, flightDive, flightBrake, flightBank, flightPitch, flightPower, wingClock;
+    FlightStrokes.Frame flightStrokes;
+    WindCurrent.Wake wake;
+    public com.digicube.entity.WindFrame wind, lastWind;
+    public float windPartial;
+    float saddleOpacity = 1;
+    public net.minecraft.world.phys.Vec3[] windPorts;
+    net.minecraft.world.phys.Vec3 windWater;
+
+    /** The body interpolates relative to its shoulders. The released trail stays fixed in the world. */
+    public net.minecraft.world.phys.Vec3 windJoint(int i) {
+        var now = wind.spine().get(i).subtract(wind.origin());
+        return lastWind==null ? now : lastWind.spine().get(i).subtract(lastWind.origin()).lerp(now,windPartial);
+    }
     /**
      * Of a body that never lands: the share of a glide in its wings (held spread while it coasts), the share of its low
      * hover in its hover (the ground near under it), and the blocks of air under its feet.
@@ -132,6 +148,11 @@ public class DigimonRenderState extends LivingEntityRenderState {
     public float flightGlide, flightLow, flightGround = 64;
     /** The attack under way was cast on the wing: its clip's wing form plays ({@code <clip>_air}). */
     public boolean attackAir;
+    public com.digicube.entity.WingStroke wingStroke = com.digicube.entity.WingStroke.FORWARD;
+
+    public boolean wingWave() {
+        return attackDefinition != null && attackDefinition.kind() == com.digicube.digimon.DigimonAttack.Kind.DIVING_WAVE;
+    }
     /** The pounce under way was cast from a run: its clip's run form plays ({@code <clip>_run}) when the model has one. */
     public boolean attackRun;
     /**
@@ -167,6 +188,10 @@ public class DigimonRenderState extends LivingEntityRenderState {
     public final BlueBlasterRenderState blueBlaster = new BlueBlasterRenderState();
 
     public Identifier species = DigimonEntity.DEFAULT_SPECIES;
+    GlideVisuals.Flight glide;
+    /** The eight bright points along the posed primaries just before releasing a volley. */
+    public float[] wingTips;
+    public net.minecraft.world.phys.Vec3 airflow = net.minecraft.world.phys.Vec3.ZERO;
     public float modelScale = 0.75F;
 
     /** The tamer is riding this Digimon; its visible seat must remain aligned. */

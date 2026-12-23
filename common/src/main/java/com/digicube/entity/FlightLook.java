@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Client, every client: how a flyer carries itself on the wing, read from how it moves (every client sees that, so
+ * How a flyer carries itself on the wing, read from how it moves (every client sees that, so
  * nothing is synced but the barrel roll). Each share eases toward what the motion asks for, so the pose never snaps:
  * <ul>
  *   <li>{@code cruise}: how far it flies on ahead (0 hovering, 1 at its cruise and on), leaning into its way</li>
@@ -36,10 +36,35 @@ public final class FlightLook {
     private float glide, low, ground = PROBE, pGlide, pLow, pGround = PROBE;
     /** Blocks under a body that never lands its ground is looked for. */
     private static final int PROBE = 12;
-    /** Ticks of a steady cruise's round of beats and riding, and how many of them it beats. */
-    private static final int ROUND = 96, BEATING = 40;
+    private float sweep, previousSweep, sweepVelocity;
+    private float slipstream, previousSlipstream;
+
+    /** Shared by both wing trails and the chase view. A dive can earn the same effect as powered flight. */
+    public float slipstream(float partial) { return Mth.lerp(partial,previousSlipstream,slipstream); }
+
+    /** Pull the chase view out on the draw and settle it after release, keeping velocity continuous. */
+    public float sweep(float partial) { return Mth.lerp(partial,previousSweep,sweep); }
+    private void frameStorm(DigimonEntity e) {
+        previousSweep = sweep;
+        var cast = e.windFrame();
+        float target = 0;
+        if (cast!=null && !cast.pose().quick()) {
+            if (cast.pose().draw()>=WindCombat.STREAM)
+                target = 3.2F+4.8F*unit(cast.path().length()/26);
+            else if (cast.pose().release()>=0 && cast.distance()<cast.path().length())
+                target = Math.min(sweep,3.2F+4.8F*unit((cast.path().length()-Math.max(0,cast.distance()))/26));
+        }
+        sweepVelocity = .63F*sweepVelocity+.05F*(target-sweep);
+        sweep = Math.clamp(sweep+sweepVelocity,0,8);
+    }
     private double lastSpeed;
     private float speed, pSpeed;
+    private Vec3 airflow = Vec3.ZERO, previousFlow = Vec3.ZERO;
+    private double distance, previousDistance;
+    private float approach, previousApproach;
+    public float approach(float partial) { return Mth.lerp(partial, previousApproach, approach); }
+    public Vec3 airflow(float partial) { return previousFlow.lerp(airflow, partial); }
+    public double flightDistance(float partial) { return Mth.lerp(partial, previousDistance, distance); }
     private FlightPhase lastPhase = FlightPhase.GROUNDED;
     private double fallSpeed;
     private boolean boomed;
@@ -79,14 +104,40 @@ public final class FlightLook {
     }
 
     public void tick(DigimonEntity e) {
+        tick(e,new Vec3(e.getX()-e.xo,e.getY()-e.yo,e.getZ()-e.zo),Mth.wrapDegrees(e.getYRot()-e.yRotO));
+    }
+
+    /** Mounted movement packets can precede the server's old-position snapshot. */
+    void tick(DigimonEntity e, Vec3 moved, float turn) {
         pCruise = cruise; pDash = dash; pDive = dive; pBrake = brake; pBank = bank; pPitch = pitch; pPower = power; pWing = wing; pSpeed = speed;
         pGlide = glide; pLow = low; pGround = ground;
         boomAge++; landAge++;
         var phase = e.getFlightPhase();
         var mount = e.aerialMount();
         double cruiseSpeed = mount != null ? mount.cruiseSpeed() : e.getLocomotion().flight() != null ? e.getLocomotion().flight().speed() : .5;
-        Vec3 moved = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
         double v = moved.length(), h = moved.horizontalDistance();
+        if (mount != null && mount.feathered()) {
+            feathered(e, phase, moved, v, h, mount);
+            return;
+        }
+        if (e.neverLands()) {
+            frameStorm(e);
+            previousFlow = airflow;
+            // Smooth position packet jitter before deriving acceleration, brake, bank and glide.
+            if (v>3.2) moved = airflow;
+            airflow = airflow.lerp(moved,.53);
+            moved = airflow;
+            v = moved.length();
+            h = moved.horizontalDistance();
+            previousSlipstream = slipstream;
+            if (e.windCaster() && mount!=null && mount.agility()!=null) {
+                double boost = mount.agility().boost();
+                float t = unit((v/cruiseSpeed-1.06)/Math.max(.1,boost-1.06));
+                float target = t*t*(3-2*t);
+                slipstream = Mth.lerp(target>slipstream ? .36F : .19F,slipstream,target);
+                if (slipstream<.001F) slipstream = 0;
+            }
+        }
         double yaw = Math.toRadians(e.getYRot());
         Vec3 ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), left = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
         double forward = moved.dot(ahead), aside = moved.dot(left);
@@ -100,7 +151,6 @@ public final class FlightLook {
             wantDash = (float) (Mth.clamp((h - cruiseSpeed * 1.08) / (cruiseSpeed * .45), 0, 1) * (1 - wantDive));
             double slowing = lastSpeed - v;
             wantBrake = (float) Math.max(Mth.clamp((slowing - .025) / .05, 0, 1) * (1 - wantDive), Mth.clamp(-forward / .08, 0, 1));
-            float turn = Mth.wrapDegrees(e.getYRot() - e.yRotO);
             wantBank = (float) Mth.clamp(-turn * (1.6 + 7 * h) + aside * 75, -55, 55);
             double path = Math.toDegrees(Math.atan2(-moved.y, Math.max(1.0E-3, h)));
             // a diving body points down its path; a cruising one tips a little with its climb or its descent
@@ -116,8 +166,16 @@ public final class FlightLook {
                 // comes down, and in a steady cruise between its bursts of beats
                 boolean easy = h > cruiseSpeed * .55 && moved.y < .03 && v - lastSpeed < .006 && wantBrake < .2F && wantDash < .3F;
                 boolean coasting = lastSpeed - v > .0015 || moved.y < -.05;
-                boolean riding = Math.floorMod(e.tickCount + e.getId() * 13, ROUND) >= BEATING;
-                wantGlide = easy && (coasting || riding) ? 1 - wantDive : 0;
+                // Ride the end of each downbeat into the next glide. The same phase drives the sound.
+                float rest = unit(.5 - 1.35*Math.cos(2*Math.PI*(wing-5)/48));
+                wantGlide = easy ? (coasting ? 1 : rest)*(1-wantDive) : 0;
+                float turnBank = (float)Math.toDegrees(Math.atan2(-Math.toRadians(turn)*h,.082));
+                float bankLimit = e.aloftHandling().agility().bank();
+                wantBank = Mth.clamp(turnBank+(float)aside*28,-bankLimit,bankLimit)
+                        * unit((h+.02)/.27) * (1-.65F*unit(Math.abs(e.getSwimRoll(0))/75));
+                float effort = unit(.2+Math.max(0,moved.y)*2.4+Math.max(0,v-lastSpeed)*10+.51*wantDash+.37*wantBrake);
+                wantPower = effort;
+                rate = .91F+.37F*power-.18F*dive;
                 wantPower = Math.max(wantPower * (1 - .5F * wantGlide), 0);
                 rate *= 1 - .35F * wantGlide;
             }
@@ -134,8 +192,14 @@ public final class FlightLook {
         power = Mth.lerp(.2F, power, wantPower);
         speed = (float) v;
         wing += aloft || phase == FlightPhase.LANDING ? rate : 0;
+        if (never!=null && aloft && e.level().isClientSide() && (int)((pWing+12)/16)!=(int)((wing+12)/16)
+                && glide<.63 && dive<.45 && e.getSwimRoll(0)==0 && (e.windFrame()==null
+                || e.windFrame().pose().callWings()+e.windFrame().pose().shotWeight()<.25F)) {
+            e.level().playLocalSound(e.getX(),e.getY()+1.2,e.getZ(),com.digicube.registry.DCSounds.SOAR_BEAT,
+                    SoundSource.NEUTRAL,(.23F+.21F*power)*(1-glide),.91F+.18F*power,false);
+        }
         boolean agile = mount != null && mount.agility() != null;
-        if (agile) world(e, moved, v, h, cruiseSpeed, phase);
+        if (agile && e.level().isClientSide()) world(e, moved, v, h, cruiseSpeed, phase);
         if (agile && phase == FlightPhase.LANDING && lastPhase != FlightPhase.LANDING) {
             landAge = 0;
             landWeight = (float) Mth.clamp(fallSpeed / .5, .25, 1);
@@ -150,6 +214,82 @@ public final class FlightLook {
         lastPhase = phase;
         lastSpeed = v;
     }
+
+    /** Read the bird's actual trajectory, also for a distant rider. Time the stroke from the spring of the legs. */
+    private void feathered(DigimonEntity e, FlightPhase phase, Vec3 moved, double v, double h,
+                           com.digicube.digimon.AerialMount mount) {
+        previousFlow = airflow;
+        previousDistance = distance;
+        previousApproach = approach;
+        approach = switch (phase) {
+            case APPROACH -> e.landingProgress(1);
+            case FLYING -> Math.max(0, approach - .14F);
+            default -> 0;
+        };
+        if (v > 3 || phase == FlightPhase.GROUNDED) {
+            v = h = 0;
+            moved = Vec3.ZERO;
+            airflow = previousFlow = Vec3.ZERO;
+        }
+        airflow = airflow.lerp(moved, .55);
+        distance += v;
+        if (phase == FlightPhase.GROUNDED) {
+            wing = pWing = cruise = dash = dive = brake = pitch = bank = glide = power = speed = 0;
+            low = 1;
+            ground = 0;
+            lastSpeed = 0;
+            lastPhase = phase;
+            return;
+        }
+        var a = mount.agility();
+        double pace = v / mount.cruiseSpeed();
+        float height = (float) e.aerialRiding().wingClearance(PROBE);
+        ground = height < ground ? height : Mth.lerp(.45F, ground, height);
+        double yaw = Math.toRadians(e.getYRot());
+        double lateral = moved.x * Math.cos(yaw) + moved.z * Math.sin(yaw);
+        double turn = Mth.wrapDegrees(e.getYRot() - e.yRotO);
+        double descent = -moved.y / Math.max(.05, v);
+        float diving = unit((descent - .18) * 1.8) * unit((pace - .74) * 1.45);
+        float stopping = unit((lastSpeed - v - .028) * 13);
+        float burst = unit((pace - 1.05) * 2.3);
+        float effort = unit(.13 + Math.max(0, moved.y) * 2 + Math.max(0, v - lastSpeed) * 9
+                + .47 * burst + .56 * stopping);
+        if (phase == FlightPhase.TAKEOFF) effort = 1;
+        // At steady cruise one full stroke carries the next two glides. Gather the wrists on the
+        // preceding upstroke. A shallow descent can carry the wings for the whole glide.
+        int period = mount.wingLoopTicks();
+        double beat = wing / period;
+        float drive = unit(.5 + 1.65 * (Math.cos((beat - .18) * 2 * Math.PI / 3) - .46));
+        float rest = unit((pace - .63) * 2.5) * unit(1 - effort) * unit(1 - (v - lastSpeed) * 18);
+        rest *= 1 - drive * unit(1 + moved.y * 12);
+        if (phase != FlightPhase.FLYING || moved.y > .08) rest = 0;
+        float path = (float) Math.toDegrees(Math.atan2(-moved.y, Math.max(.01, h)));
+        float bend = (float) Math.toDegrees(Math.atan2(-Math.toRadians(turn) * h, .086));
+        float targetBank = Mth.clamp(bend + (float) lateral * 35, -a.bank(), a.bank());
+        cruise = Mth.lerp(.19F, cruise, unit((h / mount.cruiseSpeed() - .12) * 1.35));
+        dash = Mth.lerp(.15F, dash, burst);
+        dive = Mth.lerp(.23F, dive, diving);
+        brake = Mth.lerp(.26F, brake, stopping);
+        power = Mth.lerp(.23F, power, effort);
+        glide = Mth.lerp(rest > glide ? .1F : .24F, glide, rest);
+        low = unit((5.8 - ground) / 3.4);
+        pitch = Mth.lerp(.25F, pitch, Mth.clamp(path, -49, 76) * unit(1.18 * h + diving + .12));
+        bank = Mth.lerp(.2F, bank, targetBank * unit((ground + 1) / 7));
+        speed = Mth.lerp(.4F, speed, (float) v);
+        if (phase == FlightPhase.TAKEOFF && lastPhase != phase) wing = pWing = 0;
+        if (phase != FlightPhase.TAKEOFF || e.getFlightPhaseTime(0) >= mount.liftTick()) {
+            wing += (.94F + power * .36F - glide * .27F - dive * .24F);
+        }
+        // One quiet rush at the drive of each real stroke, silent on tucked wings.
+        if (phase.airborne() && (int) ((pWing + period - 2) / period) != (int) ((wing + period - 2) / period)
+                && e.getSwimRoll(0) == 0 && dive < .5F && glide < .68F)
+            e.level().playLocalSound(e.getX(), e.getY() + 2, e.getZ(), SoundEvents.ENDER_DRAGON_FLAP,
+                    SoundSource.NEUTRAL, (.18F + .26F * power) * (1 - glide), 1.18F + .14F * power, false);
+        lastSpeed = v;
+        lastPhase = phase;
+    }
+
+    private static float unit(double x) { return (float) Math.clamp(x, 0, 1); }
 
     /** The blocks of air under the body's feet, down to the first thing that stops a body or holds water; PROBE for none. */
     private static float air(DigimonEntity e) {
@@ -171,7 +311,7 @@ public final class FlightLook {
         var random = e.getRandom();
         if (!phase.airborne()) { boomed = false; return; }
         // the air streaming past at speed
-        if (v > cruiseSpeed * 1.25) {
+        if (!e.windCaster() && v > cruiseSpeed * 1.25) {
             Vec3 back = moved.scale(-.6);
             int n = (int) Mth.clamp((v - cruiseSpeed) * 6, 1, 6);
             for (int i = 0; i < n; i++) {
@@ -189,7 +329,7 @@ public final class FlightLook {
             u = u.normalize();
             Vec3 w = dir.cross(u).normalize();
             Vec3 middle = e.position().add(0, e.getBbHeight() * .5, 0);
-            for (int i = 0; i < 28; i++) {
+            if (!e.windCaster()) for (int i = 0; i < 28; i++) {
                 double a = i * Math.PI * 2 / 28;
                 Vec3 out = u.scale(Math.cos(a)).add(w.scale(Math.sin(a)));
                 level.addParticle(ParticleTypes.CLOUD, middle.x + out.x * 1.2, middle.y + out.y * 1.2, middle.z + out.z * 1.2,

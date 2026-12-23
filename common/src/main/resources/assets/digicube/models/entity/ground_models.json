@@ -1,6 +1,976 @@
 {
   "format": 1,
   "models": {
+    "birdramon": {
+      "glow": true,
+      "block_light": 15,
+      "attack_blend_in": 3,
+      "attack_blend_out": 4,
+      "culling_margin": 10,
+      "walk_blend": true,
+      "paws": {
+        "feet": [
+          {
+            "path": [
+              "root",
+              "waist",
+              "thigh_l",
+              "hock_l",
+              "shank_l",
+              "foot_l"
+            ],
+            "toe": [
+              0,
+              12.8,
+              -18
+            ]
+          },
+          {
+            "path": [
+              "root",
+              "waist",
+              "thigh_r",
+              "hock_r",
+              "shank_r",
+              "foot_r"
+            ],
+            "toe": [
+              0,
+              12.8,
+              -18
+            ]
+          }
+        ]
+      },
+      "rider": {
+        "path": [
+          "root",
+          "waist",
+          "chest"
+        ],
+        "point": [
+          0,
+          0.375,
+          0.9375
+        ],
+        "pose": [
+          -0.76,
+          0.86,
+          0.34,
+          1.8
+        ],
+        "lean": [
+          0.92,
+          1.0
+        ]
+      },
+      "look": {
+        "path": [
+          "root",
+          "waist",
+          "chest",
+          "neck",
+          "nape",
+          "head"
+        ],
+        "yaw": 23,
+        "pitch": 16,
+        "carry": [
+          {
+            "path": [
+              "root",
+              "waist",
+              "chest",
+              "neck"
+            ],
+            "share": 0.35,
+            "yaw": 11,
+            "pitch": 8
+          }
+        ]
+      },
+      "flight": {
+        "pivot": [
+          0.0,
+          -74.0,
+          0.3
+        ],
+        "landing_contact": 10,
+        "wings": "wing_",
+        "leans": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "wing_in": [
+          6,
+          5
+        ],
+        "wing_out": 6,
+        "ground_out": 4
+      }
+    },
+    "piyomon": {
+      "culling_margin": 2,
+      "walk_blend": true,
+      "inertial": 2.0,
+      "look": {
+        "path": [
+          "root",
+          "hips",
+          "chest",
+          "head"
+        ],
+        "yaw": 34,
+        "pitch": 19,
+        "idle_focus": [
+          [
+            40,
+            53,
+            84,
+            96
+          ],
+          [
+            104,
+            119,
+            145,
+            155
+          ],
+          [
+            169,
+            188,
+            214,
+            223
+          ]
+        ]
+      },
+      "expressions": [
+        {
+          "clip": "idle",
+          "from": 27,
+          "until": 27.32,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 27.32,
+          "until": 27.65,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 27.65,
+          "until": 27.96,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 27.96,
+          "until": 28.26,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 28.26,
+          "until": 28.55,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 28.55,
+          "until": 29.25,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 29.25,
+          "until": 29.64,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 29.64,
+          "until": 30.07,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 30.07,
+          "until": 30.53,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 30.53,
+          "until": 31.04,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 31.04,
+          "until": 31.62,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 31.62,
+          "until": 32.34,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 66.12,
+          "until": 66.338,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 66.338,
+          "until": 66.562,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 66.562,
+          "until": 66.773,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 66.773,
+          "until": 66.977,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 66.977,
+          "until": 67.174,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 67.174,
+          "until": 67.614,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 67.614,
+          "until": 67.879,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 67.879,
+          "until": 68.172,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 68.172,
+          "until": 68.484,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 68.484,
+          "until": 68.831,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 68.831,
+          "until": 69.226,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 69.226,
+          "until": 69.715,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 75.45,
+          "until": 75.661,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 75.661,
+          "until": 75.879,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 75.879,
+          "until": 76.084,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 76.084,
+          "until": 76.282,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 76.282,
+          "until": 76.473,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 76.473,
+          "until": 76.943,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 76.943,
+          "until": 77.2,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 77.2,
+          "until": 77.484,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 77.484,
+          "until": 77.788,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 77.788,
+          "until": 78.124,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 78.124,
+          "until": 78.507,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 78.507,
+          "until": 78.982,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 90,
+          "until": 90.243,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 90.243,
+          "until": 90.494,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 90.494,
+          "until": 90.73,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 90.73,
+          "until": 90.958,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 90.958,
+          "until": 91.178,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 91.178,
+          "until": 91.658,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 91.658,
+          "until": 91.954,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 91.954,
+          "until": 92.281,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 92.281,
+          "until": 92.631,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 92.631,
+          "until": 93.018,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 93.018,
+          "until": 93.459,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 93.459,
+          "until": 94.006,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 121,
+          "until": 121.39,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 121.39,
+          "until": 121.793,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 121.793,
+          "until": 122.171,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 122.171,
+          "until": 122.537,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 122.537,
+          "until": 122.891,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 122.891,
+          "until": 124.391,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 124.391,
+          "until": 124.867,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 124.867,
+          "until": 125.391,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 125.391,
+          "until": 125.953,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 125.953,
+          "until": 126.575,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 126.575,
+          "until": 127.282,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 127.282,
+          "until": 128.161,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 135,
+          "until": 135.275,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 135.275,
+          "until": 135.559,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 135.559,
+          "until": 135.826,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 135.826,
+          "until": 136.084,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 136.084,
+          "until": 136.333,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 136.333,
+          "until": 137.153,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 137.153,
+          "until": 137.488,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 137.488,
+          "until": 137.858,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 137.858,
+          "until": 138.254,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 138.254,
+          "until": 138.692,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 138.692,
+          "until": 139.191,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 139.191,
+          "until": 139.81,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 149.9,
+          "until": 150.188,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 150.188,
+          "until": 150.485,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 150.485,
+          "until": 150.764,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 150.764,
+          "until": 151.034,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 151.034,
+          "until": 151.295,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 151.295,
+          "until": 153.845,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 153.845,
+          "until": 154.196,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 154.196,
+          "until": 154.583,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 154.583,
+          "until": 154.997,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 154.997,
+          "until": 155.456,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 155.456,
+          "until": 155.978,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 155.978,
+          "until": 156.626,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 191,
+          "until": 191.25,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 191.25,
+          "until": 191.507,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 191.507,
+          "until": 191.749,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 191.749,
+          "until": 191.983,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 191.983,
+          "until": 192.209,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 192.209,
+          "until": 192.719,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 192.719,
+          "until": 193.023,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 193.023,
+          "until": 193.359,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 193.359,
+          "until": 193.717,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 193.717,
+          "until": 194.115,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 194.115,
+          "until": 194.568,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 194.568,
+          "until": 195.129,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 216.5,
+          "until": 216.782,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 216.782,
+          "until": 217.072,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 217.072,
+          "until": 217.345,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 217.345,
+          "until": 217.609,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 217.609,
+          "until": 217.864,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 217.864,
+          "until": 218.774,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 218.774,
+          "until": 219.117,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 219.117,
+          "until": 219.496,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 219.496,
+          "until": 219.9,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 219.9,
+          "until": 220.349,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 220.349,
+          "until": 220.86,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 220.86,
+          "until": 221.493,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 224.8,
+          "until": 225.03,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "idle",
+          "from": 225.03,
+          "until": 225.268,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 225.268,
+          "until": 225.491,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 225.491,
+          "until": 225.707,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 225.707,
+          "until": 225.916,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 225.916,
+          "until": 226.316,
+          "texture": "piyomon_blink"
+        },
+        {
+          "clip": "idle",
+          "from": 226.316,
+          "until": 226.597,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "idle",
+          "from": 226.597,
+          "until": 226.906,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "idle",
+          "from": 226.906,
+          "until": 227.238,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "idle",
+          "from": 227.238,
+          "until": 227.605,
+          "texture": "piyomon_half"
+        },
+        {
+          "clip": "idle",
+          "from": 227.605,
+          "until": 228.022,
+          "texture": "piyomon_soft"
+        },
+        {
+          "clip": "idle",
+          "from": 228.022,
+          "until": 228.541,
+          "texture": "piyomon_relax"
+        },
+        {
+          "clip": "glide",
+          "from": 0,
+          "until": 3.4,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "glide",
+          "from": 3.4,
+          "until": 5.4,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "glide",
+          "from": 5.4,
+          "until": 15.7,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "glide",
+          "from": 15.7,
+          "until": 18.1,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "glide",
+          "from": 18.1,
+          "until": 22.7,
+          "texture": "piyomon_effort"
+        },
+        {
+          "clip": "glide",
+          "from": 22.7,
+          "until": 23.45,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "glide",
+          "from": 23.45,
+          "until": 23.97,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "glide",
+          "from": 23.97,
+          "until": 24.36,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "glide",
+          "from": 24.36,
+          "until": 25.12,
+          "texture": "piyomon_squeeze"
+        },
+        {
+          "clip": "glide",
+          "from": 25.12,
+          "until": 25.59,
+          "texture": "piyomon_narrow"
+        },
+        {
+          "clip": "glide",
+          "from": 25.59,
+          "until": 26.12,
+          "texture": "piyomon_lower"
+        },
+        {
+          "clip": "glide",
+          "from": 26.12,
+          "until": 27,
+          "texture": "piyomon_strain"
+        },
+        {
+          "clip": "glide",
+          "from": 27,
+          "until": 28,
+          "texture": "piyomon_effort"
+        }
+      ],
+      "flight": {
+        "pivot": [
+          0,
+          7,
+          0
+        ],
+        "landing_contact": 5,
+        "leans": [
+          0,
+          9,
+          18,
+          28,
+          -13,
+          6
+        ],
+        "wing_in": [
+          0.35,
+          3.15
+        ],
+        "wing_out": 4,
+        "ground_out": 2.25,
+        "beat_clock": true
+      }
+    },
     "muchomon": {
       "culling_margin": 3,
       "walk_blend": true,

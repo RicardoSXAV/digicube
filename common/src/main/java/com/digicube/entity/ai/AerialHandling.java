@@ -179,9 +179,14 @@ public final class AerialHandling {
         double lift = (ascend ? p.climbSpeed() : 0) - (descend ? p.descendSpeed() : 0);
         wish = wish.add(0, lift * (f > 0 ? 1 - pace : 1), 0);
         double wishSpeed = wish.length();
+        // At hover pace a reversal is a translation, never a half-loop over the rider's head.
+        if (wishSpeed > 1.0E-4 && speed < cruise * HOVERING && velocity.dot(wish)<0) {
+            turn[0] = 0;
+            return step(p,velocity,wish,false);
+        }
         if (wishSpeed < 1.0E-4) {
             turn[0] = 0;
-            if (!fast) {
+            if (!fast || velocity.horizontalDistance() < .04) {
                 double brake = Math.max(p.braking() * .5, speed * .1);
                 return speed <= brake ? Vec3.ZERO : velocity.scale((speed - brake) / speed);
             }
@@ -215,6 +220,19 @@ public final class AerialHandling {
         // tipping out of a hover into its way, it falls into it a little before the air takes it
         if (gaining && f > 0 && !ascend && pace < .6 && Math.abs(wishDir.y) < .5) result = result.add(0, -DIP * 4 * (pace / .6) * (1 - pace / .6), 0);
         return result;
+    }
+
+    /** A banking arc, carrying the entry speed out of the roll with no instant lateral velocity. */
+    static Vec3 soarRoll(AerialMount p, Vec3 entry, float yaw, int side, int tick) {
+        double u = (tick+.5)/p.agility().rollTicks();
+        double envelope = Math.sin(Math.PI*u);
+        double bank = envelope*envelope;
+        double slide = side*p.agility().rollSpeed()*bank;
+        double along = Math.max(0,p.cruiseSpeed()-entry.horizontalDistance())*bank;
+        double y = Math.toRadians(yaw);
+        Vec3 v = entry.add(slide*Math.cos(y)-along*Math.sin(y),.22*Math.sin(2*Math.PI*u),
+                slide*Math.sin(y)+along*Math.cos(y));
+        return v.length() > p.agility().maxSpeed() ? v.normalize().scale(p.agility().maxSpeed()) : v;
     }
 
     /** Unit vector {@code look} tipped {@code degrees} up (down when negative) in its own vertical plane, never past 85 degrees. */

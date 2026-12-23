@@ -116,6 +116,7 @@ public final class ClientRegistrations {
         renderers.add(renderer(DCEntityTypes.DROPPED_DIGIVICE, droppedDigivice));
         renderers.add(renderer(DCEntityTypes.PEPPER_BREATH, PepperBreathRenderer::new));
         renderers.add(renderer(DCEntityTypes.BUBBLE_BLOW, BubbleBlowRenderer::new));
+        renderers.add(renderer(DCEntityTypes.FIRE_FEATHER, com.digicube.fabric.client.render.FireFeatherRenderer::new));
         renderers.add(renderer(DCEntityTypes.KINETIC_PROJECTILE, KineticProjectileRenderer::new));
         // Thrown weapons: one mesh each (every species shares the entity types; today only Mojyamon throws).
         String boneMesh = boneMesh(), icicleMesh = icicleMesh();

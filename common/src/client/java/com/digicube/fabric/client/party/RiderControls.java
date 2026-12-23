@@ -58,6 +58,12 @@ public final class RiderControls {
     /** Development scenarios only: holds the dive key down or lets it go, as a rider's finger would. */
     public static void scenarioDive(boolean down) { if (diveKey != null) diveKey.setDown(down); }
 
+    /** Drive both physical key states through the normal packet path in development films. */
+    public static void scenarioAttacks(boolean quick,boolean special) {
+        if (quickKey!=null) quickKey.setDown(quick);
+        if (specialKey!=null) specialKey.setDown(special);
+    }
+
     /** Create and register the rider keys, then load the mounted camera preference. */
     public static void initKeys(KeyMapping.Category category, java.util.function.UnaryOperator<KeyMapping> register) {
         quickKey = register.apply(new KeyMapping("key.digicube.rider_quick", InputConstants.KEY_R, category));
@@ -133,6 +139,17 @@ public final class RiderControls {
                 down = false;
             }
             if (spec == null) {
+                wasDown[slot] = down;
+                continue;
+            }
+            if (attack.kind() == DigimonAttack.Kind.WIND_TRAIL) {
+                if (down && !wasDown[slot]) cast(mount, slot);
+                if (!down && wasDown[slot] && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE)) {
+                    int action = held[slot]<com.digicube.entity.WindCombat.STREAM
+                            ? PartyActionPayload.RIDER_TAP : PartyActionPayload.RIDER_RELEASE;
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(action, PartyActionPayload.NO_MEMBER, slot));
+                }
+                held[slot] = down ? held[slot]+1 : 0;
                 wasDown[slot] = down;
                 continue;
             }
@@ -316,6 +333,8 @@ public final class RiderControls {
 
     /** Third person by default from a fighting mount's saddle; the rider's own choice is kept, and put back on the ground. */
     private static void camera(Minecraft minecraft, DigimonEntity mount) {
+        if (com.digicube.client.ClientScenarioRun.active()
+                && "flight_film".equals(System.getenv("DIGICUBE_CLIENT_SCENARIO"))) return;
         if (mount != lastMount) {
             if (mount != null && lastMount == null) {
                 cameraBefore = minecraft.options.getCameraType();
@@ -401,7 +420,10 @@ public final class RiderControls {
         // Over the ground on land; in the water every way the body goes (a diving jet swimmer's pulses go down).
         double pace = mount == null ? 0 : Math.sqrt(Mth.square(mount.getX() - mount.xo) + Mth.square(mount.getZ() - mount.zo)
                 + (mount.isInWater() ? Mth.square(mount.getY() - mount.yo) : 0));
-        float wanted = (float) Mth.clamp((pace - .2) * .31, 0, .13);
+        // These flyers already interpolate their own lens, including the transition out of a hover.
+        boolean flightLens = mount != null && mount.aerialMount() != null
+                && (mount.aerialMount().feathered() || mount.windCaster());
+        float wanted = flightLens ? 0 : (float) Mth.clamp((pace - .2) * .31, 0, .13);
         speedFov = Mth.lerp(wanted > speedFov ? .3F : .15F, speedFov, wanted);
         if (speedFov < 1.0E-4F) speedFov = 0;
     }

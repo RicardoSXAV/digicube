@@ -25,6 +25,8 @@ public final class WingCasts {
     private WingCasts() {}
 
     public static Mode mode(DigimonAttack attack) {
+        if (attack != null && attack.windCast()) return Mode.ONLY;
+        if (attack != null && attack.featherCast()) return Mode.BOTH;
         return attack == null ? Mode.GROUND : MODES.getOrDefault(attack.id(), Mode.GROUND);
     }
 

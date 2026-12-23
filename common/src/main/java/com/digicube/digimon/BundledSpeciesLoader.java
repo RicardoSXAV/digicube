@@ -174,7 +174,9 @@ public final class BundledSpeciesLoader {
                 json.has("hover") ? GsonHelper.getAsDouble(json.getAsJsonObject("hover"), "fall_speed") : 0,
                 json.has("jet") ? jet(json.getAsJsonObject("jet")) : null,
                 json.has("travel_facing") ? travelFacing(json.getAsJsonObject("travel_facing")) : null,
-                GsonHelper.getAsDouble(json, "ice_grip", 0), GsonHelper.getAsDouble(json, "stroll_pace", 0));
+                GsonHelper.getAsDouble(json, "ice_grip", 0), GsonHelper.getAsDouble(json, "stroll_pace", 0),
+                GsonHelper.getAsBoolean(json, "party_glide", false),
+                GsonHelper.getAsBoolean(json, "soft_wingbeats", false));
     }
 
     private static TravelFacing travelFacing(JsonObject json) {
@@ -211,7 +213,8 @@ public final class BundledSpeciesLoader {
     private static DigimonFlight.Timing flightTiming(JsonObject json) {
         var d = DigimonFlight.Timing.DEFAULT;
         return new DigimonFlight.Timing(GsonHelper.getAsInt(json, "lift_tick", d.liftTick()), GsonHelper.getAsInt(json, "takeoff_ticks", d.takeoffTicks()),
-                GsonHelper.getAsInt(json, "landing_ticks", d.landingTicks()), GsonHelper.getAsInt(json, "loop_ticks", d.loopTicks()));
+                GsonHelper.getAsInt(json, "landing_ticks", d.landingTicks()), GsonHelper.getAsInt(json, "loop_ticks", d.loopTicks()),
+                GsonHelper.getAsBoolean(json, "quick_landing", false));
     }
 
     /** How an unridden flyer fights on the wing (DigimonFlight.Sortie). */
@@ -323,7 +326,8 @@ public final class BundledSpeciesLoader {
                 GsonHelper.getAsInt(j,"lift_tick"), GsonHelper.getAsInt(j,"landing_ticks"),
                 GsonHelper.getAsInt(j,"wing_loop_ticks"),
                 j.has("dive") ? aerialDive(GsonHelper.getAsJsonObject(j,"dive")) : null,
-                j.has("agility") ? agility(GsonHelper.getAsJsonObject(j,"agility")) : null);
+                j.has("agility") ? agility(GsonHelper.getAsJsonObject(j,"agility")) : null,
+                GsonHelper.getAsBoolean(j,"feathered",false));
     }
 
     /** Agile flight: the view-led dive, the boost, the banked slide, the barrel roll (AerialMount.Agility). */
