@@ -45,6 +45,12 @@ Tentomon's is the example ([species/tentomon.md](species/tentomon.md#ai-the-sort
 
 ## Agile flight
 
+With `body.mount.flight.feathered`, [Birdramon](species/birdramon.md#flight) uses `FeatherFlight` for
+the flight path, takeoff, steering, barrel roll and recovery, while keeping the phase, input and reserve
+protocols. The `wings_clear` clip selects `FeatherPose` for the whole flight. `FlightStrokes` draws air
+passing the shoulders in place of the agile particle bursts. `flightTest` covers the handling and
+`birdramon_checks` the ride.
+
 A mount whose sheet has `body.mount.flight.agility` (`AerialMount.Agility`) flies by `AerialHandling.agile`, one tick:
 
 | Input | What it does |
@@ -86,7 +92,9 @@ input at the start of the client tick and its gauge after the hotbar.
 
 ## Attacks on the wing
 
-An agile flyer casts on the wing what can be cast there (`wingCast`): a pounce and a shot. A pounce may have a wing form
+An agile flyer can cast a pounce, a shot or [both feather attacks](species/birdramon.md#wing-casts) on the wing
+(`wingCast`). `WingCasts` allows both feather attacks in either stance. A feathered sortie can break across an
+incoming shot after release (`dodge_chance`), close for a planted field and keep fighting while hurt. A pounce may have a wing form
 (`air` in `pounce_attacks.json`: its own `motion`, `hit_tick`, `gather`, `burst`, `speed`, `exit`, `home`,
 `contact_until`, `snap`, `knockback`; `PounceAttacks.Spec.forAir`): cast from the air it plays its own gather (no skip),
 flies the body itself (`travel` leaves the flight's step out while the local pounce drives) and hands its exit on to the
@@ -120,12 +128,13 @@ An unridden flyer's approach plays the land clip on its height over the ground a
 
 ## How flying feels
 
-`FlightFeel` (client): every agile flyer and unridden burst flyer in hearing buzzes its wings (a loop following it, deeper for a big body, louder and
-higher as the wings work, hushed in a dive and while a pounce plays, its wings swept back), and the local rider of an agile flyer gets a rush of wind with the speed, the view widening
-with it, a fine shudder near top speed and its burst, the view tilting into the body's banks (`ROLL_SHARE`, at most
-`ROLL_MOST`, `MixinCamera`) and swinging through a roll, and a whoosh as a roll begins. `FlightLook` also stirs the world
-round an agile flyer on every client: dust or spray thrown out under a body flying low (the downwash), air streaming past it at speed, a ring
-bursting round it as it breaks past `BOOM`, a ring of dust at a takeoff and a landing (heavier the faster it came down).
+`FlightFeel` varies insect wing buzz with size, effort and tuck. Agile riders hear rushing air, feel
+speed and burst shake and lean with banks (`ROLL_SHARE`, capped at `ROLL_MOST` in `MixinCamera`) and rolls.
+`FlightLook` adds low downwash, speed trails, a ring past `BOOM`, and dust on takeoff and landing.
+[Wind flyers](species/airdramon.md#flight-numbers) replace the fast air clouds and ring with two wing trails.
+
+For feathered and always airborne mounts `FlightFeel.featheredFov` eases through hover, cruise and
+top speed between ticks. `RiderControls` skips its separate ground speed factor.
 
 The shared client `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
 factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
@@ -153,15 +162,20 @@ its last (`DigimonEntity.neverLands`): always `FLYING`, no gravity, no takeoff, 
 - **Posed** by `FlightPose` with `flight.aloft` in the catalog: only the six postures and `wings_beat`, `wings_power`,
   `wings_fold` are needed (no `takeoff`, `land` or walk). Optional clips: `fly_low` (the posture within reach of the
   ground, taking the hover's share and the flare's by `FlightLook.low`), `wings_glide` (the wings held out, by `FlightLook.glide`: flying easy it beats for
-  `BEATING` ticks of every `ROUND` and rides the rest, and coasts with nothing held) and `fly_face` (on the body's
+  part of a 48-tick wing cycle and glides through the rest) and `fly_face` (on the body's
   age over every posture: blinks). `beat_clock` runs the postures on the wing clock, so the body heaves in step with
   its wings. A chain with `hangs` ([animation.md](animation.md#tails)) trails the body clear of the ground: its
   points are lifted from 0.6 over that height (`TailChains.HELD`), none goes under 0.8 of it (`HARD`), and where the
   plane holds one the links above are turned to within their bend of it (`ROOM` passes), so the body curves onto its
   floor instead of folding there.
 
-Airdramon is the first ([species/airdramon.md](species/airdramon.md)); `airdramon_checks` pins the server side and
-`:fabric:nativeAirdramonTest` the pose and the chain.
+`FlightLook` filters the velocity before deriving bank, flare and glide. A stroke sounds once per beat
+while the wings drive, including before a rider mounts. The wings fall quiet in a glide, dive or roll.
+A sortie that holds the air meets another flyer in its flight band and steers through clear air to a moving
+perch. A failed approach has a retry delay so the flyer cannot change phase every tick.
+
+[Airdramon's attacks](species/airdramon.md#flight-combat) use the flying pose and chain.
+`airdramon_checks` pins flight and `:fabric:nativeAirdramonTest` the pose and chain.
 
 ## The steady handling
 

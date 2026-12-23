@@ -60,8 +60,8 @@ weighs on the two who only shoot.
 
 ## Family
 
-It grows into Muchomon at level 10 ([muchomon.md](muchomon.md#family-and-spawns)), its family's only Rookie so far; met in
-the wild and never offered as a starter.
+At level 10 it grows into [Muchomon](muchomon.md#family-and-spawns) or [Biyomon](piyomon.md).
+Both lines share Yokomon's scan and Digitama. Yokomon appears in the wild and is never offered as a starter.
 
 ## Checks
 

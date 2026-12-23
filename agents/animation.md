@@ -27,13 +27,12 @@ on one plane that overlap in the rest pose (`MeshSurfaceCheck`).
 
 ## Generic catalog keys
 
-Two keys in `ground_models.json` are generic: `look` turns one part by vanilla's head yaw and pitch
-within limits (faded out as an attack blends in; `carry` hands shares of it to parts further down the chain,
-each within its own limits: Mojyamon's face sits on its chest, so its waist takes three quarters and the head
-six degrees, and a head turned alone buried the face in the fur; `body.head_turn` on the sheet,
-`getMaxHeadYRot`, then brings the whole body round past 24 degrees), and `attack_effects` draws clips of one
-effect model in the caster's frame while the attack clip of that name plays (Agumon's ember and
-claw streaks).
+`look` limits live head yaw and pitch and fades during attacks. `carry` distributes the turn down the chain.
+Mojyamon's waist takes three quarters so the face stays clear of the fur. Its head turns six degrees.
+`body.head_turn` sets `getMaxHeadYRot` (24° there). Each `look.idle_focus` interval gives four idle ticks
+[start, hold, release, end] for fading tracking out and back in, weighted by standing idle.
+With `idle_calm`, focused gestures are occasional ([Biyomon](species/piyomon.md)).
+`attack_effects` plays matching effect clips in the caster's frame (Agumon's ember and claw streaks).
 
 - `stomps` (`NativeGroundModel.Stomps`, played by the client's `Stomps`) gives a heavy walker's footfalls:
   `down` is where each foot lands in the gait's phase (0 to 1), and `feet` is where it then stands, x and

@@ -41,7 +41,7 @@ classpath loaders do not process `/reload`.
 - `EvolutionState.noticed` holds the routes the tamer has seen ready in the Digimon's tree (`PartyActionPayload.NOTICE`);
   a ready route not in it is news. `PartyActionPayload.EVOLVE` carries the route as 1 + its index (0: the line), for a
   growth as for a digivolution. Check with `DIGICUBE_SCENARIO=evolution_checks` (`[scenario] PASS evolution_checks
-  cases=30`: CLASSIC with every Champion route staged and `evolution_growth`, then `evolution_tamer`) and
+  cases=33` includes every Champion route, `evolution_growth`, `evolution_biyomon` and `evolution_tamer`) and
   `:common:evolutionTest`.
 
 ## Ownership and the first partner
@@ -157,7 +157,8 @@ A table divides its land into `regions` (`SpawnRegion`: named lists of biome ids
 +4, Rookies +4 and +8, Champions none). Entries name regions (or biome ids and tags) and their calm level range (Baby II
 1-6, Rookies 3-11, Champions 12-22; weights 24, 16 and 4); `WildSpawner` adds the band of the spot's region, so
 dangerous land holds Rookies up to level 19 and Baby II up to 10.
-Every species has an entry. `SpawnHabitat` reads where a set of species lives, region by region with its levels (the
+Every wild species has one entry. [Biyomon](species/piyomon.md) and [Birdramon](species/birdramon.md)
+belong to Yokomon's family and have no wild entries. `SpawnHabitat` reads where a set of species lives, region by region with its levels (the
 SCAN page's habitat line). `WildSpawner.spawnAt` runs one attempt at a chosen column; `DIGICUBE_SCENARIO=spawn_checks`
 drives it in real biomes near the world spawn, keeping what it put down until the region is done, so the crowd rule
 plays (`[spawn-checks] RESULT`): species per region, levels in band, and how often big bodies find no room.

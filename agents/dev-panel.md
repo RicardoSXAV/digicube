@@ -43,8 +43,14 @@ never outside a developer fight. Check with `DIGICUBE_SCENARIO=battle_checks`
 
 ## Looking at a body before it is in the game
 
-`SpeciesPreviews` registers sheets named in its list (empty while every body is in the catalog) in a development environment alone, outside `species.json`: nothing
-spawns, scans or evolves into them, and scenarios and scene captures never see them. `/muchomon <clip>` (`ClipViewer`)
-stands that body in front of the player and repeats one clip on it as animation alone; a gait is walked over the ground at
-its own pace, `show` goes through every clip, `stop` lets it stand, `clear` removes it. The client plays the clip over the
-gait (`ClipView`, `DigimonRenderState.viewedClip`) with its `attack_effects` clip, when it has one. Adding the species to the catalog takes it off the list; the viewer goes on working on the catalog's body.
+`data/digicube/clip_previews.json` maps each species id to a tour of clip names and durations in ticks, in order.
+`SpeciesPreviews` registers missing sheets in development only, outside `species.json`. Scene captures and server
+scenarios other than `clip_viewer_checks` skip them. A species already in the catalog keeps its regular sheet.
+
+`/<species> <clip>` (`ClipViewer`) stands one body in front of the player and repeats the clip without combat.
+`show` cycles through the tour, `stop` returns to idle and `clear` removes the preview. Switching species replaces
+only the viewer's body. The client plays the clip over the gait (`ClipView`, `DigimonRenderState.viewedClip`) with
+its `attack_effects` clip when present. `/muchomon` has a separate tour with real movement for each gait.
+
+`clip_viewer_checks` exercises switching bodies, the tour and its controls with a stand-in player.
+[Birdramon](species/birdramon.md) uses the viewer for a face study.

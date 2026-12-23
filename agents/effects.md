@@ -109,11 +109,23 @@ and the table to this on every such breath (Shellmon's, Garurumon's).
 
 ## Bodies of fire
 
-`glow` in `ground_models.json` draws a body full-bright (`DigimonRenderer` sets its light), so a creature made of fire
-(Meramon) is its own light at night and in caves, and so are the flames its clips show as membranes. `glow_parts` (part
-names, each with all it carries) lights those alone: the renderer's layer draws them full-bright in a pass of their own
-with the body's render type (opaque, depth-written: water keeps off them) and the body's pass leaves them out
-(`NativeGroundModel.submitGlow`; Leomon's fist aura and sword streaks; `:fabric:nativeGlowPartsTest`).
+`glow` in `ground_models.json` draws a body full-bright (`DigimonRenderer`, Meramon).
+`glow_parts` gives only the named subtrees that light. `NativeGroundModel.submitGlow` submits
+them separately with the body's opaque depth-writing render type, overlay, tint and outline.
+The body pass skips them. See Leomon's fist aura and blade in `:fabric:nativeGlowPartsTest`.
+
+`block_light` lights nearby terrain. `BodyLights` tracks four sources. `body_light.vsh` blends
+local cover maps and moves the light each frame. With Sodium, Iris or extra sources,
+`MovingBlockLight` uses vanilla propagation. See `body_light_checks`.
+
+## Animated surfaces
+
+A native mesh can set `texture_cycle`. Above pixel row `top` the texture stays fixed. Below it,
+`columns` by `rows` equal tiles play left to right and then down, each held for `ticks` game ticks
+(default 1, maximum 256 tiles). Each animated face must fit in one tile. Its original UVs select
+its starting tile. `SurfaceAnimation` binds the polygon variants once on the client and selects
+them by age and body seed, independently of clips. Lighting, cutout and depth stay with the body.
+See [Birdramon](species/birdramon.md) and `:fabric:nativeBirdramonTest`.
 
 ## Burning bodies
 

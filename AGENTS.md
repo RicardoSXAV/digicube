@@ -2,8 +2,7 @@
 
 Read this before any work. These rules apply to everyone and take precedence over other Minecraft projects' conventions.
 
-This file holds only what every task needs. The rest lives in topic guides under [`agents/`](agents/): find your
-task in the [map](#3-map-read-only-what-the-task-needs) and open those guides, not all of them.
+Use the [map](#3-map-read-only-what-the-task-needs) to open only the [topic guides](agents/) your task needs.
 
 ## 1. What this project is
 
@@ -94,7 +93,8 @@ read it from there.
 | [agents/porting.md](agents/porting.md) | adding NeoForge or moving to a new Minecraft version |
 
 **Species.** Work on one starts at its guide, `agents/species/<id>.md`:
-[agumon](agents/species/agumon.md), [airdramon](agents/species/airdramon.md), [betamon](agents/species/betamon.md), [centalmon](agents/species/centalmon.md) (Centarumon),
+[agumon](agents/species/agumon.md), [airdramon](agents/species/airdramon.md), [betamon](agents/species/betamon.md),
+[birdramon](agents/species/birdramon.md) (and feathered flight), [centalmon](agents/species/centalmon.md) (Centarumon),
 [darktyrannomon](agents/species/darktyrannomon.md), [digmon](agents/species/digmon.md), [dinohyumon](agents/species/dinohyumon.md),
 [elecmon](agents/species/elecmon.md), [kabuterimon](agents/species/kabuterimon.md) (and agile flight),
 [ganimon](agents/species/ganimon.md) (Crabmon), [garurumon](agents/species/garurumon.md), [gesomon](agents/species/gesomon.md) (and the whip),
@@ -103,6 +103,7 @@ walking turns, aimed pounces), [ikkakumon](agents/species/ikkakumon.md), [leomon
 [meramon](agents/species/meramon.md) (and fire breaths),
 [mojyamon](agents/species/mojyamon.md) (and thrown weapons), [monochromon](agents/species/monochromon.md) (and held rushes),
 [muchomon](agents/species/muchomon.md) (and flowers),
+[piyomon](agents/species/piyomon.md) (Biyomon and gliding),
 [pukamon](agents/species/pukamon.md) (Bukamon), [pyocomon](agents/species/pyocomon.md) (Yokomon),
 [seadramon](agents/species/seadramon.md) (serpents), [shellmon](agents/species/shellmon.md) (and shell spins, water jets),
 [tentomon](agents/species/tentomon.md) (and fighting on the wing).
