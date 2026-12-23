@@ -88,10 +88,16 @@ public final class CombatScenario {
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
         if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
         if (NAME.equals("muchomon_checks")) { MuchomonScenario.tick(level); return; }
+        if (NAME.equals("party_glide_checks")) { PartyGlideScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
         if (NAME.equals("battle_checks")) { BattleScenario.tick(level); return; }
+        if (NAME.equals("clip_viewer_checks")) {
+            done = true;
+            ClipViewerScenario.run(level);
+            return;
+        }
         if (NAME.equals("analyzer_checks")) { AnalyzerScenario.tick(level); return; }
         if (NAME.equals("order_checks")) { OrderScenario.tick(level); return; }
         if (NAME.equals("rider_checks")) { RiderScenario.tick(level); return; }
@@ -102,12 +108,21 @@ public final class CombatScenario {
         if (NAME.equals("shellmon_checks")) { ShellmonScenario.tick(level); return; }
         if (NAME.equals("darktyrannomon_checks")) { DarkTyrannomonScenario.tick(level); return; }
         if (NAME.equals("kabuterimon_checks")) { KabuterimonScenario.tick(level); return; }
+        if (NAME.equals("body_light_checks")) {
+            done = true;
+            BodyLightScenario.run(level);
+            return;
+        }
+        if (NAME.equals("birdramon_combat_checks")) { FeatherScenario.tick(level); return; }
+        if (NAME.equals("birdramon_checks")) { BirdramonScenario.tick(level); return; }
+        if (NAME.equals("wind_ai_checks")) { WindAiScenario.tick(level); return; }
+        if (NAME.equals("wind_checks")) { WindScenario.tick(level); return; }
+        if (NAME.equals("airdramon_checks")) { AirdramonScenario.tick(level); return; }
         if (NAME.equals("seadramon_checks")) { SeadramonScenario.tick(level); return; }
         if (NAME.equals("wrap_checks")) { WrapScenario.tick(level); return; }
         if (NAME.startsWith("agility_checks")) { AgilityScenario.tick(level, NAME.startsWith("agility_checks:") ? NAME.substring(15) : ""); return; }
         if (NAME.startsWith("locomotion_checks")) { LocomotionScenario.tick(level, NAME.startsWith("locomotion_checks:") ? NAME.substring(18) : ""); return; }
         if (NAME.startsWith("gait_checks")) { GaitScenario.tick(level, NAME.startsWith("gait_checks:") ? NAME.substring(12) : ""); return; }
-        if (NAME.equals("airdramon_checks")) { AirdramonScenario.tick(level); return; }
         if (NAME.equals("mode_checks")) { com.digicube.mode.ModeScenario.tick(level); return; }
         if (NAME.equals("classic_checks")) { com.digicube.party.ClassicScenario.tick(level); return; }
         if (NAME.equals("evolution_checks")) { com.digicube.party.EvolutionScenario.tick(level); return; }

@@ -68,7 +68,130 @@ public final class NativeAirdramonRegressionTest {
         postures(model, root, state);
         face(model, root, state, paths);
         chain(model, root, state, paths, definition.tails().getFirst(), flight.aloft().low(), flight.cruiseHeight());
+        wind(model,root,state,paths);
+        transitions(model,state);
+        com.digicube.fabric.client.render.WindWakeChecks.verify(model,SCALE);
         Constants.LOG.info("Airdramon native checks passed: {} checks, worst error {} blocks", checks, String.format("%.4f", worst));
+    }
+
+    /** Exercise every handoff through the actual rig at eight samples per tick, including both
+     * sides of each tick boundary. Compare an identical instant on adjacent packets. */
+    private static void transitions(NativeGroundModel model, DigimonRenderState s) {
+        var id = Constants.id("airdramon");
+        int samples = 0;
+        double boundary = 0;
+        double[] peak = new double[5];
+        String[] where = new String[5];
+        double switchStep = 0;
+        for (int run=0;run<34;run++) {
+            reset(s);
+            s.species = id;
+            s.tails = new TailChains.State();
+            var look = new com.digicube.entity.FlightLook();
+            var rig = new com.digicube.entity.WindRig(id,SCALE);
+            s.wind = s.lastWind = null;
+            s.flightLow = run%2;
+            s.flightCruise = run%3==1 ? 1 : 0;
+            s.flightGlide = run%3==1 ? .75F : 0;
+            s.flightDive = run%3==2 ? .9F : 0;
+            s.flightPitch = run%3==2 ? 55 : 0;
+            s.flightBank = run%2==0 ? -27 : 32;
+            Vec3[] prior = null;
+            boolean quick = run==2 || run==3 || run>=16 && (run-16)%9<4;
+            int release = run>=16 ? 2+(run-16)%9 : quick ? 3 : run==4 ? 6 : run==5 ? 70 : 26;
+            int fire = switch (run) {
+                case 0,1 -> 1;
+                case 2,3 -> 9;
+                case 4,5 -> 3;
+                case 6 -> release-8;
+                case 7 -> release-3;
+                case 8 -> release+1;
+                case 9 -> release+16;
+                case 12,13,14,15 -> 1;
+                default -> run>=25 ? 1 : 1000;
+            };
+            for (int tick=-9;tick<=release+38;tick++) {
+                float shot = tick>=fire && tick<fire+(run>=12 && run<16 ? 4+run-12 : 18) ? tick-fire : -1;
+                float draw = tick>=0 && tick<release && run>1 && (run<14 || run>=16) ? tick : -1;
+                float whip = tick>=release && run>1 && run!=10 && (run<12 || run>=16) ? tick-release : -1;
+                var pose = new com.digicube.entity.WindPose(shot,run%2==1,draw,whip,quick && whip>=0,run%2==0?1:-1);
+                rig.step(Vec3.ZERO,look,0,s.flightPitch,s.flightBank,pose);
+                s.lastWind = s.wind;
+                if (s.lastWind!=null) pose = pose.following(s.lastWind.pose());
+                s.wind = new com.digicube.entity.WindFrame(1,Vec3.ZERO,pose,s.flightPitch,s.flightBank,0,
+                        rig.spine(),new com.digicube.entity.WindPath(List.of()),-1,List.of());
+                for (int sub=0;sub<=8;sub++) {
+                    s.windPartial = sub/8F;
+                    s.ageInTicks = 20+tick+s.windPartial;
+                    s.wingClock = s.ageInTicks+run*2.3F;
+                    model.windPorts(s);
+                    Vec3[] points = Arrays.copyOf(s.windPorts,5);
+                    points[4] = seat(model,s);
+                    if (prior!=null) for (int i=0;i<points.length;i++) {
+                        double step = points[i].distanceTo(prior[i]);
+                        check(Double.isFinite(step),"invalid blended joint");
+                        if (tick==release && i<2 && run>=16 && run<25) switchStep = Math.max(switchStep,step);
+                        if (sub==0) boundary = Math.max(boundary,step);
+                        if (step>peak[i]) { peak[i]=step; where[i]=run+"/"+tick+"/"+sub; }
+                    }
+                    prior = points;
+                    samples++;
+                }
+            }
+        }
+        Constants.LOG.info("[wind] handoffs samples={} boundary={} wrist/mouth/plume/seat={} at {}",
+                samples,boundary,Arrays.toString(peak),Arrays.toString(where));
+        Constants.LOG.info("[wind] early release peak wrist step={}",switchStep);
+        check(switchStep<.17,"early release skipped the end of the inhale");
+        check(boundary<.002,"tick boundary discontinuity");
+        check(Math.max(peak[0],peak[1])<.40 && peak[2]<.10 && peak[3]<.24 && peak[4]<.04,"pose jumped");
+        s.wind = s.lastWind = null;
+    }
+
+    private static void wind(NativeGroundModel model, ModelPart root, DigimonRenderState s, Map<String,List<String>> paths) {
+        var id = Constants.id("airdramon");
+        var look = new com.digicube.entity.FlightLook();
+        double worstTip = 0, worstWing = 0;
+        for (int k=0; k<8; k++) {
+            reset(s);
+            s.species = id;
+            s.tails = new TailChains.State();
+            s.windPartial = 1;
+            s.bodyRot = 45*k;
+            s.flightPitch = k==0 ? 0 : k%3==0 ? 52 : -22;
+            s.flightBank = k==0 ? 0 : k%2==0 ? -34 : 42;
+            var rig = new com.digicube.entity.WindRig(id,SCALE);
+            Vec3 rest = seat(model,s);
+            var path = new com.digicube.entity.WindPath(List.of());
+            for (int t=0; t<93; t++) {
+                s.ageInTicks = t;
+                int firing = t>=10 && t<28 ? t-10 : -1;
+                var cast = new com.digicube.entity.WindPose(firing,k%2==1,t<70 ? t : -1,t<70 ? -1 : t-70,k>=6,k%2==0 ? 1 : -1);
+                var at = Vec3.directionFromRotation(s.flightPitch,s.bodyRot).scale(t*.41);
+                s.x = at.x; s.y = at.y; s.z = at.z;
+                rig.step(at,look,s.bodyRot,s.flightPitch,s.flightBank,cast);
+                var chain = rig.spine();
+                if (t>=6 && t<70) path = path.add(chain.getLast(),28);
+                s.wind = new com.digicube.entity.WindFrame(1,at,cast,s.flightPitch,s.flightBank,0,chain,path,-1,List.of());
+                model.windPorts(s);
+                check(s.windPorts.length==4,"four wind sockets");
+                near(rest,seat(model,s),.78,"saddle through " + cast);
+                if (firing==8) for (int i=0; i<2; i++) {
+                    Vec3 drawn = at.add(s.windPorts[i]);
+                    worstWing = Math.max(worstWing,drawn.distanceTo(rig.port(i)));
+                    near(rig.port(i),drawn,.02,"release at wrist " + k);
+                }
+                if (t>=6 && t<70) {
+                    Vec3 drawn = at.add(s.windPorts[3]);
+                    worstTip = Math.max(worstTip,drawn.distanceTo(chain.getLast()));
+                    near(chain.getLast(),drawn,.09,"plume " + k + " tick " + t);
+                    near(chain.get(6),point(root,paths.get("body_07"),at,s.bodyRot),.01,"belly");
+                }
+                check(path.length()<=28.001,"trim at speed");
+            }
+            s.wind = null;
+        }
+        Constants.LOG.info("[wind] wrist error {} plume error {}",worstWing,worstTip);
     }
 
     private static void reset(DigimonRenderState s) {

@@ -21,7 +21,17 @@ public final class SpeciesRegressionTest {
             com.digicube.entity.ConstrictionRegressionTest.run();
             CompoundAttacksRegressionTest.run();
             CounterAttacksRegressionTest.run();
-            check(DigimonSpeciesRegistry.size() == 31, "all bundled species loaded");
+            check(DigimonSpeciesRegistry.size() == 33, "all bundled species loaded");
+            var helper = DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon"));
+            check(!helper.canFight() && helper.body().mount().isEmpty() && helper.locomotion().canFly()
+                    && helper.locomotion().partyGlide() && helper.locomotion().groundGait().directional(),
+                    "Biyomon walks, flies and catches a falling player without attacks or a seat");
+            var bird = DigimonSpeciesRegistry.getOrThrow(Constants.id("birdramon"));
+            var saddle = bird.body().mount().orElseThrow();
+            check(bird.attacks().stream().map(a -> a.id().getPath()).toList().equals(List.of("meteor_wing", "fire_flap"))
+                    && saddle.riderAttacks().stream().map(RiderAttack::attack).toList().equals(bird.attacks().stream().map(DigimonAttack::id).toList())
+                    && bird.attacks().stream().allMatch(WingCasts::allowed) && saddle.flight().feathered()
+                    && bird.locomotion().groundGait().directional(), "Birdramon walks and carries a rider with both wing casts");
             var monochromon = DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon"));
             var monochromonGait = monochromon.locomotion().groundGait();
             var monochromonRiding = monochromon.body().mount().orElseThrow().riderAttacks();
@@ -257,9 +267,11 @@ public final class SpeciesRegressionTest {
             var pyocomon = DigimonSpeciesRegistry.getOrThrow(Constants.id("pyocomon"));
             var petals = pyocomon.attacks().getFirst();
             var yokomonBubbles = pyocomon.attacks().get(1);
-            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).equals(List.of(Evolution.atLevel(Constants.id("muchomon"), 10)))
+            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).equals(List.of(
+                    Evolution.atLevel(Constants.id("muchomon"), 10), Evolution.atLevel(helper.id(), 10)))
+                    && routes(helper).equals(List.of(Evolution.atLevel(bird.id(), 20)))
                     && pyocomon.baseSpeed() == mochimon.baseSpeed() && pyocomon.locomotion().walkSpeed() == mochimon.locomotion().walkSpeed()
-                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace that grows into Muchomon at level 10");
+                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace with two Rookies at 10 and Birdramon via Biyomon at 20");
             check(petals.kind() == DigimonAttack.Kind.BOX_SWEEP && AuthoredAttacks.get(petals).maxHits() == 1 && CrackMark.charges(petals) == 0
                     && yokomonBubbles.id().equals(bubble.id()) && yokomonBubbles.power() == bubble.power() && yokomonBubbles.motion() != null
                     && yokomonBubbles.motion() != inflatedBubbles.motion(), "Petal Slam lands once; Bubbles leaves Yokomon's own mouth");

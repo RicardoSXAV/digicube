@@ -181,6 +181,9 @@ public final class LocomotionScenario {
             }
             case PARTNER -> {
                 standIn = join(level, "LocoTamer", new Vec3(.5, FLOOR, -7.5));
+                // A Champion given directly has no Rookie to return to. Only creative deploys it.
+                if (species.stage() == com.digicube.digimon.DigimonStage.ADULT)
+                    standIn.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
                 DigimonEntity digimon = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
                 digimon.initializeAs(species, 20);
                 PartyMember member = PartyManager.give(standIn, digimon);

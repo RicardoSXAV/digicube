@@ -102,13 +102,17 @@ public final class ScanRegressionTest {
 
     private static void checkFamilies() {
         check(DigimonFamilies.all().equals(List.of(KOROMON, TSUNOMON, BUKAMON, MOTIMON, YOKOMON)), "five families, Koromon's, Tsunomon's, Bukamon's, Motimon's and Yokomon's");
-        check(DigimonFamilies.members(YOKOMON).equals(List.of(YOKOMON, Constants.id("muchomon"), Constants.id("airdramon"))) && DigimonFamilies.of(Constants.id("airdramon")).equals(YOKOMON), "a family of one line is as long as its forms");
+        check(DigimonFamilies.members(YOKOMON).equals(List.of(YOKOMON, Constants.id("muchomon"), Constants.id("airdramon"),
+                Constants.id("piyomon"), Constants.id("birdramon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("airdramon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("piyomon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("birdramon"))), "both bird lines share the Yokomon scan");
         check(DigimonFamilies.of(Constants.id("greymon")).equals(KOROMON) && DigimonFamilies.of(Constants.id("darktyrannomon")).equals(TSUNOMON)
                 && DigimonFamilies.of(Constants.id("shellmon")).equals(BUKAMON) && DigimonFamilies.of(Constants.id("digmon")).equals(MOTIMON)
                 && DigimonFamilies.of(KOROMON).equals(KOROMON), "every form belongs to its first form's family");
         int members = 0;
         for (Identifier family : DigimonFamilies.all()) members += DigimonFamilies.members(family).size();
-        check(members == DigimonSpeciesRegistry.size(), "the families hold every species once");
+        check(members == DigimonSpeciesRegistry.size(), "every form belongs to a scan family");
         check(DigimonFamilies.members(KOROMON).size() == 7 && DigimonFamilies.members(TSUNOMON).size() == 7
                 && DigimonFamilies.members(KOROMON).getFirst().equals(KOROMON), "seven Koromon forms, seven Tsunomon forms, the first form first");
         check(DigimonFamilies.index(BUKAMON) == 2 && DigimonFamilies.index(Constants.id("agumon")) == -1, "a family's index; a Rookie is no family");

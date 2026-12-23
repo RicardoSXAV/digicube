@@ -198,16 +198,27 @@ public final class DigiviceRegressionTest {
             var all = EvolutionTree.layout(Constants.id(root), 0, 0, null).all();
             check(all.size() == 7 && all.stream().allMatch(n -> EvolutionTree.family(n.id()).equals(Constants.id(root))), root + " family has every form of the beta tree");
         }
-        // A family of one line (one Rookie, one Champion), and a form that has nothing to grow into.
+        // Two Rookies with one Champion each. Opening either branch hides the other Champion.
         var yokomon = Constants.id("pyocomon"); var muchomon = Constants.id("muchomon"); var airdramon = Constants.id("airdramon");
-        var line = EvolutionTree.layout(yokomon, 0, 0, EvolutionTree.openBranch(null, yokomon, yokomon, null));
-        check(line.all().size() == 3 && line.forks().size() <= 2 && EvolutionTree.offers(partner(yokomon, 20, 0, "", 0, "RESTING", ""))
+        var biyomon = Constants.id("piyomon"); var birdramon = Constants.id("birdramon");
+        var birds = EvolutionTree.layout(yokomon, 0, 0, null);
+        check(birds.all().size() == 5 && birds.all().stream().allMatch(n -> EvolutionTree.family(n.id()).equals(yokomon))
+                && EvolutionTree.offers(partner(yokomon, 10, 0, "", 0, "RESTING", ""))
+                && EvolutionTree.offers(partner(biyomon, 20, 0, "", 0, "RESTING", ""))
+                && !EvolutionTree.offers(partner(birdramon, 20, 0, "", 0, "RESTING", ""))
                 && EvolutionTree.offers(partner(muchomon, 20, 0, "", 0, "RESTING", ""))
-                && !EvolutionTree.offers(partner(airdramon, 20, 0, "", 0, "RESTING", "")), "a family of one line is three forms on the sheet, and the last has nothing to grow into");
+                && !EvolutionTree.offers(partner(airdramon, 20, 0, "", 0, "RESTING", "")), "Yokomon's two branches end at the Champions");
+        for (var rookie : List.of(muchomon, biyomon)) {
+            var open = EvolutionTree.openBranch(null, rookie, yokomon, null);
+            var line = EvolutionTree.layout(yokomon, 0, 0, open);
+            var target = rookie.equals(muchomon) ? airdramon : birdramon;
+            check(rookie.equals(open) && line.all().size() == 4 && line.all().stream().anyMatch(n -> n.id().equals(target))
+                    && EvolutionTree.parent(target).id().equals(rookie), "open the current bird's branch " + rookie);
+        }
         check(EvolutionTree.parent(meramon).id().equals(agumon) && EvolutionTree.parent(meramon).level() == 20 && EvolutionTree.parent(agumon).level() == 10
                 && EvolutionTree.family(greymon).equals(koromon) && EvolutionTree.ancestor(koromon, meramon) && !EvolutionTree.ancestor(meramon, agumon), "the family's steps and their levels");
         boolean roomy = true, contained = true, spread = true;
-        for (String root : List.of("koromon", "tsunomon", "pukamon", "mochimon")) for (var open : EvolutionTree.kids(Constants.id(root))) {
+        for (String root : List.of("koromon", "tsunomon", "pukamon", "mochimon", "pyocomon")) for (var open : EvolutionTree.kids(Constants.id(root))) {
             var layout = EvolutionTree.layout(Constants.id(root), 0, 0, open.id());
             // a form takes its box, its name under it and, folded, the note under that
             for (var a : layout.all()) for (var b : layout.all()) if (a != b && a.column() == b.column() && a.y() <= b.y() && b.y() - a.y() < EvolutionTree.extent(a) + 2) roomy = false;

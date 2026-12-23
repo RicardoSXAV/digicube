@@ -131,6 +131,13 @@ final class BalanceScenario {
             if (health < side.lastHealth) side.damageTaken += side.lastHealth - health;
             side.lastHealth = health;
             String move = side.fighter.getActiveAttack() == null ? null : side.fighter.getActiveAttack().id().getPath();
+            var wind = side.fighter.windFrame();
+            if (wind != null) {
+                if (wind.pose().needle()==1) side.casts.merge("spinning_needle",1,Integer::sum);
+                var previous = side.fighter.previousWind();
+                if (wind.pose().draw()==1 || wind.pose().release()==0 && wind.pose().quick()
+                        && (previous==null || previous.pose().draw()<0)) side.casts.merge("god_tornado",1,Integer::sum);
+            }
             if (move != null && !move.equals(side.lastMove)) side.casts.merge(move, 1, Integer::sum);
             side.lastMove = move;
             boolean nowCracked = side.fighter.hasEffect(com.digicube.registry.DCEffects.CRACKED);
@@ -155,8 +162,11 @@ final class BalanceScenario {
     private static String state(Side side) {
         var f = side.fighter;
         var effects = f.getActiveEffects().stream().map(e -> e.getEffect().value().getDescriptionId().replaceAll(".*\\.", "") + e.getDuration()).toList();
-        return String.format(Locale.ROOT, "%s hp=%.0f %s%s v=%.3f tgt=%s eff=%s", side.name(), f.getHealth(),
-                f.getActiveAttack() == null ? "-" : f.getActiveAttack().id().getPath() + "@" + f.currentAttackTick(),
+        return String.format(Locale.ROOT, "%s hp=%.0f %s y=%.1f %s%s v=%.3f tgt=%s eff=%s", side.name(), f.getHealth(),
+                f.getFlightPhase(),f.getY()-CombatScenario.FLOOR_Y,
+                f.windFrame()!=null ? String.format(Locale.ROOT,"R%.0f/G%.0f/%+.0f",f.windFrame().pose().needle(),
+                        f.windFrame().pose().draw(),f.windFrame().pose().release())
+                        : f.getActiveAttack() == null ? "-" : f.getActiveAttack().id().getPath() + "@" + f.currentAttackTick(),
                 f.getNavigation().isDone() ? " still" : " moving", Math.hypot(f.getX() - f.xo, f.getZ() - f.zo),
                 f.getTarget() == null ? "none" : "yes", effects);
     }
@@ -191,7 +201,8 @@ final class BalanceScenario {
     private static void skillVerdict(Side side) {
         var tactics = side.species.tactics();
         boolean stalks = tactics.footwork() && tactics.stalk() > 0 && tactics.strafe() && tactics.holdsRange();
-        if (!tactics.dashes() && !tactics.shootMoving() && tactics.rollDodge() <= 0 && !stalks) return;
+        if (!tactics.dashes() && !tactics.shootMoving() && tactics.rollDodge() <= 0 && !stalks
+                && side.skills.isEmpty()) return;
         var missing = new ArrayList<String>();
         if (tactics.dashEngage() > 0 && side.skills.getOrDefault("jet_charge", 0) == 0) missing.add("jet_charge");
         if (tactics.dashDodge() && side.skills.getOrDefault("jet_dodge", 0) == 0) missing.add("jet_dodge");
