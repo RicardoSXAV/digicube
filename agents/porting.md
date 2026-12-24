@@ -26,6 +26,9 @@ The layout already anticipates this, so no rewrite is required:
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
+   `MixinLivingEntityDeath` and `MixinServerPlayerDeath` call `EntityEventBinding` where Fabric's living-entity death
+   events fire: `hurtServer`'s lethal check, before the totem (`LivingDeathEvent` comes after it), and after the
+   drops, at the death broadcast of `die` or the end of `ServerPlayer.die` (no NeoForge event comes there).
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
@@ -51,16 +54,24 @@ The layout already anticipates this, so no rewrite is required:
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
    profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
    mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body
-   is kept until its level unloads; no scenario reads these. `beforeItemUse` posts
-   `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   is kept until its level unloads; no scenario reads these. `beforeItemUse` runs
+   `EventPlayerBinding.useItem`, the item use callback the server runs first.
+   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
+   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
+   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
+   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
+   its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
-   `combatMarks()` hands out `AttachmentBinding`'s store, the seam where NeoForge's data attachments keep the combat
-   marks, synced to tracking clients. It is called only from the tracker's ordinary send, and a store there sets a
-   readout only when it changed, since `setData` syncs on every call
-   ([architecture.md](architecture.md#data-on-vanilla-entities)). Until the binding registers its synced types, the
-   store keeps nothing: the server reads its own copy and clients read no marks.
+   `combatMarks()` hands out `AttachmentBinding`'s store: `digicube:combat_marks` and `digicube:combat_marks2`,
+   synced attachments with no serializer, sent at once to the body itself and its trackers and to a new tracker in
+   the pairing bundle after the spawn packet. It is called only from the tracker's ordinary send, and it sets a
+   readout only when it changed and removes one only when present, since `setData` and `removeData` sync on every
+   call; it reads with `getExistingDataOrNull`, as `getData` creates and syncs
+   ([architecture.md](architecture.md#data-on-vanilla-entities)). NeoForge copies only saved attachments to a new
+   body, so `MixinEntityAttachmentTransfer` (a dimension change) and `MixinPlayerListAttachmentTransfer` (leaving the
+   End) copy both readouts where Fabric's attachment API copies them.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
@@ -72,12 +83,22 @@ The layout already anticipates this, so no rewrite is required:
    constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
    `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
-   each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
-   while it is built, just before it loads the saved bindings.
+   each binding that uses it. Its `prepare` makes the shared client code's preparation calls that need no Fabric
+   API (the render pipelines, the recall and Digitama hooks, the developer panel), in `DigiCubeFabricClient`'s
+   order, in `RegisterRenderPipelinesEvent`: on the render thread, after the registries, before the first resource
+   reload compiles the pipelines. A call like these added to the Fabric client goes there too; the client dump
+   (`DIGICUBE_CLIENT_SCENARIO=dump`) lists the pipelines both loaders register. Key mappings register in
+   `RegisterKeyMappingsEvent`, which `Options` posts while it is built, just before it loads the saved bindings.
    `EventClientPlayerBinding`'s pre-attack check runs from the client mixin `MixinMinecraftPreAttack` at Fabric's
    points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
    waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
    NeoForge's `InteractionKeyMappingTriggered` fires later, past both methods' early returns, and cancels less.
+   `EventLifecycleBinding` gives each server lifecycle event one listener that calls its handlers in Fabric's
+   order: `ServerStartedEvent` (two statements before Fabric's, still before the first tick), `ServerTickEvent.Post`,
+   `LevelTickEvent.Post` for server levels (after the level's tick, as on Fabric, but outside vanilla's "Exception
+   ticking world" wrapper) and `EntityJoinLevelEvent`, cancelled to refuse an entity. `MixinServerLevelEntityCallbacks`
+   loads and unloads entities where Fabric does, at the end of `onTrackingStart` and the head of `onTrackingEnd`:
+   NeoForge's join event misses entities coming back into reach, and its leave event comes after teardown.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
@@ -90,9 +111,16 @@ The layout already anticipates this, so no rewrite is required:
    elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
    `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
    added layers with the HUD hidden and, after the hotbar, in spectator mode, so each element carries its anchor's
-   condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
+   condition. The Fabric module's `MixinHud` is a layer too: NeoForge's `Hud` draws the selected item's name only
+   from the `SELECTED_ITEM_NAME` layer, through a two-argument `extractSelectedItemName` it adds (the mixin's
+   name-only selector would bind to the one-argument method nothing calls there), so `SelectedItemNameLayer` wraps
+   that layer and skips it while `RecallVisuals` holds a recalled Digivice's name back. Level submits and the end
+   of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+   NeoForge's `Hud` stacks the bars on the right by `rightHeight`, which a mount's hearts raise only as they are
+   drawn. A Digimon's are not, so the `AIR_LEVEL` wrapper adds their rows for the bubbles' own draw and takes them
+   back: vanilla places the bubbles above the mount's heart rows, drawn or not, and moves nothing else for them.
 9. `ClientScreenBinding` hooks Create World's DigiCube Mode section where Fabric's screen events run. The client
    mixin `MixinScreenInit` runs `AFTER_INIT` at the tail of `Screen.init(int, int)`, on every call, and of `resize`:
    NeoForge's `ScreenEvent.Init.Post` skips a re-initialisation and a resize. `MixinGuiScreenTick` runs the screen's
