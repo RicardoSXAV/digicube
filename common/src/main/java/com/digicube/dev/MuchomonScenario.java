@@ -50,6 +50,8 @@ final class MuchomonScenario {
 
     private static final List<Named> CHECKS = new ArrayList<>();
     private static int index = -1, ticks, failed;
+    /** Ticks of sprint each check is given: the longest, a hundred fights of two minutes, may take 240000. */
+    private static final int SPRINT = 300000;
     private static boolean done;
 
     private MuchomonScenario() {}
@@ -60,7 +62,7 @@ final class MuchomonScenario {
             if (index < 0) {
                 for (int x = -2; x <= 1; x++) for (int z = -2; z <= 1; z++) level.setChunkForced(x, z, true);
                 CombatScenario.build(level, "flat");
-                level.getServer().tickRateManager().requestGameToSprint(200000);
+                level.getServer().tickRateManager().requestGameToSprint(SPRINT);
                 list();
                 // DIGICUBE_MUCHOMON_ONLY=<words, comma between>: only the checks whose names hold one of them
                 String only = System.getenv("DIGICUBE_MUCHOMON_ONLY");
@@ -72,6 +74,13 @@ final class MuchomonScenario {
             // the arena's chunks first come to tick their entities
             if (ticks < 0) { if (++ticks == 0) { index = -1; next(level); } return; }
             var named = CHECKS.get(index);
+            // Without its sprint the run would go on at twenty ticks a second, and stand still once the empty server pauses.
+            if (!level.getServer().tickRateManager().isSprinting()) {
+                Constants.LOG.error("[muchomon] FAIL {}: it outlived its {} ticks of sprint, and nothing after it was run", named.name, SPRINT);
+                failed += CHECKS.size() - index;
+                finish(level);
+                return;
+            }
             Boolean verdict = named.check.tick(level, ++ticks);
             if (verdict == null) return;
             if (!verdict) failed++;
@@ -89,13 +98,15 @@ final class MuchomonScenario {
         for (BlockPos pos : BlockPos.betweenClosed(-16, CombatScenario.FLOOR_Y, -16, 15, CombatScenario.FLOOR_Y, 15))
             if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || level.getBlockState(pos).is(Blocks.MOSS_BLOCK)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         ticks = 0;
-        if (++index == CHECKS.size()) {
-            done = true;
-            Constants.LOG.info("[scenario] {} muchomon_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", CHECKS.size() - failed, failed, CHECKS.size());
-            level.getServer().halt(false);
-            return;
-        }
+        if (++index == CHECKS.size()) { finish(level); return; }
+        level.getServer().tickRateManager().requestGameToSprint(SPRINT);
         CHECKS.get(index).check.start(level);
+    }
+
+    private static void finish(ServerLevel level) {
+        done = true;
+        Constants.LOG.info("[scenario] {} muchomon_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", CHECKS.size() - failed, failed, CHECKS.size());
+        level.getServer().halt(false);
     }
 
     // --- bodies -------------------------------------------------------------------------------------------------------
