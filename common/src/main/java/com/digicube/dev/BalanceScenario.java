@@ -25,6 +25,8 @@ import java.util.TreeMap;
  * {@code DIGICUBE_BALANCE_ROUNDS} (default 20) and {@code DIGICUBE_BALANCE_LEVEL} (default 20)
  * size the run; {@code DIGICUBE_NEUTRAL=true} drops the attribute triangle. The game sprints, so a round costs real seconds, not its game length. The
  * verdict line starts with {@code [balance] RESULT}.
+ *
+ * <p>The bare name {@code balance} also ends with a {@code [scenario] PASS} or {@code FAIL} line: see {@link #verdict}.
  */
 final class BalanceScenario {
     private static final int SETTLE_TICKS = 40, ROUND_LIMIT_TICKS = 20 * 90, IDLE_TICKS = 40, BETWEEN_ROUNDS_TICKS = 10;
@@ -51,20 +53,23 @@ final class BalanceScenario {
 
     private static Side a, b;
     private static String terrain;
-    private static boolean initialized, done;
+    private static boolean initialized, done, judged;
     private static int round, roundStartTick, idleTicks, retargets, waitTicks;
     private static final List<Round> rounds = new ArrayList<>();
 
     private BalanceScenario() {}
 
-    static void tick(ServerLevel level, String spec) {
+    /** Runs the fight; {@code judged} ends it with a {@code [scenario]} verdict as well. */
+    static void tick(ServerLevel level, String spec, boolean judged) {
         if (done) return;
+        BalanceScenario.judged = judged;
         try {
             if (!initialized) start(level, spec);
             else if (a.fighter == null) { if (--waitTicks <= 0) begin(level); }
             else observe(level);
         } catch (RuntimeException e) {
             Constants.LOG.error("[balance] aborted", e);
+            if (judged) Constants.LOG.info("[scenario] FAIL balance {}: {}", spec, e.toString());
             done = true;
             level.getServer().halt(false);
         }
@@ -237,6 +242,20 @@ final class BalanceScenario {
             if (!side.skills.isEmpty()) Constants.LOG.info("[balance] {} totals {}", side.name(), side.skills);
             skillVerdict(side);
         }
+        if (judged) Constants.LOG.info("[scenario] {}", verdict(decided.length));
         level.getServer().halt(false);
+    }
+
+    /**
+     * Whether the pair really fought: most rounds had a winner and each side hurt the other. It says nothing of who is
+     * favoured, and its only numbers are the size of the run: win shares swing by many points between two runs of one build
+     * at the default rounds, so they are read from the RESULT line of a long run.
+     */
+    private static String verdict(int decided) {
+        String fight = String.format(Locale.ROOT, "balance %s_vs_%s: %d rounds at level %d, ", a.name(), b.name(), rounds.size(), LEVEL);
+        if (decided * 2 < rounds.size()) return "FAIL " + fight + "only " + decided + " had a winner";
+        if (rounds.stream().allMatch(r -> r.damage()[0] == 0)) return "FAIL " + fight + a.name() + " was never hurt";
+        if (rounds.stream().allMatch(r -> r.damage()[1] == 0)) return "FAIL " + fight + b.name() + " was never hurt";
+        return "PASS " + fight + "most had a winner and both sides landed blows";
     }
 }
