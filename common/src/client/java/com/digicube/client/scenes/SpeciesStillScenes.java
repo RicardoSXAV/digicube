@@ -18,8 +18,9 @@ import java.util.Map;
 /**
  * Group {@code species}: every species the registry holds, drawn through {@link DigimonPreview} as a screen draws it,
  * from the front, three-quarter, side and back at two ticks of its idle, on a flat backdrop, each image cropped to the
- * viewport: {@code species/<id>_<view>_<tick>.png}. A species added as data adds its images; a body that reaches the
- * viewport's edge fails its scene.
+ * viewport: {@code species/<id>_<view>_<tick>.png}. A species added as data adds its images. The preview scales a body
+ * by its hitbox; one that reaches past the viewport all the same (wide wings, a hanging tail) is drawn smaller, nearer
+ * the middle, until all of it shows, and a body that still reaches the viewport's edge fails its scene.
  *
  * <p>Each image has a preview of its own, made fresh and drawn at partial tick 0 on every frame, with an entity id of
  * its own taken from its name ({@link #previewId}). The renderer keeps a body's cloth, ropes and tails by entity, and
@@ -47,6 +48,8 @@ final class SpeciesStillScenes {
     private static final int X = (SceneFrame.WIDTH / SceneFrame.GUI_SCALE - VIEW_WIDTH) / 2;
     private static final int Y = (SceneFrame.HEIGHT / SceneFrame.GUI_SCALE - VIEW_HEIGHT) / 2;
     private static final int FOOT_Y = Y + Math.round(VIEW_HEIGHT * FOOT_LINE);
+    /** The feet's row of a body drawn smaller to fit, which may hang below its feet as well. */
+    private static final int FITTED_FOOT_Y = Y + Math.round(VIEW_HEIGHT * 0.6F);
     /** The flat backdrop: a neutral grey, under light and dark bodies alike. */
     private static final int BACKDROP = 0xFF808080;
 
@@ -78,7 +81,7 @@ final class SpeciesStillScenes {
                     String other = ids.put(previewId, name);
                     if (other != null) throw new IllegalStateException(other + " and " + name + " share preview id " + previewId);
                     boolean last = scenes.size() == count - 1;
-                    scenes.add(Scene.world(GROUP, name, SETTLE_TICKS, context -> stage(context, id, previewId, view.yaw, tick, last)));
+                    scenes.add(Scene.world(GROUP, name, SETTLE_TICKS, context -> stage(context, name, id, previewId, view.yaw, tick, last)));
                 }
             }
         }
@@ -91,13 +94,15 @@ final class SpeciesStillScenes {
     }
 
     /** Opens the screen on a fresh preview at {@code tick}; after the group's last image it closes, leaving the bare world. */
-    private static void stage(SceneContext context, Identifier species, int previewId, float yaw, int tick, boolean last) {
+    private static void stage(SceneContext context, String name, Identifier species, int previewId, float yaw, int tick, boolean last) {
         Minecraft minecraft = context.minecraft();
         DigimonPreview preview = DigimonPreview.create(minecraft, species, previewId);
         if (preview == null) throw new IllegalStateException("no preview of " + species);
         for (int i = 0; i < tick; i++) preview.tick();
-        minecraft.gui.setScreen(new StillScreen(preview, yaw));
+        FittedSize size = new FittedSize(1.0F);
+        minecraft.gui.setScreen(new StillScreen(preview, yaw, size));
         context.crop(X, Y, VIEW_WIDTH, VIEW_HEIGHT);
+        size.fit(context, GROUP + "/" + name, image -> edge(image) != null);
         context.check(SpeciesStillScenes::edge);
         if (last) context.afterCapture(() -> minecraft.gui.setScreen(null));
     }
@@ -122,11 +127,13 @@ final class SpeciesStillScenes {
 
         private final DigimonPreview preview;
         private final float yaw;
+        private final FittedSize size;
 
-        StillScreen(DigimonPreview preview, float yaw) {
+        StillScreen(DigimonPreview preview, float yaw, FittedSize size) {
             super(Component.empty());
             this.preview = preview;
             this.yaw = yaw;
+            this.size = size;
         }
 
         @Override
@@ -141,7 +148,8 @@ final class SpeciesStillScenes {
 
         @Override
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            preview.draw(graphics, X, Y, X + VIEW_WIDTH, Y + VIEW_HEIGHT, FOOT_Y, yaw, 0.0F, 0.0F, 0.0F);
+            preview.draw(graphics, X, Y, X + VIEW_WIDTH, Y + VIEW_HEIGHT, size.smaller() ? FITTED_FOOT_Y : FOOT_Y, yaw,
+                    0.0F, 0.0F, 0.0F, size.get());
         }
     }
 }
