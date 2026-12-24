@@ -492,10 +492,10 @@ public final class DancerBrain {
         return true;
     }
 
-    /** Dry floor within a step of this body's own under {@code spot}. */
+    /** Dry floor within a step of this body's own under {@code spot}: a block up, level, or a block down. */
     private boolean safe(Vec3 spot) {
         var level = mob.level();
-        for (double y = mob.getY() + .6; y > mob.getY() - 1.4; y -= .5) {
+        for (double y = mob.getY() + .6; y > mob.getY() - 1.5; y -= .5) {
             var at = net.minecraft.core.BlockPos.containing(spot.x, y, spot.z);
             var state = level.getBlockState(at);
             if (!state.getFluidState().isEmpty()) return false;
