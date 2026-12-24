@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -71,10 +72,19 @@ public final class SeadramonScenario {
      * One check. A wild body sent somewhere is sent again when its path ends short of the spot, every half second, as
      * the AI's own goals send it (a path found only part of the way ends there).
      */
-    private record Step(String name, int ticks, Runnable start, IntConsumer input, Supplier<String> judge) {}
+    private record Step(String name, int ticks, Runnable start, IntConsumer input, Supplier<String> judge, int neededFreezing, int neededWarm) {
+        Step(String name, int ticks, Runnable start, IntConsumer input, Supplier<String> judge) { this(name, ticks, start, input, judge, 0, 0); }
+        /**
+         * The same check {@link #ROUNDS} times, each on a body of its own and judged as before: chance decides one of them,
+         * not whether so many are won, where the pool freezes and where it does not.
+         */
+        Step often(int neededFreezing, int neededWarm) { return new Step(name, ticks, start, input, judge, neededFreezing, neededWarm); }
+        boolean often() { return neededWarm > 0; }
+    }
+    private static final int ROUNDS = 200;
 
     private static List<Step> steps;
-    private static int stepIndex, stepTick;
+    private static int stepIndex, stepTick, round, won;
     private static ServerLevel world;
     private static DigimonEntity body, dummy;
     private static ServerPlayer rider;
@@ -102,7 +112,13 @@ public final class SeadramonScenario {
         try {
             if (steps == null) {
                 world = level;
-                for (int cx = -2; cx <= 2; cx++) for (int cz = -3; cz <= 2; cz++) level.setChunkForced(cx, cz, true);
+                // a sprint leaves no time to load a chunk in, and a body that swims into one not ticking yet stops there
+                boolean ready = true;
+                for (int cx = -2; cx <= 2; cx++) for (int cz = -3; cz <= 2; cz++) {
+                    level.setChunkForced(cx, cz, true);
+                    ready &= level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz));
+                }
+                if (!ready) return;
                 com.digicube.spawn.WildSpawner.clear(level);
                 build(level);
                 rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "SeaRider"));
@@ -112,8 +128,17 @@ public final class SeadramonScenario {
                 begin(level);
                 return;
             }
-            record();
             Step step = steps.get(stepIndex);
+            // Without its sprint a check of many rounds would go on for hours, at twenty ticks a second.
+            if (step.often() && !level.getServer().tickRateManager().isSprinting()) {
+                String line = step.name() + ": out of its sprint in round " + (round + 1) + " of " + ROUNDS + ", and nothing after it was run";
+                total++;
+                failures.add(line);
+                Constants.LOG.error("[seadramon] FAIL {}", line);
+                finish(level);
+                return;
+            }
+            record();
             if (TRACE && body != null && stepTick % 5 == 0) {
                 var nav = body.getNavigation();
                 Constants.LOG.info("[seadramon-trace] {} t{} at {} moving {} yaw {} pitch {} water {} nav {} target {}", step.name(), stepTick,
@@ -122,11 +147,14 @@ public final class SeadramonScenario {
             }
             if (++stepTick >= step.ticks()) {
                 String verdict = step.judge().get();
-                total++;
-                String line = step.name() + ": " + verdict.substring(verdict.indexOf(' ') + 1);
-                if (verdict.startsWith("PASS")) passed++; else failures.add(line);
-                Constants.LOG.info("[seadramon] {} {}", verdict.startsWith("PASS") ? "PASS" : "FAIL", line);
-                if (++stepIndex >= steps.size()) { finish(level); return; }
+                if (step.often()) verdict = roundOver(step, verdict);
+                if (verdict != null) {
+                    total++;
+                    String line = step.name() + ": " + verdict.substring(verdict.indexOf(' ') + 1);
+                    if (verdict.startsWith("PASS")) passed++; else failures.add(line);
+                    Constants.LOG.info("[seadramon] {} {}", verdict.startsWith("PASS") ? "PASS" : "FAIL", line);
+                    if (++stepIndex >= steps.size()) { finish(level); return; }
+                }
                 begin(level);
             }
             steps.get(stepIndex).input().accept(stepTick);
@@ -136,6 +164,20 @@ public final class SeadramonScenario {
             failures.add("aborted: " + e);
             finish(level);
         }
+    }
+
+    /** Counts a round of a check run {@link Step#often}: the verdict on them all after the last, null before it. */
+    private static String roundOver(Step step, String verdict) {
+        if (verdict.startsWith("PASS")) won++;
+        else Constants.LOG.info("[seadramon] round {} of {} lost: {}", round + 1, step.name(), verdict.substring(verdict.indexOf(' ') + 1));
+        if (++round < ROUNDS) return null;
+        BlockPos shore = new BlockPos(-9, SURFACE - 1, ROCK - 1);
+        boolean freezes = !world.getBiome(shore).value().warmEnoughToRain(shore, world.getSeaLevel());
+        int needed = freezes ? step.neededFreezing() : step.neededWarm();
+        String share = verdict(won >= needed, "won %d of %d rounds (needs %d where the water %s)", won, ROUNDS, needed, freezes ? "freezes" : "stays open");
+        round = won = 0;
+        world.getServer().tickRateManager().stopSprinting();
+        return share;
     }
 
     private static String fmt(Vec3 v) { return String.format("(%.2f, %.2f, %.2f)", v.x, v.y, v.z); }
@@ -206,7 +248,8 @@ public final class SeadramonScenario {
         var serpent = DigimonSpeciesRegistry.getOrThrow(Constants.id("seadramon")).body().serpent();
         var mount = DigimonSpeciesRegistry.getOrThrow(Constants.id("seadramon")).body().mount().orElseThrow();
         // Left to itself in the water it swims about: it may circle a spot, but never spins round and round on it, and it
-        // turns no faster than the circle its body draws at its pace.
+        // turns no faster than the circle its body draws at its pace. About 22 rounds in 100 miss, the spots it picks
+        // falling so; a body that misses 36 in 100 fails the check half the time, one that misses 40 nine times in ten.
         plan.add(new Step("wild swims", 600, () -> wild(new Vec3(.5, SURFACE - 6, -15), 0), t -> {}, () -> {
             float spin = spin(200, 5), loop = spin(100, 1000), over = overTurn(serpent, true);
             double travelled = 0;
@@ -215,7 +258,7 @@ public final class SeadramonScenario {
             return verdict(spin < 450 && loop < 450 && travelled > 20 && over < .5F,
                     "turned at most %.0f degrees one way in any ten seconds spent within 5 blocks of one spot and %.0f in any five seconds, travelled %.1f blocks in 30 s, "
                             + "its turn at most %.2f degrees a tick past its circle", spin, loop, travelled, over);
-        }));
+        }).often(129, 129));
         // Round the corner of a channel three blocks wide its whole body follows its head: no hit part cuts through the rock.
         plan.add(new Step("wild round a corner", 220, () -> wild(new Vec3(.5, FLOOR + 5, ROCK + 1), 0), t -> {
             if (t < 5) return;
@@ -341,13 +384,16 @@ public final class SeadramonScenario {
         plan.add(new Step("ridden climbs out of the water", 90, () -> ridden(new Vec3(-7.5, SURFACE - mount.sea().floatLine() * body().dimensions().height(), ROCK - 5.5), 0),
                 t -> keys(1, 0, false, false, 0, 0), () -> verdict(body.getY() > SURFACE + 3 - .01 && body.getZ() > ROCK + .5,
                         "came out onto the rock %.1f blocks over the water, %.1f blocks in from its edge", body.getY() - SURFACE, body.getZ() - ROCK)));
+        // A path that ends half way up and is sent again starts from the pool's floor, and it dives back in: about 3 climbs
+        // in 100 where the freezing water has its path planned anew, 18 (14 along the rock) where the water stays open. A
+        // body that misses 9 in 100 there, or 31 (27) here, fails the check half the time.
         plan.add(new Step("wild climbs out of the water", 240, () -> wild(new Vec3(-9.5, SURFACE - 2, ROCK - 4.5), 0), t -> {
             if (t < 5) return;
             var nav = body.getNavigation();
             BlockPos goal = new BlockPos(-10, SURFACE + 3, ROCK + 5);
             if (!goal.equals(nav.getTargetPos()) || nav.isDone() && t % 10 == 0) nav.moveTo(goal.getX() + .5, goal.getY(), goal.getZ() + .5, 1);
         }, () -> verdict(body.getY() > SURFACE + 3 - .01 && body.getZ() > ROCK + .5,
-                "came out onto the rock %.1f blocks over the water, %.1f blocks in from its edge", body.getY() - SURFACE, body.getZ() - ROCK)));
+                "came out onto the rock %.1f blocks over the water, %.1f blocks in from its edge", body.getY() - SURFACE, body.getZ() - ROCK)).often(182, 138));
         // Swimming along under the rock, it still turns to face it and climbs out.
         plan.add(new Step("wild climbs out along the rock", 240, () -> wild(new Vec3(-4.5, SURFACE - 2, ROCK - 1.5), 90), t -> {
             if (t < 5) return;
@@ -355,7 +401,7 @@ public final class SeadramonScenario {
             BlockPos goal = new BlockPos(-8, SURFACE + 3, ROCK + 4);
             if (!goal.equals(nav.getTargetPos()) || nav.isDone() && t % 10 == 0) nav.moveTo(goal.getX() + .5, goal.getY(), goal.getZ() + .5, 1);
         }, () -> verdict(body.getY() > SURFACE + 3 - .01 && body.getZ() > ROCK + .5,
-                "came out onto the rock %.1f blocks over the water, %.1f blocks in from its edge", body.getY() - SURFACE, body.getZ() - ROCK)));
+                "came out onto the rock %.1f blocks over the water, %.1f blocks in from its edge", body.getY() - SURFACE, body.getZ() - ROCK)).often(183, 147));
         // Out of the sea onto each of its shores, head on and aslant: over a shelf whose lip lies a fifth of a block over
         // the feet of a body afloat (it walled the body in), onto a beach at the waterline, up a terraced bank. Pushing
         // all the way, it never stalls at the shore.
@@ -601,6 +647,9 @@ public final class SeadramonScenario {
         if (body != null) body.discard();
         if (dummy != null) { dummy.discard(); dummy = null; }
         body = null;
+        // Ticks, not time: a slow machine takes longer over them and needs no more. A round takes a fixed number; one is to spare.
+        if (steps.get(stepIndex).often() && round == 0)
+            level.getServer().tickRateManager().requestGameToSprint((ROUNDS + 1) * steps.get(stepIndex).ticks());
         thaw();
         steps.get(stepIndex).start().run();
         if (pendingAt != null) {

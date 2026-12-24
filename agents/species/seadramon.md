@@ -129,6 +129,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
 - `seadramon_checks`:
   - `wild swims`: 30 s in a pool, never more than 450 degrees one way within 5 blocks of one spot in ten seconds, and
     no turn past its circle at its pace;
+  - `wild swims` and both wild climbs out of the water are 200 rounds each, judged by the share won: 129 swims (sound, 155);
+    182 climbs, 183 along the rock where the water freezes (sound, 194), 138 and 147 where it stays open (163, 172);
   - `wild round a corner`: through a channel three blocks wide and round its corner, no hit part's core in the rock;
   - `wild on land`: round to a spot behind it, no faster than its circle, its head never further off its body than its
     neck;
@@ -138,12 +140,11 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
   - `wild climbs a ledge` and `ridden climbs a ledge`: four blocks up and onto the top, no hit part in the rock;
     `ridden climbs from a standstill` (its head half a block from the face) and `ridden climbs aslant` (30 degrees off
     the face's normal): up and onto the top; `ridden through a pit`: down into a pit a block deep and up out of it,
-    never over half a block off the ground, unhurt; on a sand patch with a wall of logs three high and a block thick (the
-    wall a player builds on a beach), `ridden climbs a log wall` head on, `from a standstill`, `turning to it` (its body
-    alongside the wall, the view on it), `at a gallop`, `looking down` and `looking round` (the view swung off to the side
-    and back while it climbs): up it, over it and down on the sand past it, unhurt, no hit part in the logs; `ridden lets
-    go of a log wall half way up`: back down to its foot no faster than it climbs; `ridden along a log wall`: pushed 80
-    degrees off square to it, it slides along and does not climb;
+    never over half a block off the ground, unhurt; at a wall of logs three high and a block thick, `ridden climbs a log
+    wall` head on, `from a standstill`, `turning to it` (its body alongside), `at a gallop`, `looking down` and `looking
+    round` (the view swung aside and back): over it and down past it, unhurt, no hit part in the logs; `ridden lets go of
+    a log wall half way up`: down to its foot no faster than it climbs; `ridden along a log wall`: pushed 80 degrees off
+    square to it, it slides along and does not climb;
     `ridden over a thin wall`, `ridden over a thin wall aslant` and `wild over a thin wall`: over a wall two blocks high
     and one thick; `ridden climbs out of the water` and `wild climbs out of the water`: onto the pool's rock three blocks
     over the water, and `wild climbs out along the rock` from swimming along under it; in a sea basin west of the pool,
