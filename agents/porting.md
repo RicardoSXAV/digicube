@@ -90,6 +90,12 @@ The layout already anticipates this, so no rewrite is required:
    points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
    waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
    NeoForge's `InteractionKeyMappingTriggered` fires later, past both methods' early returns, and cancels less.
+   `EventLifecycleBinding` gives each server lifecycle event one listener that calls its handlers in Fabric's
+   order: `ServerStartedEvent` (two statements before Fabric's, still before the first tick), `ServerTickEvent.Post`,
+   `LevelTickEvent.Post` for server levels (after the level's tick, as on Fabric, but outside vanilla's "Exception
+   ticking world" wrapper) and `EntityJoinLevelEvent`, cancelled to refuse an entity. `MixinServerLevelEntityCallbacks`
+   loads and unloads entities where Fabric does, at the end of `onTrackingStart` and the head of `onTrackingEnd`:
+   NeoForge's join event misses entities coming back into reach, and its leave event comes after teardown.
 6. Port only the entry point and the event subscriptions. **If you find yourself copying
    business logic into `neoforge/`, that logic was in the wrong module — move it to
    `common/`.** The same holds for client code: `multiloader-loader` already compiles the
