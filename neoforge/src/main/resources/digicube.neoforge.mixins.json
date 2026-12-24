@@ -6,11 +6,11 @@
   "mixins": [
     "GameRuleCommandAccessor",
     "MixinGameRule",
-    "MixinPathfindingContext",
-    "MixinWalkNodeEvaluator",
     "MixinGameRuleCommandVisitor",
     "MixinGameRuleUpdate",
     "MixinEntityAttachmentTransfer",
+    "MixinPathfindingContext",
+    "MixinWalkNodeEvaluator",
     "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
