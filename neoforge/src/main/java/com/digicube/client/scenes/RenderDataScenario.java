@@ -19,8 +19,10 @@ import com.digicube.registry.DCEffects;
 import com.digicube.registry.DCEntityTypes;
 import com.digicube.registry.DCItems;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -45,6 +47,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -68,7 +72,8 @@ import java.util.function.Consumer;
  * given to a second body must keep nothing of the first. A level state's data must last from its extraction to its
  * submits and be gone at the next extraction, and its emblem rows must be those of the marked bodies drawn. Each case
  * logs {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
- * {@code [client-scenario] PASS|FAIL render_data cases=<n> failed=<n>} and quits.
+ * {@code [client-scenario] PASS|FAIL render_data cases=<n> failed=<n>} and quits. The frames to look at are saved in
+ * {@code render_data/} of the run's folder.
  */
 public final class RenderDataScenario {
 
@@ -79,7 +84,9 @@ public final class RenderDataScenario {
     /** The tamer's age by which the first join's screens have opened; the Partner Link waits 20 ticks. */
     private static final int FIRST_JOIN_TICKS = 60;
     /** Ticks a new body gets to reach the client, the marks last, the cow is watched after them, and the ride lasts. */
-    private static final int ARRIVE_TICKS = 20, MARK_TICKS = 60, CLEAR_TICKS = 20, RIDE_TICKS = 40;
+    private static final int ARRIVE_TICKS = 20, MARK_TICKS = 80, CLEAR_TICKS = 20, RIDE_TICKS = 40;
+    /** Ticks a mark's flames get to grow, and a turned camera to settle, before the frame is saved. */
+    private static final int SETTLE_TICKS = 10;
     /** Where the cows stand, in view past the mount. */
     private static final double MARKED_X = 5.5, CONTROL_X = -4.5, COW_Z = 10.5;
     /** Mismatches a body's verdict names. */
@@ -171,17 +178,21 @@ public final class RenderDataScenario {
             DigimonEntity.scorch(cow, MARK_TICKS);
         }));
         add("seeing the marks", WAIT_LIMIT, minecraft -> marked.marks > 0 && marked.ink > 0 && marked.burn > 0);
+        add("letting the flames grow", WAIT_LIMIT, wait(SETTLE_TICKS));
+        add("saving the marked cow", WAIT_LIMIT, picture("marked_cow"));
         add("shocking the cow", WAIT_LIMIT, minecraft -> {
             shock(minecraft, marked.id);
             return true;
         });
         add("seeing the shock", ShockCrackle.TICKS, minecraft -> marked.shock > 0);
+        add("saving the shocked cow", WAIT_LIMIT, picture("shocked_cow"));
         add("giving a state to a second body", WAIT_LIMIT, minecraft -> {
             verdict(reused(minecraft));
             return true;
         });
         add("watching the marks end", MARK_TICKS + WAIT_LIMIT, minecraft -> marked.clean > 0);
         add("watching the cow after them", WAIT_LIMIT, wait(CLEAR_TICKS));
+        add("saving the cow after its marks", WAIT_LIMIT, picture("cow_after"));
         add("the cows' verdicts", WAIT_LIMIT, minecraft -> {
             verdict(marked, marked.marks > 0 && marked.ink > 0 && marked.burn > 0 && marked.shock > 0 && marked.clean > 0
                     && marked.pose + marked.yaw + marked.lean == 0);
@@ -196,6 +207,13 @@ public final class RenderDataScenario {
             return true;
         });
         add("watching the ride", WAIT_LIMIT, wait(RIDE_TICKS));
+        add("saving the rider from behind", WAIT_LIMIT, picture("rider_back"));
+        add("turning the camera to the front", WAIT_LIMIT, minecraft -> {
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            return true;
+        });
+        add("letting the camera settle", WAIT_LIMIT, wait(SETTLE_TICKS));
+        add("saving the rider from the front", WAIT_LIMIT, picture("rider_front"));
         add("the ride's verdicts", WAIT_LIMIT, minecraft -> {
             verdict(rider, rider.frames > 0 && rider.pose == rider.frames && rider.lean == rider.frames);
             verdict(mount, mount.clean >= rider.frames && mount.clean == mount.frames);
@@ -439,6 +457,26 @@ public final class RenderDataScenario {
             return false;
         }
         return minecraft.player != null && minecraft.player.tickCount >= FIRST_JOIN_TICKS;
+    }
+
+    /** Saves the last frame the game drew as {@code render_data/<name>.png}; done when the file is written. */
+    private static Action picture(String name) {
+        NativeImage[] taken = {null};
+        boolean[] asked = {false};
+        return minecraft -> {
+            if (!asked[0]) {
+                asked[0] = true;
+                Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), image -> taken[0] = image);
+            }
+            if (taken[0] == null) return false;
+            try (NativeImage image = taken[0]) {
+                Path file = minecraft.gameDirectory.toPath().resolve("render_data").resolve(name + ".png");
+                Files.createDirectories(file.getParent());
+                image.writeToFile(file);
+                Constants.LOG.info("[client-render-data] saved {} {}x{}", name, image.getWidth(), image.getHeight());
+            }
+            return true;
+        };
     }
 
     /** Runs {@code work} once on the integrated server's thread; done when it has run (a failure is thrown). */
