@@ -37,6 +37,18 @@ public final class SteeringArrival {
     }
 
     /**
+     * Whether a creature stands at a node's block centre, where vanilla counts it as reached.
+     * @param mob the creature following the path
+     * @param node the next node
+     * @param horizontal maximum horizontal distance per axis from the block centre
+     * @param vertical maximum vertical distance to the node
+     * @return whether the node counts as reached
+     */
+    public static boolean atCentre(Mob mob, Node node, float horizontal, float vertical) {
+        return reached(mob.position(), new Vec3(node.x + .5, node.y, node.z + .5), node, horizontal, vertical);
+    }
+
+    /**
      * After the vanilla check has run, advance past a node the creature has reached at its block
      * centre or its steering target. Does nothing when vanilla already advanced or finished.
      * @param path the current path, possibly dropped by stuck detection
@@ -49,7 +61,7 @@ public final class SteeringArrival {
     public static void advance(Path path, Mob mob, int indexBefore, float centre, float steering, float vertical) {
         if (path == null || path.isDone() || path.getNextNodeIndex() != indexBefore) return;
         Node node = path.getNextNode();
-        if (reached(mob.position(), new Vec3(node.x + .5, node.y, node.z + .5), node, centre, vertical)
+        if (atCentre(mob, node, centre, vertical)
                 || reached(mob.position(), path.getNextEntityPos(mob), node, steering, vertical)) {
             path.advance();
         }
