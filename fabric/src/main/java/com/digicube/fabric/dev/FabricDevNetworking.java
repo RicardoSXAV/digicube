@@ -14,5 +14,6 @@ public final class FabricDevNetworking {
         ServerPlayNetworking.registerGlobalReceiver(DevActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> DevPanel.handle(context.server(), context.player(), payload)));
         ServerTickEvents.END_SERVER_TICK.register(BattleTest::tick);
+        ServerTickEvents.END_SERVER_TICK.register(com.digicube.dev.ClipViewer::tick);
     }
 }

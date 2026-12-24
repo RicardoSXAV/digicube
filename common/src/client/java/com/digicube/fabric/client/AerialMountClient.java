@@ -12,6 +12,29 @@ import net.minecraft.util.Mth;
  * the flight reserve's gauge on the experience bar's row.
  */
 public final class AerialMountClient {
+    private static final int DOUBLE_TAP_TICKS = 7;
+    private DigimonEntity lastMount;
+    private boolean forwardDown, fastForward;
+    private int tapWindow;
+
+    /** Read the bound forward key. Only the second press sustains thrust, never a held first press. */
+    private boolean doubleForward(DigimonEntity mount, boolean down, boolean enabled) {
+        if (mount!=lastMount || !enabled) {
+            tapWindow = 0;
+            fastForward = false;
+            forwardDown = down && !enabled;
+            lastMount = mount;
+        }
+        if (!enabled) return false;
+        if (down && !forwardDown) {
+            fastForward = tapWindow>0;
+            tapWindow = fastForward ? 0 : DOUBLE_TAP_TICKS;
+        } else if (tapWindow>0) tapWindow--;
+        if (!down) fastForward = false;
+        forwardDown = down;
+        return fastForward;
+    }
+
     private int lastEntity = -1, lastButtons = -1, ticks;
     /** The gauge as last drawn, and the reserve a cast or a roll just took, shown fading off its end. */
     private float shown = -1, spent, spentAge = 100;
@@ -23,13 +46,16 @@ public final class AerialMountClient {
     public void tick(Minecraft client) {
         if (client.player == null || !(client.player.getVehicle() instanceof DigimonEntity mount)
                 || mount.aerialMount() == null) {
+            doubleForward(null,false,false);
             lastEntity = lastButtons = -1;
             shown = -1;
             return;
         }
         boolean active = client.gui.screen() == null;
+        boolean fast = doubleForward(mount,client.options.keyUp.isDown(),active && mount.windCaster()
+                && !client.options.keyDown.isDown() && mount.getFlightFuel()>0);
         var input = new AerialInput(active && client.options.keyJump.isDown(), !active,
-                active && client.options.keySprint.isDown(), active && DigimonEntity.localRiderDives);
+                active && (fast || client.options.keySprint.isDown()), active && DigimonEntity.localRiderDives);
         mount.aerialRiding().accept(input);
         if (mount.getId() != lastEntity || input.bits() != lastButtons || ++ticks >= 4) {
             ClientServices.PLATFORM.sendToServer(new AerialInputPayload(mount.getId(), input.bits()));

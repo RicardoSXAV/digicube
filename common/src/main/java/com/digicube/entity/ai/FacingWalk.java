@@ -1,7 +1,6 @@
 package com.digicube.entity.ai;
 
 import com.digicube.entity.DigimonEntity;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,12 +63,7 @@ public final class FacingWalk {
             mob.getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
             return;
         }
-        // Resolve the step in the frame the body will have after this tick's turn.
-        float next = mob.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - mob.getYRot()), -24, 24);
-        double r = Math.toRadians(next);
-        Vec3 forward = new Vec3(-Math.sin(r), 0, Math.cos(r)), left = new Vec3(Math.cos(r), 0, Math.sin(r));
-        double f = d.dot(forward), l = d.dot(left);
-        control.walkFacing(yaw, f, l, speed);
+        control.walkToward(yaw, d.x, d.z, speed);
     }
 
     public void clear() { path = null; goal = null; }
