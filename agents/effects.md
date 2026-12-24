@@ -145,8 +145,9 @@ effects and sounds; see [authored-attacks.md](authored-attacks.md#strike-particl
 
 `expressions` in `ground_models.json` swaps a body's texture for a window of a clip's ticks (`clip`, `from`, `until`,
 `texture`, a name under `textures/entity/digimon`): an attack's clip on the attack's clock (Bukamon's cheeks as it blows
-bubbles), or `idle` on the idle's own clock while no attack plays, even under the gait (Elecmon's blinks;
-`NativeGroundModel.texture`).
+bubbles), or `idle` on the idle's own clock while no attack plays, even under the gait (a blink painted on a second
+atlas; `NativeGroundModel.texture`). A body with eyelid parts blinks in its clips instead
+([species/elecmon.md](species/elecmon.md#body-and-rig)).
 
 ## Mouths
 
