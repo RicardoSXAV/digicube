@@ -8,12 +8,14 @@ import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Headless combat rehearsal on a development server, for iterating on combat AI without a player.
@@ -49,6 +51,13 @@ public final class CombatScenario {
     private static String lastPreyMove;
     private static int preyCasts,preyHits;
     private static boolean blockedScenario;
+    /** Chunks each way from the origin that the arenas stand on, and the ticks a scenario waits for them at most. */
+    private static final int ARENA_REACH = 2, ARENA_TIMEOUT = 20 * 30;
+    /** Scenarios that stage nothing on an arena round the origin, so wait for none. */
+    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "clip_viewer_checks", "dump", "mark_tracker_checks",
+            "mode_checks", "spawn_checks");
+    private static boolean arenaReady = NAME == null || NO_ARENA.contains(NAME);
+    private static int arenaWait;
     private static boolean started, done;
     private static int startTick, coldTick = -1, freezeTick = -1, captureTick = -1, releaseTick = -1, firstHitTick = -1, casts, hits;
     /** Pepper Breath balls the caster released, and those that struck the prey (burn ticks are hits, not landings). */
@@ -78,6 +87,7 @@ public final class CombatScenario {
         if (NAME == null || done || level.dimension() != Level.OVERWORLD || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         if (NAME.startsWith("digivice_checks")) return;
         if (NAME.startsWith("recall_checks")) return;
+        if (!arenaReady && !awaitArena(level)) return;
         if (NAME.equals("centalmon_checks")) { KineticScenario.tick(level); return; }
         if (NAME.equals("thrower_checks")) { ThrowerScenario.tick(level); return; }
         if (NAME.equals("gesomon_checks")) { GesomonScenario.tick(level); return; }
@@ -140,6 +150,24 @@ public final class CombatScenario {
             Constants.LOG.error("[scenario] aborted", e);
             finish(level, "FAIL " + e);
         }
+    }
+
+    /**
+     * Holds a scenario's first tick until the chunks of its arena tick their entities. A fresh world loads forced chunks over
+     * many ticks, and a sprint leaves no time between ticks to load them in: a scenario that sprinted off at once counted whole
+     * cases out on bodies that never moved. A world that ran a scenario before keeps the chunks forced and has them at once.
+     */
+    private static boolean awaitArena(ServerLevel level) {
+        int ready = 0, all = 0;
+        for (int cx = -ARENA_REACH; cx <= ARENA_REACH; cx++) for (int cz = -ARENA_REACH; cz <= ARENA_REACH; cz++) {
+            if (arenaWait == 0) level.setChunkForced(cx, cz, true);
+            if (level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) ready++;
+            all++;
+        }
+        arenaReady = ready == all;
+        if (arenaReady) Constants.LOG.info("[arena] {} chunks tick their entities after {} ticks", all, arenaWait);
+        else if (++arenaWait >= ARENA_TIMEOUT) finish(level, "FAIL arena: only " + ready + " of " + all + " chunks tick their entities after " + arenaWait + " ticks");
+        return arenaReady;
     }
 
     private static void start(ServerLevel level) {
