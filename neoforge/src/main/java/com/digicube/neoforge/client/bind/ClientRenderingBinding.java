@@ -3,6 +3,7 @@ package com.digicube.neoforge.client.bind;
 import com.digicube.Constants;
 import com.digicube.client.HudPlacements;
 import com.digicube.client.HudPlacements.Anchor;
+import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.AerialMountClient;
 import com.digicube.fabric.client.ClientRegistrations;
 import com.digicube.fabric.client.dev.DevClient;
@@ -24,6 +25,8 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -81,6 +84,14 @@ public final class ClientRenderingBinding {
             after(event, Anchor.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> RiderControls.reticle(graphics));
             replace(event, Anchor.MOUNT_HEALTH, vanilla ->
                     (graphics, delta) -> RiderAttacks.hud(graphics, delta, () -> vanilla.render(graphics, delta)));
+            // Raised for the bubbles alone: the held item's name and the overlay message read the height after them.
+            event.wrapLayer(VanillaGuiLayers.AIR_LEVEL, vanilla -> (graphics, delta) -> {
+                var hud = Minecraft.getInstance().gui.hud;
+                int height = omittedHeartsHeight();
+                hud.rightHeight += height;
+                vanilla.render(graphics, delta);
+                hud.rightHeight -= height;
+            });
             after(event, Anchor.HOTBAR, Constants.id("party"), party::draw);
             if (Services.PLATFORM.isDevelopmentEnvironment())
                 after(event, Anchor.HOTBAR, Constants.id("dev_battle"), (graphics, delta) -> dev.drawBattle(graphics));
@@ -134,6 +145,20 @@ public final class ClientRenderingBinding {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gui.hud.isHidden()) return false;
         return anchor != Anchor.HOTBAR || minecraft.gameMode.getPlayerMode() != GameType.SPECTATOR;
+    }
+
+    /**
+     * The height of the mount hearts {@link RiderAttacks#hud} leaves out for a Digimon. Vanilla puts the air bubbles
+     * above the mount's heart rows, drawn or not; NeoForge's {@code Hud} counts a row only as it draws it. The hearts
+     * are those of {@code Hud.getVehicleMaxHearts}: the camera player's vehicle, at most 30, ten to a row of 10 units.
+     */
+    private static int omittedHeartsHeight() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || !(minecraft.player.getVehicle() instanceof DigimonEntity)
+                || !(minecraft.getCameraEntity() instanceof Player player)
+                || !(player.getVehicle() instanceof LivingEntity vehicle) || !vehicle.showVehicleHealth()) return 0;
+        int hearts = Math.min((int) (vehicle.getMaxHealth() + 0.5F) / 2, 30);
+        return (int) Math.ceil(hearts / 10.0) * 10;
     }
 
     private static Identifier vanilla(Anchor anchor) {

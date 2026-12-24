@@ -65,8 +65,12 @@ The layout already anticipates this, so no rewrite is required:
    constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
    `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
-   each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
-   while it is built, just before it loads the saved bindings.
+   each binding that uses it. Its `prepare` makes the shared client code's preparation calls that need no Fabric
+   API (the render pipelines, the recall and Digitama hooks, the developer panel), in `DigiCubeFabricClient`'s
+   order, in `RegisterRenderPipelinesEvent`: on the render thread, after the registries, before the first resource
+   reload compiles the pipelines. A call like these added to the Fabric client goes there too; the client dump
+   (`DIGICUBE_CLIENT_SCENARIO=dump`) lists the pipelines both loaders register. Key mappings register in
+   `RegisterKeyMappingsEvent`, which `Options` posts while it is built, just before it loads the saved bindings.
    `EventClientPlayerBinding`'s pre-attack check runs from the client mixin `MixinMinecraftPreAttack` at Fabric's
    points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
    waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
@@ -83,9 +87,16 @@ The layout already anticipates this, so no rewrite is required:
    elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
    `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
    added layers with the HUD hidden and, after the hotbar, in spectator mode, so each element carries its anchor's
-   condition. Level submits and the end of extraction run from the client mixins `MixinLevelRenderer` and
+   condition. The Fabric module's `MixinHud` is a layer too: NeoForge's `Hud` draws the selected item's name only
+   from the `SELECTED_ITEM_NAME` layer, through a two-argument `extractSelectedItemName` it adds (the mixin's
+   name-only selector would bind to the one-argument method nothing calls there), so `SelectedItemNameLayer` wraps
+   that layer and skips it while `RecallVisuals` holds a recalled Digivice's name back. Level submits and the end
+   of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+   NeoForge's `Hud` stacks the bars on the right by `rightHeight`, which a mount's hearts raise only as they are
+   drawn. A Digimon's are not, so the `AIR_LEVEL` wrapper adds their rows for the bubbles' own draw and takes them
+   back: vanilla places the bubbles above the mount's heart rows, drawn or not, and moves nothing else for them.
 9. `ClientScreenBinding` hooks Create World's DigiCube Mode section where Fabric's screen events run. The client
    mixin `MixinScreenInit` runs `AFTER_INIT` at the tail of `Screen.init(int, int)`, on every call, and of `resize`:
    NeoForge's `ScreenEvent.Init.Post` skips a re-initialisation and a resize. `MixinGuiScreenTick` runs the screen's
