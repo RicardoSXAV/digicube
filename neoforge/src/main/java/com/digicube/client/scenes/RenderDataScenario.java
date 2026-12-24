@@ -85,8 +85,8 @@ public final class RenderDataScenario {
     private static final int FIRST_JOIN_TICKS = 60;
     /** Ticks a new body gets to reach the client, the marks last, the cow is watched after them, and the ride lasts. */
     private static final int ARRIVE_TICKS = 20, MARK_TICKS = 80, CLEAR_TICKS = 20, RIDE_TICKS = 40;
-    /** Ticks a mark's flames get to grow before the frame is saved, and how far the tamer looks aside for the last one. */
-    private static final int SETTLE_TICKS = 10, SIDE = 70;
+    /** Ticks a mark's flames, or a moved camera, get before the frame is saved, and the blocks the last one is seen from. */
+    private static final int SETTLE_TICKS = 10, SIDE = 5;
     /** Where the cows stand, in view past the mount. */
     private static final double MARKED_X = 5.5, CONTROL_X = -4.5, COW_Z = 10.5;
     /** Mismatches a body's verdict names. */
@@ -139,8 +139,7 @@ public final class RenderDataScenario {
         private String counts() {
             return frames + " frames, marks " + marks + ", ink " + ink + ", burn " + burn + ", shock " + shock + ", pose "
                     + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", cleared " + cleared
-                    + ", wrong " + wrong
-                    + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
+                    + ", wrong " + wrong + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
         }
     }
 
@@ -210,16 +209,6 @@ public final class RenderDataScenario {
         });
         add("watching the ride", WAIT_LIMIT, wait(RIDE_TICKS));
         add("saving the rider from behind", WAIT_LIMIT, picture("rider_back"));
-        // The mount turns after the tamer from the next tick on: the frames until then show both from the side.
-        boolean[] aside = {false};
-        add("looking aside", WAIT_LIMIT, minecraft -> {
-            if (aside[0]) return true;
-            minecraft.player.setYRot(minecraft.player.getYRot() + SIDE);
-            minecraft.player.yRotO = minecraft.player.getYRot();
-            aside[0] = true;
-            return false;
-        });
-        add("saving the rider from the side", WAIT_LIMIT, picture("rider_side"));
         add("the ride's verdicts", WAIT_LIMIT, minecraft -> {
             verdict(rider, rider.frames > 0 && rider.pose == rider.frames && rider.lean == rider.frames);
             verdict(mount, mount.clean >= rider.frames && mount.clean == mount.frames);
@@ -229,6 +218,16 @@ public final class RenderDataScenario {
                     + " frames, not in " + rowsWrong + "; other bodies drawn " + strays);
             return true;
         });
+        add("looking from the side", WAIT_LIMIT, minecraft -> {
+            Entity eye = EntityTypes.INTERACTION.create(minecraft.level, EntitySpawnReason.COMMAND);
+            if (eye == null) throw new IllegalStateException("nothing to look from");
+            eye.snapTo(minecraft.player.getX() + SIDE, minecraft.player.getY(), minecraft.player.getZ(), 90, 0);
+            minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            minecraft.setCameraEntity(eye);
+            return true;
+        });
+        add("letting the camera settle", WAIT_LIMIT, wait(SETTLE_TICKS));
+        add("saving the rider from the side", WAIT_LIMIT, picture("rider_side"));
     }
 
     private void levelExtracted(LevelRenderState state) {

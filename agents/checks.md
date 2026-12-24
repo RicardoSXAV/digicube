@@ -109,7 +109,8 @@ still carry it at the frame's end: a lost key, one from another body or one from
 gives one state to a second body; `level` follows a level state's data to the submits and to the next extraction, its
 emblem rows against the marked bodies drawn, and fails if any other body was drawn. Each case logs
 `[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=6 failed=<n>`.
-The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from behind and aside.
+The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from
+behind and from the side.
 
 ## Client marks
 
