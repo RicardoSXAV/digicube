@@ -79,9 +79,11 @@ public final class DancerBrain {
     private int aloftSince = -1, aloftAt;
     private Vec3 circleGoal;
     private int circleAt;
+    /** The height it last stood (or swam) at: in a jump, the floor it left. */
+    private double stoodAt;
     private String doing = "";
 
-    public DancerBrain(DigimonEntity mob) { this.mob = mob; this.walk = new FacingWalk(mob); }
+    public DancerBrain(DigimonEntity mob) { this.mob = mob; this.walk = new FacingWalk(mob); this.stoodAt = mob.getY(); }
 
     public static boolean handles(DigimonEntity mob) { return CounterAttacks.of(mob.speciesAttacks()) != null; }
     public String doing() { return doing; }
@@ -107,6 +109,7 @@ public final class DancerBrain {
 
     /** Every tick of a fight, striking or not: who swings, and when. */
     public void watch(LivingEntity target) {
+        if (mob.onGround() || mob.isInWater()) stoodAt = mob.getY();
         if (mob.tickCount >= lookAt) {
             lookAt = mob.tickCount + LOOK_EVERY;
             foes = new ArrayList<>();
@@ -349,7 +352,8 @@ public final class DancerBrain {
     // --- the feet -----------------------------------------------------------------------------------------------------
 
     private boolean step(DigimonAttack strike, LivingEntity target, DigimonTactics tactics) {
-        double rise = Math.abs(target.getY() - mob.getY());
+        // from the floor, not the height of a jump: else this and the goal change places in mid-air, and one stops the jump the other began
+        double rise = Math.abs(target.getY() - stoodAt);
         double distance = mob.position().subtract(target.position()).horizontalDistance();
         double speed = tactics.fightSpeed() > 0 ? tactics.fightSpeed() : mob.getLocomotion().runSpeed();
         float yaw = AttackGeometry.yaw(mob.position(), target.position());
