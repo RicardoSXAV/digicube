@@ -163,11 +163,11 @@ must match `world_base/hud_shown` pixel for pixel.
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
 (yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
-at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400); a body reaching the crop's edge fails its scene.
-Each image is a fresh preview drawn at partial tick 0 on every frame, with an entity id of its own from its name
-(`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
-hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
-seeds its mouth.
+at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400). A body past the crop is redrawn smaller, feet at
+0.6, until it fits (`FittedSize`); one still at the edge fails. Each image is a fresh preview at partial tick 0 with
+an entity id from its name (`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal
+by id, so a shared id would hand an image an earlier one's chains until a garbage collection. Its chains start anew
+and stay put; the id also seeds its mouth.
 
 The ticks between two captures vary (each waits for its readback), so a screen that animates is opened in the scene
 that captures it and timed from the tick a wait first sees it; a wait queued behind `onServer` work can see a screen
