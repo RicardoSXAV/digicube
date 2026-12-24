@@ -44,8 +44,13 @@ The layout already anticipates this, so no rewrite is required:
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
    profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
    mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body
-   is kept until its level unloads; no scenario reads these. `beforeItemUse` posts
-   `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   is kept until its level unloads; no scenario reads these. `beforeItemUse` runs
+   `EventPlayerBinding.useItem`, the item use callback the server runs first.
+   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
+   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
+   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
+   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
+   its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
