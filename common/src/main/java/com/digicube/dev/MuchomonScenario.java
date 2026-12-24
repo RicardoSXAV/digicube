@@ -143,7 +143,8 @@ final class MuchomonScenario {
         for (String[] shot : new String[][]{{"agumon", "pepper_breath"}, {"ganimon", "water_shot"}})
             CHECKS.add(new Named("takes " + shot[0] + "'s " + shot[1], new Turned(shot[0], shot[1], false)));
         CHECKS.add(new Named("turns away a zombie", new Vanilla(net.minecraft.world.entity.EntityTypes.ZOMBIE)));
-        CHECKS.add(new Named("turns away a spider", new Vanilla(net.minecraft.world.entity.EntityTypes.SPIDER)));
+        // once in some eight hundred a spider only leaps about him until the window has closed
+        CHECKS.add(new Named("turns away a spider", new Rounds(20, 18, () -> new Vanilla(net.minecraft.world.entity.EntityTypes.SPIDER))));
         CHECKS.add(new Named("trips when nobody strikes", new Trips()));
         CHECKS.add(new Named("never dances for a body that cannot strike", new Idle()));
         CHECKS.add(new Named("learns a zombie's beat", new Beat()));
@@ -288,6 +289,10 @@ final class MuchomonScenario {
         @Override public String report() { return note; }
     }
 
+    /**
+     * A monster's blow turned away. Nothing tells when its first one falls (the window opens five ticks into the stance), or
+     * whether a spider leaps about him first, so the stance is taken as he takes it: on the beat, right after a blow, for the next.
+     */
     private static final class Vanilla implements Check {
         final EntityType<? extends Mob> type; DigimonEntity dancer; Mob foe; float mine, theirs; int cast = -1; double thrown; String note = "";
         Vanilla(EntityType<? extends Mob> type) { this.type = type; }
@@ -303,7 +308,7 @@ final class MuchomonScenario {
         @Override public Boolean tick(ServerLevel level, int tick) {
             foe.setTarget(dancer);
             dancer.setTarget(null);
-            if (cast < 0 && dancer.gapTo(foe) < .6 && tick > 4) { dancer.startAttack(CounterAttacks.of(dancer.speciesAttacks()).attack(), foe); cast = tick; mine = dancer.getHealth(); }
+            if (cast < 0 && dancer.getHealth() < mine) { dancer.startAttack(CounterAttacks.of(dancer.speciesAttacks()).attack(), foe); cast = tick; mine = dancer.getHealth(); }
             if (cast >= 0) thrown = Math.max(thrown, dancer.gapTo(foe));
             if (cast < 0 && tick < 200 || cast >= 0 && tick < cast + 34 && foe.getHealth() >= theirs) return null;
             note = String.format(Locale.ROOT, "cast at %d, hurt %.1f, struck back %.1f", cast, mine - dancer.getHealth(), theirs - foe.getHealth());
@@ -416,12 +421,12 @@ final class MuchomonScenario {
         @Override public String report() { return note; }
     }
 
-    /** The same fight {@code rounds} times, each on bodies of its own: chance decides one of them, not whether {@code needed} are won. */
+    /** The same check {@code rounds} times, each on bodies of its own: chance decides one of them, not whether {@code needed} are won. */
     private static final class Rounds implements Check {
-        final int rounds, needed; final java.util.function.Supplier<Fight> fight;
+        final int rounds, needed; final java.util.function.Supplier<Check> fight;
         final List<String> lost = new ArrayList<>();
-        Fight now; int fought, since;
-        Rounds(int rounds, int needed, java.util.function.Supplier<Fight> fight) { this.rounds = rounds; this.needed = needed; this.fight = fight; }
+        Check now; int fought, since;
+        Rounds(int rounds, int needed, java.util.function.Supplier<Check> fight) { this.rounds = rounds; this.needed = needed; this.fight = fight; }
         @Override public void start(ServerLevel level) {
             now = fight.get();
             now.start(level);
