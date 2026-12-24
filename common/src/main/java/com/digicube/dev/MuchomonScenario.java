@@ -138,7 +138,8 @@ final class MuchomonScenario {
         CHECKS.add(new Named("learns a zombie's beat", new Beat()));
         CHECKS.add(new Named("stays off a ledge", new Ledge()));
         var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE;
-        CHECKS.add(new Named("beats three zombies at once", new Fight(false, 2400, f -> f.down() && f.alive() && f.dances <= f.paid * 2, zombie, zombie, zombie)));
+        // He wins nine such fights in ten; without his Counter Slap, or four levels lower, seven.
+        CHECKS.add(new Named("beats three zombies at once", new Rounds(100, 80, () -> new Fight(false, 2400, f -> f.down() && f.alive() && f.dances <= f.paid * 2, zombie, zombie, zombie))));
         CHECKS.add(new Named("runs a skeleton down and never dances for it", new Fight(false, 2400, f -> f.down() && f.alive() && f.dances == 0, net.minecraft.world.entity.EntityTypes.SKELETON)));
         CHECKS.add(new Named("fights two Agumon", new Fight(true, 1200, f -> f.dances >= 4 && f.paid * 2 >= f.dances && f.dealt() > 200, "agumon", "agumon")));
         CHECKS.add(new Named("fights a Golemon", new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon")));
@@ -402,6 +403,29 @@ final class MuchomonScenario {
             return wanted.test(this);
         }
         @Override public String report() { return note; }
+    }
+
+    /** The same fight {@code rounds} times, each on bodies of its own: chance decides one of them, not whether {@code needed} are won. */
+    private static final class Rounds implements Check {
+        final int rounds, needed; final java.util.function.Supplier<Fight> fight;
+        final List<String> lost = new ArrayList<>();
+        Fight now; int fought, since;
+        Rounds(int rounds, int needed, java.util.function.Supplier<Fight> fight) { this.rounds = rounds; this.needed = needed; this.fight = fight; }
+        @Override public void start(ServerLevel level) {
+            now = fight.get();
+            now.start(level);
+        }
+        @Override public Boolean tick(ServerLevel level, int tick) {
+            Boolean won = now.tick(level, tick - since);
+            if (won == null) return null;
+            if (!won) lost.add(now.report());
+            if (++fought == rounds) return rounds - lost.size() >= needed;
+            level.getEntities((Entity) null, ARENA).forEach(Entity::discard);
+            since = tick;
+            start(level);
+            return null;
+        }
+        @Override public String report() { return "won " + (fought - lost.size()) + " of " + fought + " (needs " + needed + ")" + (lost.isEmpty() ? "" : ", lost: " + String.join("; ", lost)); }
     }
 
     /** The early part of the thrust has to fit between the bird and the wall behind a small target. */
