@@ -14,6 +14,10 @@ import net.minecraft.world.phys.Vec3;
  * creature overshoots the corner, turns back through the tiny remaining offset, and
  * appears to spin in place until the path is dropped. Checking the steering target as
  * well lets such a body finish every node it was sent to.
+ *
+ * <p>The block centre is checked here too, because a loader may patch vanilla's own check
+ * (NeoForge measures it from the steering target). A node then counts as reached at either
+ * point on every loader; where vanilla measured the centre itself, asking again changes nothing.
  */
 public final class SteeringArrival {
     private SteeringArrival() {}
@@ -33,8 +37,26 @@ public final class SteeringArrival {
     }
 
     /**
-     * After the vanilla centre check has run, advance past a node the creature has reached at
-     * its steering target instead. Does nothing when vanilla already advanced or finished.
+     * After the vanilla check has run, advance past a node the creature has reached at its block
+     * centre or its steering target. Does nothing when vanilla already advanced or finished.
+     * @param path the current path, possibly dropped by stuck detection
+     * @param mob the creature following it
+     * @param indexBefore the next node index before the vanilla check
+     * @param centre maximum horizontal distance per axis from the block centre: the navigation's own, as vanilla uses
+     * @param steering maximum horizontal distance per axis from the steering target
+     * @param vertical maximum vertical distance to the node
+     */
+    public static void advance(Path path, Mob mob, int indexBefore, float centre, float steering, float vertical) {
+        if (path == null || path.isDone() || path.getNextNodeIndex() != indexBefore) return;
+        Node node = path.getNextNode();
+        if (reached(mob.position(), new Vec3(node.x + .5, node.y, node.z + .5), node, centre, vertical)
+                || reached(mob.position(), path.getNextEntityPos(mob), node, steering, vertical)) {
+            path.advance();
+        }
+    }
+
+    /**
+     * {@link #advance(Path, Mob, int, float, float, float)} with one distance for the block centre and the steering target.
      * @param path the current path, possibly dropped by stuck detection
      * @param mob the creature following it
      * @param indexBefore the next node index before the vanilla check
@@ -42,9 +64,6 @@ public final class SteeringArrival {
      * @param vertical maximum vertical distance to the node
      */
     public static void advance(Path path, Mob mob, int indexBefore, float horizontal, float vertical) {
-        if (path == null || path.isDone() || path.getNextNodeIndex() != indexBefore) return;
-        if (reached(mob.position(), path.getNextEntityPos(mob), path.getNextNode(), horizontal, vertical)) {
-            path.advance();
-        }
+        advance(path, mob, indexBefore, horizontal, horizontal, vertical);
     }
 }
