@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "description": "The block atlas without NeoForge's sprites, for the DigiCube scenes",
+    "min_format": [107, 1],
+    "max_format": [107, 1]
+  },
+  "filter": {
+    "block": [
+      { "namespace": "^neoforge$", "path": "^textures/block/milk_still\\.png(\\.mcmeta)?$" },
+      { "namespace": "^neoforge$", "path": "^textures/block/milk_flowing\\.png(\\.mcmeta)?$" },
+      { "namespace": "^neoforge$", "path": "^textures/white\\.png$" }
+    ]
+  }
+}

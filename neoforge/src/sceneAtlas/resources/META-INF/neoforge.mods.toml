@@ -1,0 +1,19 @@
+# A development mod with no code, loaded by the scene capture alone (DIGICUBE_CLIENT_SCENARIO=scenes, see
+# neoforge/build.gradle) and never packaged: its pack.mcmeta hides the three sprites NeoForge adds to the block atlas.
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "digicube_scene_atlas"
+version = "1"
+displayName = "DigiCube Scene Atlas"
+description = '''Lays the block atlas out as plain Minecraft does, for the fixed client scenes only.'''
+
+# Above NeoForge's own resources, which the filter hides from.
+[[dependencies.digicube_scene_atlas]]
+modId = "neoforge"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"
