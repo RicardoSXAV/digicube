@@ -68,7 +68,8 @@ The layout already anticipates this, so no rewrite is required:
    call; it reads with `getExistingDataOrNull`, as `getData` creates and syncs
    ([architecture.md](architecture.md#data-on-vanilla-entities)). NeoForge copies only saved attachments to a new
    body, so `MixinEntityAttachmentTransfer` (a dimension change) and `MixinPlayerListAttachmentTransfer` (leaving the
-   End) copy both readouts where Fabric's attachment API copies them.
+   End) copy them where Fabric's attachment API does. `glide` and `setGlide` keep the partner a gliding player holds
+   the same way, in `digicube:party_glide`: absent without one.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
@@ -115,6 +116,8 @@ The layout already anticipates this, so no rewrite is required:
    of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+   The main pass starts, for the bodies' light, at `MixinChunkSectionsToRender` (before the opaque terrain) and ends at
+   `RenderLevelStageEvent.AfterTranslucentParticles`.
    NeoForge's `Hud` stacks the bars on the right by `rightHeight`, which a mount's hearts raise only as they are
    drawn. A Digimon's are not, so the `AIR_LEVEL` wrapper adds their rows for the bubbles' own draw and takes them
    back: vanilla places the bubbles above the mount's heart rows, drawn or not, and moves nothing else for them.

@@ -8,6 +8,7 @@ import com.digicube.neoforge.bind.EntityBinding;
 import com.digicube.neoforge.bind.GameRuleBinding;
 import com.digicube.neoforge.bind.LoaderBinding;
 import com.digicube.neoforge.bind.ObjectBuilderBinding;
+import com.digicube.party.PartyGlide;
 import com.digicube.platform.services.IPlatformHelper;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -105,6 +107,16 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     public CombatMarkStore combatMarks() {
         return AttachmentBinding.combatMarks();
+    }
+
+    @Override
+    public PartyGlide.Catch glide(Player player) {
+        return AttachmentBinding.glide(player);
+    }
+
+    @Override
+    public void setGlide(ServerPlayer player, PartyGlide.Catch grip) {
+        AttachmentBinding.setGlide(player, grip);
     }
 
     /**

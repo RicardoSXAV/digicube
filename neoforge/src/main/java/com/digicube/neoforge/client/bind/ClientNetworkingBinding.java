@@ -6,6 +6,8 @@ import com.digicube.dev.DevStatePayload;
 import com.digicube.digivice.DigiviceLocatorPayload;
 import com.digicube.digivice.DigiviceRecallPayload;
 import com.digicube.digivice.DigiviceRemovedPayload;
+import com.digicube.entity.DigimonEntity;
+import com.digicube.entity.WindFrame;
 import com.digicube.fabric.client.FlightFeel;
 import com.digicube.fabric.client.dev.DevClient;
 import com.digicube.fabric.client.digivice.DigitamaVisuals;
@@ -18,6 +20,7 @@ import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.fabric.client.render.BreathAudio;
 import com.digicube.fabric.client.render.ShotAudio;
 import com.digicube.fabric.client.render.SpinAudio;
+import com.digicube.fabric.client.render.WindCurrent;
 import com.digicube.fabric.client.starter.StarterClient;
 import com.digicube.mode.DigiCubeModePayload;
 import com.digicube.party.PartyHealthPayload;
@@ -53,6 +56,12 @@ public final class ClientNetworkingBinding {
         // The developer panel's receiver and cleanup exist only in development, as on Fabric.
         boolean development = Services.PLATFORM.isDevelopmentEnvironment();
         modBus.addListener(RegisterClientPayloadHandlersEvent.class, event -> {
+            receiver(event, WindFrame.TYPE, (client, frame) -> {
+                if (client.level != null && client.level.getEntity(frame.entity()) instanceof DigimonEntity body) {
+                    body.receiveWind(frame);
+                    WindCurrent.particles(body, frame);
+                }
+            });
             receiver(event, PartySnapshotPayload.TYPE, party::receiveSnapshot);
             receiver(event, PartyHealthPayload.TYPE, party::receiveHealth);
             receiver(event, AnalyzerDiscoveryPayload.TYPE, party::discovered);

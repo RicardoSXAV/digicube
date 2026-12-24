@@ -9,9 +9,11 @@ import com.digicube.fabric.client.digivice.RecallVisuals;
 import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.evolution.EvolutionRenderType;
 import com.digicube.fabric.client.party.PartyClient;
+import com.digicube.fabric.client.render.BodyLightTerrain;
 import com.digicube.fabric.client.render.BreathAudio;
 import com.digicube.fabric.client.render.BurnedVisuals;
 import com.digicube.fabric.client.render.CombatMarkBadges;
+import com.digicube.fabric.client.render.IdleSprites;
 import com.digicube.fabric.client.render.InkedVisuals;
 import com.digicube.fabric.client.render.ShockedBodies;
 import com.digicube.fabric.client.render.ShotAudio;
@@ -84,8 +86,10 @@ public final class DigiCubeNeoForgeClient {
         DigitamaVisuals.init(party::openEgg);
         if (Services.PLATFORM.isDevelopmentEnvironment()) dev.init();
         InkedVisuals.prepare();
+        BodyLightTerrain.available();
         BurnedVisuals.prepare();
         ShockedBodies.prepare();
         CombatMarkBadges.prepare();
+        IdleSprites.prepare();
     }
 }
