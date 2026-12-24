@@ -73,13 +73,14 @@ import java.util.function.Consumer;
  *
  * <p>In the scenes world ({@link SceneWorld}) it stages a cow Burned, Inked and shocked, an unmarked cow beside it, the
  * tamer falling with the jump key held until a Biyomon of theirs takes their hand (the grip the server keeps reaches
- * this client, {@link PartyGlide}), and the tamer riding a Greymon seen from behind. Each time one of them is drawn ({@link RenderLivingEvent.Post}) its state
- * must carry exactly what its own body shows now, key by key, so nothing is lost on the way and nothing comes from
- * another body or an earlier frame, and must still carry it once the frame is drawn (the models are posed after the
- * submits); the marked cow's must be empty again once its marks end, and the tamer's once the glide does. No other body may be drawn in the level. A state
- * given to a second body must keep nothing of the first. A level state's data must last from its extraction to its
- * submits and be gone at the next extraction, and its emblem rows must be those of the marked bodies drawn. Each case
- * logs {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
+ * this client, {@link PartyGlide}), and the tamer riding a Greymon seen from behind. Each time one of them is drawn
+ * ({@link RenderLivingEvent.Post}) its state must carry exactly what its own body shows now, key by key, so nothing is
+ * lost on the way and nothing comes from another body or an earlier frame, and must still carry it once the frame is
+ * drawn (the models are posed after the submits); the marked cow's must be empty again once its marks end, and the
+ * tamer's once the glide does. No other body may be drawn in the level. A state given to a second body must keep
+ * nothing of the first. A level state's data must last from its extraction to its submits and be gone at the next
+ * extraction, and its emblem rows must be those of the marked bodies drawn. Each case logs
+ * {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
  * {@code [client-scenario] PASS|FAIL render_data cases=<n> failed=<n>} and quits. The frames to look at are saved in
  * {@code render_data/} of the run's folder.
  */
@@ -317,7 +318,8 @@ public final class RenderDataScenario {
     /** Every slot DigiCube has on an entity's state. */
     private static List<Object> slots(EntityRenderState state) {
         return Arrays.asList(CombatMarkBadges.MARKS.get(state), InkedVisuals.INK.get(state), BurnedVisuals.BURNING.get(state),
-                ShockedBodies.SHOCKED.get(state), glide(state), RiderVisuals.POSE.get(state), RiderVisuals.YAW.get(state), RiderVisuals.LEAN.get(state));
+                ShockedBodies.SHOCKED.get(state), glide(state), RiderVisuals.POSE.get(state), RiderVisuals.YAW.get(state),
+                RiderVisuals.LEAN.get(state));
     }
 
     /** The state names no entity: its type and place do, the bodies standing apart. */
