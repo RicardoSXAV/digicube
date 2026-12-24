@@ -16,6 +16,8 @@
     "MixinServerPlayerDeath",
     "MixinGameRuleUpdate",
     "MixinEntityAttachmentTransfer",
+    "MixinPathfindingContext",
+    "MixinWalkNodeEvaluator",
     "MixinPlayerListAttachmentTransfer"
   ],
   "client": [

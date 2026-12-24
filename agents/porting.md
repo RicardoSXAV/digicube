@@ -131,6 +131,9 @@ The layout already anticipates this, so no rewrite is required:
    wrongly. A quad with a sprite in the `digicube` namespace gets `BakedNormals.UNSPECIFIED`, NeoForge's "use the
    direction"; vanilla's and other mods' quads keep their normals. It covers every item model (there are no block
    models), so a new one needs nothing.
+11. Where NeoForge patches vanilla itself, a Digimon and its Digivice keep vanilla's behaviour. `MixinWalkNodeEvaluator`
+    keeps ground beside a waterlogged block plain ground, not a water's edge. `DeathDropBinding` takes a dead player's
+    own Digivice out of `LivingDropsEvent`, so `Digivices.afterDeath` throws it ahead of them.
 
 `neoforge_version` is already pinned in `gradle.properties`.
 
