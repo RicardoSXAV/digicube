@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.control.MoveControl;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -109,7 +108,7 @@ public final class DigimonFlightGoal extends Goal {
         groundControl = mob.getMoveControl();
         groundNavigation.stop();
         mob.setRunningToOwner(false);
-        var navigation = new FlyingPathNavigation(mob, mob.level());
+        var navigation = new DigimonFlightNavigation(mob, mob.level());
         navigation.setCanFloat(false);
         navigation.setCanOpenDoors(false);
         mob.useFlightNavigation(navigation, new DigimonFlightMoveControl(mob));

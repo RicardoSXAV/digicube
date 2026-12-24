@@ -5,6 +5,7 @@ import com.digicube.digimon.*;
 import com.digicube.entity.DigimonEntity;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
@@ -14,11 +15,17 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
@@ -37,8 +44,8 @@ public final class FlightRegressionTest {
             tiring=new DigimonFlight(d.speed(),d.capacityTicks(),d.rechargeTicks(),d.restTicks(),d.restartFraction(),d.landingReserveTicks(),
                     d.minimumFlightTicks(),d.startDistance(),d.stopDistance(),d.cruiseHeight(),d.clearanceWidth(),d.clearanceHeight(),
                     d.costs(),d.timing(),d.sortie(),false);
-            reserve();endless();decisions();steering();timeline();feathered();
-            Constants.LOG.info("Flight regression passed: fuel, endless wings, restart hysteresis, persistence, trigger gates, steering, transitions and descent.");
+            reserve();endless();decisions();steering();arrival();timeline();feathered();
+            Constants.LOG.info("Flight regression passed: fuel, endless wings, restart hysteresis, persistence, trigger gates, steering, node arrival, transitions and descent.");
         }finally {Util.shutdownExecutors();}
     }
     private static void feathered() {
@@ -133,6 +140,25 @@ public final class FlightRegressionTest {
         mob.travel(Vec3.ZERO);check(mob.lastMove.equals(mob.getDeltaMovement()),"flight uses real entity collision movement");
         check(mob.xxa==0 && mob.yya==0 && mob.zza==0,"flight clears ground inputs");
     }
+    /** A node of a flown path is reached at its block centre alone, whatever the loader's own check measures from. */
+    private static void arrival()throws Exception {
+        check(follow(0,0,.5,PathType.DAMAGING_IN_NEIGHBOR)==1,"a wide flier within its reach of the block centre finishes the node");
+        check(follow(1.4,0,.5,PathType.DAMAGING_IN_NEIGHBOR)==0,"its steering corner alone does not finish the node");
+        check(follow(1.06,0,.5,PathType.DAMAGING_IN_NEIGHBOR)==0,"just past that reach the node still stands");
+        check(follow(.5,1,.5,PathType.DAMAGING_IN_NEIGHBOR)==0,"a node a block below is not reached");
+        check(follow(1.4,0,.5,PathType.OPEN)==1,"vanilla still cuts the corner of an open node");
+        check(follow(4,0,.5,PathType.OPEN)==0,"a node still ahead is not skipped");
+    }
+    /** The next node of a two-node path after a 1.1-wide flier follows it once from this place. */
+    private static int follow(double x,double y,double z,PathType type)throws Exception {
+        var mob=fixture(0);field(mob,"position",new Vec3(x,y,z));
+        var first=new Node(0,0,0);first.type=type;
+        var path=new Path(List.of(first,new Node(0,0,-6)),new BlockPos(0,0,-6),true);
+        var navigation=allocate(DigimonFlightNavigation.class);
+        field(navigation,"mob",mob);field(navigation,"level",mob.air);field(navigation,"path",path);
+        navigation.followThePath();
+        return path.getNextNodeIndex();
+    }
     private static void timeline()throws Exception {
         var mob=fixture(0);mob.owner=fixture(12);var goal=new DigimonFlightGoal(mob);
         field(goal,"departure",Vec3.ZERO);field(goal,"previousPosition",Vec3.ZERO);
@@ -173,6 +199,8 @@ public final class FlightRegressionTest {
         @Override public boolean noCollision(Entity e,AABB box){return clear;}
         @Override public boolean hasChunk(int x,int z){return loaded;}
         @Override public WorldBorder getWorldBorder(){return border;}
+        @Override public long getGameTime(){return 0;}
+        @Override public BlockHitResult clip(ClipContext way){return BlockHitResult.miss(way.getTo(),Direction.UP,BlockPos.containing(way.getTo()));}
         @Override public BlockState getBlockState(BlockPos pos){return Blocks.AIR.defaultBlockState();}
     }
     private static final class Navigation extends FlyingPathNavigation {
@@ -194,6 +222,8 @@ public final class FlightRegressionTest {
         @Override public float getFlightLoopTime(float partial){return clock-loop+partial;}
         @Override public boolean needsFlightLanding(){return recover;}
         @Override public boolean onGround(){return ground;}
+        @Override public boolean isDescending(){return false;}
+        @Override public ItemStack getMainHandItem(){return ItemStack.EMPTY;}
         @Override public boolean isInWater(){return water;}
         @Override public boolean isInLava(){return false;}
         @Override public boolean isLeashed(){return leash;}
