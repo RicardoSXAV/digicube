@@ -1,7 +1,7 @@
 # Build and run
 
 Read this when a task needs more than `./gradlew build`: the client or the dedicated server, the first build,
-refreshing dependencies, the client tests on NeoForge, dev-run folders and crash logs.
+refreshing dependencies, the client tests and render data on NeoForge, dev-run folders and crash logs.
 
 Run from the repository root. On Windows use `gradlew.bat`; the examples below use the
 POSIX form.
@@ -50,6 +50,18 @@ A task added to `fabric/build.gradle` gets its row in that table too, with the s
 `:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
 against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
 creating particles.
+
+## Render data on NeoForge
+
+`DIGICUBE_CLIENT_SCENARIO=render_data` on `:neoforge:runClient` (`RenderDataScenario`, in the `neoforge/` module) stages
+the scenes world with a cow Burned, Inked and shocked, an unmarked cow, and the tamer on a Greymon seen from behind.
+Each time one is drawn (`RenderLivingEvent.Post`) its state must carry, key by key, what its own body shows then, and
+still carry it at the frame's end: a lost key, one from another body or one from an earlier frame fails. `reused_state`
+gives one state to a second body; `level` follows a level state's data to the submits and to the next extraction, its
+emblem rows against the marked bodies drawn, and fails if any other body was drawn. Each case logs
+`[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=6 failed=<n>`.
+The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from
+behind and from the side.
 
 ## Run folders
 
