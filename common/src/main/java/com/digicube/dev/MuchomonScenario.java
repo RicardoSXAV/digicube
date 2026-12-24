@@ -502,7 +502,7 @@ final class MuchomonScenario {
         DigimonEntity dancer; ServerPlayer player; boolean was; int dances, paid, late, landed; float health; String note = "";
         @Override public void start(ServerLevel level) {
             dancer = body(level, "muchomon", ORIGIN, 0, false);
-            player = LocomotionScenario.join(level, "Duellist", ORIGIN.add(0, 0, 2));
+            player = ScenarioPlayer.join(level, "Duellist", ORIGIN.add(0, 0, 2));
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             sturdy(player);
         }
@@ -531,7 +531,7 @@ final class MuchomonScenario {
             if (player.swinging && ++swing >= 6) { player.swinging = false; swing = 0; }
             player.swingTime = swing;
             if (tick < 2400) return null;
-            LocomotionScenario.leave(level, player);
+            ScenarioPlayer.leave(level, player);
             note = String.format(Locale.ROOT, "%d dances, %d paid, %d of the player's blows landed, %d dances after they stopped", dances, paid, landed, late);
             return dances >= 3 && paid * 2 >= dances && landed > paid && late == 0;
         }
@@ -580,7 +580,7 @@ final class MuchomonScenario {
         final java.util.Map<BlockPos, BlockState> seen = new java.util.HashMap<>();
         final List<String> story = new ArrayList<>();
         int tick;
-        Watcher(ServerLevel level, String name, Vec3 at) { this.level = level; this.name = name; player = LocomotionScenario.join(level, name, at, this::got); }
+        Watcher(ServerLevel level, String name, Vec3 at) { this.level = level; this.name = name; player = ScenarioPlayer.join(level, name, at, this::got); }
         void got(net.minecraft.network.protocol.Packet<?> packet) {
             if (packet instanceof net.minecraft.network.protocol.BundlePacket<?> bundle) { bundle.subPackets().forEach(this::got); return; }
             if (packet instanceof net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket update) see(update.getPos(), update.getBlockState());
@@ -601,7 +601,7 @@ final class MuchomonScenario {
             player.connection.chunkSender.sendNextChunks(player);
             player.connection.chunkSender.onChunkBatchReceivedByClient(64);
         }
-        void leave() { LocomotionScenario.leave(level, player); }
+        void leave() { ScenarioPlayer.leave(level, player); }
         String told(BlockPos pos) { return name + " saw " + String.join(", ", story.stream().filter(s -> s.endsWith("(" + pos.getX() + " " + pos.getZ() + ")")).map(s -> s.substring(0, s.lastIndexOf(" ("))).toList()); }
     }
 
@@ -700,7 +700,7 @@ final class MuchomonScenario {
         DigimonEntity a, b; ServerPlayer tamer; int both, borrowed; boolean was; String note = "";
         @Override public void start(ServerLevel level) {
             plant(level, PATCH.subList(0, 1), Blocks.POPPY);
-            tamer = LocomotionScenario.join(level, "FlowerTamer", ORIGIN.add(.5, 0, -1.5));
+            tamer = ScenarioPlayer.join(level, "FlowerTamer", ORIGIN.add(.5, 0, -1.5));
             var data = PartySavedData.get(level.getServer());
             a = partner(level, data, ORIGIN);
             b = partner(level, data, ORIGIN.add(-1.5, 0, 1));
@@ -722,7 +722,7 @@ final class MuchomonScenario {
             for (DigimonEntity body : List.of(a, b)) if (borrowed == 0 && !body.isRemoved() && body.flowerWait() > 40) body.wantFlower();
             if (tick < 600) return null;
             PartyManager.disconnect(tamer);
-            LocomotionScenario.leave(level, tamer);
+            ScenarioPlayer.leave(level, tamer);
             note = String.format(Locale.ROOT, "%d borrowings, %d ticks both on the one flower, waits %d and %d", borrowed, both, a.flowerWait(), b.flowerWait());
             return borrowed >= 1 && both == 0 && level.getBlockState(PATCH.getFirst()).is(Blocks.POPPY);
         }

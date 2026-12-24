@@ -94,7 +94,7 @@ final class FeatherScenario {
         if (name.equals("foreign")) other = spawn(level, "birdramon", START.add(-2, 0, 1), 1);
         if (name.equals("manual")) bird.setManual(bird.speciesAttacks().get(1), true);
         if (name.equals("ground") || name.equals("dive") || singleStroke(name)) {
-            rider = LocomotionScenario.join(level, "WingCheck", START);
+            rider = ScenarioPlayer.join(level, "WingCheck", START);
             rider.setGameMode(GameType.CREATIVE);
             bird.seatScenarioRider(rider);
             check(rider.startRiding(bird, true, true), "mount");
@@ -251,7 +251,7 @@ final class FeatherScenario {
     private static void leave(ServerLevel level) {
         if (rider != null) {
             rider.stopRiding();
-            LocomotionScenario.leave(level, rider);
+            ScenarioPlayer.leave(level, rider);
             rider = null;
         }
     }

@@ -189,20 +189,9 @@ final class ThrowerScenario {
 
     private static void startGive(ServerLevel level) {
         var server = level.getServer();
-        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "ThrowerTest");
-        owner = new net.minecraft.server.level.ServerPlayer(server, level, profile, net.minecraft.server.level.ClientInformation.createDefault());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
-            @Override public boolean isConnected() { return true; }
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, owner,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        owner = ScenarioPlayer.create(level, "ThrowerTest", packet -> {});
         owner.setPos(START.x, START.y, START.z - 4); owner.setInvulnerable(true);
-        server.getPlayerList().getPlayers().add(owner); server.getPlayerList().getPlayersByUUID().put(owner.getUUID(), owner);
-        level.addNewPlayer(owner);
+        ScenarioPlayer.enter(level, owner);
         owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "digicube give mojyamon ThrowerTest");
         Constants.LOG.info("[thrower-checks] case give begins");
@@ -214,9 +203,7 @@ final class ThrowerScenario {
         String detail = out.size() + " partner(s) out after 60 ticks" + (out.isEmpty() ? "" : ", level " + out.getFirst().getLevel());
         boolean pass = out.size() == 1 && out.getFirst().getLevel() >= com.digicube.digimon.Progression.CHAMPION_LEVEL;
         com.digicube.party.PartyManager.disconnect(owner);
-        level.getServer().getPlayerList().getPlayers().remove(owner);
-        level.getServer().getPlayerList().getPlayersByUUID().remove(owner.getUUID());
-        owner.discard();
+        ScenarioPlayer.leave(level, owner);
         verdict(level, pass, detail);
     }
 

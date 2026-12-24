@@ -13,8 +13,6 @@ import com.digicube.registry.DCEntityTypes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -33,7 +31,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 /**
  * {@code DIGICUBE_SCENARIO=locomotion_checks[:<species>[,<species>...]|:all]} (Agumon by default; {@code all} is every species
@@ -168,7 +165,7 @@ public final class LocomotionScenario {
             body.discard();
         }
         if (foe != null) { foe.discard(); foe = null; }
-        if (standIn != null && next != Stretch.PARTNER) { leave(level, standIn); standIn = null; }
+        if (standIn != null && next != Stretch.PARTNER) { ScenarioPlayer.leave(level, standIn); standIn = null; }
         stretch = next;
         tick = 0;
         legIndex = 0;
@@ -177,10 +174,10 @@ public final class LocomotionScenario {
             case WILD_ALONE -> body = DigimonEntity.spawnWild(level, species, 20, new Vec3(.5, FLOOR, .5));
             case WILD_WATCHED -> {
                 body = DigimonEntity.spawnWild(level, species, 20, new Vec3(.5, FLOOR, .5));
-                standIn = join(level, "Watcher", new Vec3(6.5, FLOOR, .5));
+                standIn = ScenarioPlayer.join(level, "Watcher", new Vec3(6.5, FLOOR, .5));
             }
             case PARTNER -> {
-                standIn = join(level, "LocoTamer", new Vec3(.5, FLOOR, -7.5));
+                standIn = ScenarioPlayer.join(level, "LocoTamer", new Vec3(.5, FLOOR, -7.5));
                 // A Champion given directly has no Rookie to return to. Only creative deploys it.
                 if (species.stage() == com.digicube.digimon.DigimonStage.ADULT)
                     standIn.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -299,45 +296,13 @@ public final class LocomotionScenario {
         if (trace != null) trace.close();
         if (standIn != null) {
             if (stretch == Stretch.PARTNER) PartyManager.disconnect(standIn);
-            leave(level, standIn);
+            ScenarioPlayer.leave(level, standIn);
         }
         if (foe != null) foe.discard();
         verdicts.stream().filter(v -> !v.contains(" PASS ")).forEach(v -> Constants.LOG.info("[locomotion] failed: {}", v.substring(0, Math.min(160, v.length()))));
         Constants.LOG.info("[scenario] {} locomotion_checks {} {} of {} stretches", failed == 0 ? "PASS" : "FAIL",
                 queue == null ? "?" : queue.size() == 1 ? queue.get(0).id().getPath() : queue.size() + " species", verdicts.size() - failed, verdicts.size());
         level.getServer().halt(false);
-    }
-
-    // ---------------------------------------------------------------------------------------------------------- stand-ins
-
-    /** A stand-in player with no client: in the player list (so partners find their tamer and wild ones look at them). */
-    static ServerPlayer join(ServerLevel level, String name, Vec3 at) { return join(level, name, at, packet -> {}); }
-
-    /** A stand-in player whose packets, as the server sends them, go to {@code sent}. */
-    static ServerPlayer join(ServerLevel level, String name, Vec3 at, java.util.function.Consumer<net.minecraft.network.protocol.Packet<?>> sent) {
-        MinecraftServer server = level.getServer();
-        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), name);
-        ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.accept(packet); }
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { sent.accept(packet); }
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { sent.accept(packet); }
-            @Override public boolean isConnected() { return true; }
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player,
-                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
-        player.setPos(at.x, at.y, at.z);
-        server.getPlayerList().getPlayers().add(player);
-        server.getPlayerList().getPlayersByUUID().put(player.getUUID(), player);
-        level.addNewPlayer(player);
-        return player;
-    }
-
-    static void leave(ServerLevel level, ServerPlayer player) {
-        level.getServer().getPlayerList().getPlayers().remove(player);
-        level.getServer().getPlayerList().getPlayersByUUID().remove(player.getUUID());
-        player.discard();
     }
 
     // ---------------------------------------------------------------------------------------------------------- the client's view

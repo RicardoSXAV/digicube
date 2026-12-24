@@ -66,7 +66,7 @@ final class WindAiScenario {
         }
         Vec3 start = HOME.add(0,course==Course.CAVE ? 1.65 : course==Course.CHASE ? 2 : 3,0);
         if (course==Course.PARTNER) {
-            tamer = LocomotionScenario.join(level,"WindTamer",HOME.add(3,0,2));
+            tamer = ScenarioPlayer.join(level,"WindTamer",HOME.add(3,0,2));
             tamer.setGameMode(GameType.CREATIVE);
             var partner = DCEntityTypes.DIGIMON.create(level,EntitySpawnReason.COMMAND);
             partner.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("airdramon")),20);
@@ -157,7 +157,7 @@ final class WindAiScenario {
                 min,max,landed,clear,tookOrder,swept,overhead,skills));
         if (tamer!=null) {
             PartyManager.disconnect(tamer);
-            LocomotionScenario.leave(level,tamer);
+            ScenarioPlayer.leave(level,tamer);
         }
         body.discard();
         enemy.discard();

@@ -17,7 +17,7 @@ final class ClipViewerScenario {
     static void run(ServerLevel level) {
         var server = level.getServer();
         List<String> labels = new ArrayList<>();
-        var player = LocomotionScenario.join(level, "ClipViewer", new Vec3(4, 300, 4), packet -> {
+        var player = ScenarioPlayer.join(level, "ClipViewer", new Vec3(4, 300, 4), packet -> {
             if (packet instanceof ClientboundSystemChatPacket chat && chat.overlay()) labels.add(chat.content().getString());
         });
         var source = player.createCommandSourceStack();
@@ -55,7 +55,7 @@ final class ClipViewerScenario {
             Constants.LOG.error("[scenario] FAIL clip_viewer_checks", e);
         } finally {
             if (other != null) other.discard();
-            LocomotionScenario.leave(level, player);
+            ScenarioPlayer.leave(level, player);
             ClipViewer.tick(server);
             server.halt(false);
         }
