@@ -89,16 +89,20 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
 
 ## Checks
 
-- `muchomon_checks`: each form at its beats, three sizes of foe and eight headings; a beat a landed peck and none for a miss; the
-  Rhythm lost, spent and saved; each Rookie's blow, a zombie's and a spider's turned away and each kind of shot not; a miss
-  stumbles; no dance for a shooter; a zombie's beat learnt, and a player's, with the monsters that a player draws into the
-  dark arena cleared every tick; the ledge; whole fights against three zombies (100 rounds, 80 to win: he wins about 90, and
-  about 72 without his Counter Slap or at level 16 instead of 20), a skeleton, two Agumon, a Golemon and a Gomamon in its
-  pool; a chicken against a wall, a cow and a chicken hunted on flat and rough ground and a step up, by himself
-  and on his tamer's orders (pecks that miss, waits beside the prey, `[muchomon] missed` lines); the
-  flower borrowed and planted back as a stand-in tamer sees it, the server's block unchanged throughout, every way the
-  borrowing can end early, a flower broken or built over in his hand, a player arriving halfway, two Muchomon and one flower,
-  and the waits. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+- `muchomon_checks`: each form at its beats, three sizes of foe and eight headings; a beat a landed peck and none for a
+  miss; the Rhythm lost, spent and saved; each Rookie's blow, a zombie's and a spider's turned away (theirs on the beat,
+  right after a first one; the spider's in 18 of 20 rounds, since it may only leap about him) and each kind of shot not; a
+  miss stumbles; no dance for a shooter; a zombie's beat learnt, and a player's, with the monsters that a player draws into
+  the dark arena cleared every tick; the ledge; whole fights against three zombies (100 rounds, 80 to win: he wins about 90,
+  and about 72 without his Counter Slap or at level 16 instead of 20), a skeleton, two Agumon and a Golemon (40 rounds each,
+  36 to win: he loses one in some two hundred, and one in six if only two dances in three paid) and a Gomamon in its pool
+  (100 rounds, 85 to win: he loses three to five, 9 with a fifth less damage and 26 with two fifths less); a chicken against
+  a wall, a cow and a chicken hunted on flat and rough ground and a step up, by himself and on his tamer's orders (pecks
+  that miss, waits beside the prey, `[muchomon] missed` lines); the flower borrowed and planted back as a stand-in tamer
+  sees it, the server's block unchanged throughout, every way the borrowing can end early (after a flower given up on the
+  way he starts over; `gave up` counts them), a flower broken or built over in his hand, a player arriving halfway, two
+  Muchomon and one flower, and the waits. Each check has a sprint of its own: one that outlives it ends the run as failed.
+  `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
 - `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): a retreat and both sidesteps, the jab, two
   alternating sambas, the drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
   Set `DIGICUBE_CARNIVAL_FPS=60` for three renders per tick in `digicube_carnival_60`, with the same checks.
