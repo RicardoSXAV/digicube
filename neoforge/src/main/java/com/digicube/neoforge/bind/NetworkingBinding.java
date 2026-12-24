@@ -19,6 +19,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.HandlerThread;
@@ -41,6 +43,10 @@ public final class NetworkingBinding {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, NetworkingBinding::registerPayloads);
+        // Not from disconnected: the network thread would run a task for a stopped server itself.
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) Digivices.disconnect(player.level().getServer(), player);
+        });
     }
 
     /** The one registration of DigiCube's payload types, on both sides. */
@@ -129,12 +135,10 @@ public final class NetworkingBinding {
      * Fabric's DISCONNECT listeners, in their order. {@code MixinConnectionDisconnect} calls this once per game
      * listener, from whichever comes first, as Fabric does: the channel going inactive (the network thread) or the
      * connection handling its disconnection (the server thread), both before the player leaves the game
-     * ({@code PlayerLoggedOutEvent} comes after the "left the game" message). Only the Digivice's cleanup is carried to
-     * the server thread, as on Fabric.
+     * ({@code PlayerLoggedOutEvent}, Fabric's {@code LEAVE}, comes after the "left the game" message).
      */
     public static void disconnected(ServerGamePacketListenerImpl listener) {
         MinecraftServer server = listener.player.level().getServer();
-        server.execute(() -> Digivices.disconnect(server, listener.getPlayer()));
         PartyNetworking.disconnect(listener.player);
         StarterFlow.disconnect(server, listener.player);
     }
