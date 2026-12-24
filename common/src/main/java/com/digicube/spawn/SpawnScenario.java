@@ -23,7 +23,7 @@ import java.util.TreeMap;
  * entries of the region it stands in, at a level inside that entry's range lifted by the region's band. Attempts that
  * picked a species but found no room for its body are counted per species: big bodies in dense land spawn less often
  * than their weight says. Each region logs a {@code [spawn-checks]} line; the verdict starts with
- * {@code [spawn-checks] RESULT}.
+ * {@code [spawn-checks] RESULT} and the run ends with {@code [scenario] PASS|FAIL spawn_checks}.
  */
 public final class SpawnScenario {
     private static final String[] PROBES = {"plains", "forests", "savannas", "taigas", "dark_forests", "badlands", "jungles", "mountains",
@@ -155,6 +155,7 @@ public final class SpawnScenario {
         done = true;
         wrong.forEach(line -> Constants.LOG.info("[spawn-checks] WRONG {}", line));
         Constants.LOG.info("[spawn-checks] RESULT {} {} of {} regions passed", failed == 0 ? "PASS" : "FAIL", passed, passed + failed);
+        Constants.LOG.info("[scenario] {} spawn_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", passed, failed, passed + failed);
         level.getServer().halt(false);
     }
 }

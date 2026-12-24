@@ -1,8 +1,8 @@
 # Animation and model assets
 
-Read this before adding or changing a model, a clip, `ground_models.json` or any other model asset: how models
-and clips ship as native JSON, the `assetTest` gates, clip naming for attacks, the generic catalog keys (paws heard
-where they land among them), cloth, tails, sleeve bends and rope chains, and rescaling. How gaits follow the body's travel is in [locomotion.md](locomotion.md).
+Read this before changing a model, a clip, `ground_models.json` or another model asset: models
+and clips as native JSON, the `assetTest` gates, clip naming for attacks, the generic catalog keys (paws heard
+among them), cloth, tails, sleeve bends and rope chains, and rescaling. How gaits follow the body's travel is in [locomotion.md](locomotion.md).
 
 ## Attack clips
 
@@ -11,28 +11,28 @@ The client animation is looked up by the attack id path, so an attack named `dig
 
 ## Native JSON and the asset gates
 
-Animations ship as data, never as Java (no `*Animations.java` keyframe class):
+Animations ship as data, never as Java:
 `assets/digicube/models/entity/<name>.animation.json`, read by `NativeAnimationSet` (linear keys, or
 `"interpolation":"catmullrom"` for Minecraft's own spline). The `assetTest` build check fails on dense or unrounded
-tables (keys their neighbours' interpolation reproduces, needlessly precise motion values: they bloat the jar), and on a
-clip `visibility` not shaped `{part: [[time, shown], ...]}` (the client rejects the model). A mesh's
+tables (keys interpolation reproduces, needlessly precise values: they bloat the jar), and on a clip `visibility` not
+shaped `{part: [[time, shown], ...]}` (the client rejects the model); a part a clip hides shows again in the next pose
+that does not hide it. A mesh's
 baked layer (`NativeModelGeometry.createLayer`) holds a placeholder face per quad (empty texels);
 `NativeModelGeometry.apply` installs the real faces, each cube a `NativeCube` that draws its own
 (`MixinModelPartCube`; Sodium would draw its placeholder box). Anything drawing a baked native root passes it through
 `apply` first, as the model classes do (else it is invisible); `FrostBreathRenderer` reads its boxes from the mesh
 instead. `assetTest` also fails on z-fighting: a species mesh (one with an `idle` clip) may have no same-facing faces
-on one plane that overlap in the rest pose (`MeshSurfaceCheck`; they flicker in game).
-`AssetRegressionTest.KNOWN_COPLANAR_PAIRS` stays empty; the failure names each pair.
+on one plane that overlap in the rest pose (`MeshSurfaceCheck`).
+`AssetRegressionTest.KNOWN_COPLANAR_PAIRS` stays empty.
 
 ## Generic catalog keys
 
-Two catalog keys in `ground_models.json` are generic: `look` turns one part by vanilla's head yaw and pitch
-within limits (faded out as an attack blends in; `carry` hands shares of it to parts further down the chain,
-each within its own limits: Mojyamon's face sits on its chest, so its waist takes three quarters and the head
-six degrees, and a head turned alone buried the face in the fur; `body.head_turn` on the sheet,
-`getMaxHeadYRot`, then brings the whole body round past 24 degrees), and `attack_effects` draws clips of one
-effect model in the caster's frame while the attack animation of the same name plays (Agumon's mouth ember and
-claw streaks).
+`look` limits live head yaw and pitch and fades during attacks. `carry` distributes the turn down the chain.
+Mojyamon's waist takes three quarters so the face stays clear of the fur. Its head turns six degrees.
+`body.head_turn` sets `getMaxHeadYRot` (24° there). Each `look.idle_focus` interval gives four idle ticks
+[start, hold, release, end] for fading tracking out and back in, weighted by standing idle.
+With `idle_calm`, focused gestures are occasional ([Biyomon](species/piyomon.md)).
+`attack_effects` plays matching effect clips in the caster's frame (Agumon's ember and claw streaks).
 
 - `stomps` (`NativeGroundModel.Stomps`, played by the client's `Stomps`) gives a heavy walker's footfalls:
   `down` is where each foot lands in the gait's phase (0 to 1), and `feet` is where it then stands, x and
@@ -89,13 +89,14 @@ above, as a joint holds its own angle (`stiffness` at the root to `tip_stiffness
 line (`damping`: relative to the clip's own motion, so a steady run is not dragged back), pushed by the air (`drag`,
 per block of speed) and sagging (`sag`, blocks a tick squared); a joint bends at most `bend` degrees from the one
 above (`root_bend` off the clip's line) and no point goes under the ground the body stands on. No other gravity pulls
-the points, so a body that falls lifts its tail and one that lands whips it down, and a turn at speed swings it
-outward. `carried` parts ride on the last link. Clip keys on the links are overwritten. A move from the ground to the
+them, so a body that falls lifts its tail and one that lands whips it down, and a turn at speed swings it
+outward. `carried` parts ride on the last link. Clip keys on the links are overwritten, unless `posed` (a body trailing behind its
+carrier): then they are the line the chain is pulled to, the links at their rest lengths.
+`hangs` (blocks) keeps the points that far over the ground under a flyer (`FlightLook.ground`). A move from the ground to the
 ground (`groundedMove`: a step up or down, which the game makes in one tick) is felt eased in (`FOLLOW`, 0.3 a tick,
-critically damped); felt raw, every step of a hillside swung the tail like a leap. Garurumon's is pinned by
-`nativeGarurumonTest` (the sag, the swing out of a turn, the lift in a fall, a wobble under 5 px over one-block steps
-up and down, 62 felt raw, whole links, and the same path at one frame a tick and at six within 4 px: a frame a tick
-sees the pose's path through the tick as a straight line).
+critically damped); felt raw, every step of a hillside swung the tail like a leap. `nativeGarurumonTest` pins
+Garurumon's (sag, swing out of a turn, lift in a fall, a wobble under 5 px over one-block steps against 62 felt raw,
+whole links, one frame a tick within 4 px of six).
 
 ## Sleeve bends
 

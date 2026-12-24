@@ -19,14 +19,16 @@ package com.digicube.digimon;
  * @param strollPace blocks a tick it strolls at, wandering on its own or pottering about near a tamer who stands still (its
  *                   walk: a stroll at a run reads as a body in a hurry for nothing); zero keeps vanilla's stroll, the
  *                   movement attribute unmodified
+ * @param partyGlide can catch a falling tamer by one raised arm while in the party
+ * @param softWingbeats plays individual bird wing strokes during flight
  */
 public record DigimonLocomotion(float followStartDistance, float followStopDistance,
                                double walkSpeed, double runSpeed, double swimSpeed, DigimonFlight flight,
                                DigimonGait groundGait, double hoverFallSpeed, JetSwim jet, TravelFacing travelFacing,
-                               double iceGrip, double strollPace) {
+                               double iceGrip, double strollPace, boolean partyGlide, boolean softWingbeats) {
     public DigimonLocomotion(float start, float stop, double walk, double run, double swim, DigimonFlight flight,
                              DigimonGait groundGait, double hoverFallSpeed, JetSwim jet, TravelFacing travelFacing, double iceGrip) {
-        this(start, stop, walk, run, swim, flight, groundGait, hoverFallSpeed, jet, travelFacing, iceGrip, 0);
+        this(start, stop, walk, run, swim, flight, groundGait, hoverFallSpeed, jet, travelFacing, iceGrip, 0, false, false);
     }
     public DigimonLocomotion(float start, float stop, double walk, double run, double swim, DigimonFlight flight,
                              DigimonGait groundGait, double hoverFallSpeed, JetSwim jet, TravelFacing travelFacing) {

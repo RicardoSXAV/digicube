@@ -1,6 +1,14 @@
 package com.digicube.fabric.platform;
 
 import com.digicube.entity.CombatMarkStore;
+import com.digicube.party.PartyGlide;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.player.Player;
 import com.digicube.fabric.mode.FabricModes;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.platform.services.IPlatformHelper;
@@ -26,6 +34,26 @@ import java.nio.file.Path;
 
 /** Fabric implementation of {@link IPlatformHelper}. Wired up via META-INF/services. */
 public class FabricPlatformHelper implements IPlatformHelper {
+    // Only the game initializer loads attachments. Standalone model tests also load the platform service.
+    public static final class Glide {
+        private Glide() {}
+        public static void init() {}
+        private static final AttachmentType<PartyGlide.Catch> TYPE = AttachmentRegistry.create(
+            com.digicube.Constants.id("party_glide"), builder -> builder.syncWith(
+                    StreamCodec.composite(ByteBufCodecs.VAR_INT, PartyGlide.Catch::entity,
+                            ByteBufCodecs.VAR_LONG, PartyGlide.Catch::start,
+                            Vec3.STREAM_CODEC, PartyGlide.Catch::origin,
+                            ByteBufCodecs.FLOAT, PartyGlide.Catch::heading,
+                            ByteBufCodecs.VAR_INT, PartyGlide.Catch::approach,
+                            ByteBufCodecs.BOOL, PartyGlide.Catch::left, PartyGlide.Catch::new),
+                    AttachmentSyncPredicate.all()));
+    }
+
+    @Override
+    public PartyGlide.Catch glide(Player player) { return player.getAttached(Glide.TYPE); }
+
+    @Override
+    public void setGlide(ServerPlayer player, PartyGlide.Catch grip) { player.setAttached(Glide.TYPE, grip); }
 
     @Override
     public String getPlatformName() {

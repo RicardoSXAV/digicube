@@ -58,6 +58,8 @@ public record PartyActionPayload(int action, UUID member, int value, long genera
      * com.digicube.digimon.DigimonFamilies#all} becomes a Digitama in the Digivice; {@code member} is unused.
      */
     public static final int CONVERT = 19;
+    /** A brief special-button press. Its server cast still has to be inside the tap window. */
+    public static final int RIDER_TAP = 20;
     public static final UUID NO_MEMBER = new UUID(0, 0);
 
     /** The {@link #EVOLVE} value for {@code route} of {@code species}: 1 + its index, or 0 when it is not one of its routes. */

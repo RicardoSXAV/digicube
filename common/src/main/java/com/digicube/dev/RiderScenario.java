@@ -166,6 +166,7 @@ public final class RiderScenario {
 
     private static double gap(Case test, DigimonAttack attack, RiderAttack spec) {
         if (com.digicube.digimon.ThrownAttacks.handles(attack) && (test.air() || test.far())) return test.far() ? FAR_THROW : FAR[0];
+        if (attack.windCast()) return 1.6;
         return test.air() ? 30 : test.far() ? attack.range() - 3 : gaps(spec)[attempt];
     }
 
@@ -251,6 +252,11 @@ public final class RiderScenario {
         if (health != null) health.setBaseValue(10_000);
         dummy.setHealth(dummy.getMaxHealth());
         healthBefore = dummy.getHealth();
+        if (attack.windCast()) {
+            mount.setFlightPhase(com.digicube.entity.ai.FlightPhase.FLYING);
+            mount.setNoGravity(true);
+            mount.setPos(.5,y+2.35,from);
+        }
         if (test.air() && !throwing) mount.setPos(.5, y + AIR_HEIGHT, -3.5);
         if (test.whip() != 0) {
             // Two dummies either side, a little ahead: the one on the left is "dummy", the one on the right "bystander".
@@ -334,6 +340,9 @@ public final class RiderScenario {
             // A leap: on the ground, then held at the top of it while the weapon is thrown.
             if (caseTick == 20) mount.setPos(mount.getX(), mount.getY() + LEAP_HOLD, mount.getZ());
             mount.setOnGround(caseTick < 20);
+        } else if (attack.windCast()) {
+            mount.setOnGround(false);
+            mount.positionRider(rider);
         } else if (!test.air() || caseTick < 25) mount.setOnGround(!test.air());
         dummy.setOnGround(true);
         // Look at the dummy's chest, as a rider with the crosshair on it would.
@@ -355,6 +364,7 @@ public final class RiderScenario {
             if (!started) { fail(test, attack, "the cast was refused"); next(level); return; }
         }
         // A stream is breathed and a drawn shot held raised until the button comes up.
+        if (attack.kind()==DigimonAttack.Kind.WIND_TRAIL && caseTick==26) mount.stopRiderAttack(rider);
         RiderAttack held = mount.riderSpec(attack);
         boolean drawn = held.aim() == RiderAttack.Aim.SHOT && held.input() == RiderAttack.Input.HOLD;
         if (started && !released && (attack.fuel() != null || drawn) && caseTick == 25 + STREAM_HOLD) { mount.stopRiderAttack(rider); released = true; }
@@ -376,7 +386,8 @@ public final class RiderScenario {
         }
         float dealt = healthBefore - dummy.getHealth();
         if (dealt > 0 && thrown == null) thrown = dummy.getDeltaMovement();
-        boolean over = started && !mount.isAttacking() && !mount.whipping() && caseTick > 27;
+        boolean over = started && !mount.isAttacking() && !mount.whipping()
+                && (!attack.windCast() || !mount.windCombat().active()) && caseTick > 27;
         if (dealt > 0 && over || caseTick > TIMEOUT) {
             if (dealt <= 0 && attempt + 1 < gaps(mount.riderSpec(attack)).length) { attempt++; stage(level); return; }
             if (dealt <= 0) fail(test, attack, "no damage at any distance tried");
