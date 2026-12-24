@@ -94,6 +94,9 @@ The layout already anticipates this, so no rewrite is required:
    of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+   NeoForge's `Hud` stacks the bars on the right by `rightHeight`, which a mount's hearts raise only as they are
+   drawn. A Digimon's are not, so the `AIR_LEVEL` wrapper adds their rows for the bubbles' own draw and takes them
+   back: vanilla places the bubbles above the mount's heart rows, drawn or not, and moves nothing else for them.
 9. `ClientScreenBinding` hooks Create World's DigiCube Mode section where Fabric's screen events run. The client
    mixin `MixinScreenInit` runs `AFTER_INIT` at the tail of `Screen.init(int, int)`, on every call, and of `resize`:
    NeoForge's `ScreenEvent.Init.Post` skips a re-initialisation and a resize. `MixinGuiScreenTick` runs the screen's
