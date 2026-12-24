@@ -42,6 +42,9 @@ public final class PartySavedData extends SavedData {
         public long lastCombatTick=Long.MAX_VALUE;
         public int lastOwnerHurtAt,lastOwnerAttackAt;
         public VecSafePosition lastSafePosition;
+        long retryGlideAt;
+        long glideSampleTick = Long.MIN_VALUE, lastDescentTick = Long.MIN_VALUE;
+        double glideSampleY;
         /** The player is in creative: test play, where Champions need no Rookie return form and never spend DigiSoul. */
         public boolean creative;
         /** Server tick since which the Digivice has not been with the player, or -1 while it is. */

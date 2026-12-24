@@ -1,6 +1,7 @@
 package com.digicube.neoforge.client;
 
 import com.digicube.Constants;
+import com.digicube.client.scenes.RenderDataScenario;
 import com.digicube.fabric.client.AerialMountClient;
 import com.digicube.fabric.client.dev.DevClient;
 import com.digicube.fabric.client.digivice.DigitamaVisuals;
@@ -9,9 +10,11 @@ import com.digicube.fabric.client.digivice.RecallVisuals;
 import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.evolution.EvolutionRenderType;
 import com.digicube.fabric.client.party.PartyClient;
+import com.digicube.fabric.client.render.BodyLightTerrain;
 import com.digicube.fabric.client.render.BreathAudio;
 import com.digicube.fabric.client.render.BurnedVisuals;
 import com.digicube.fabric.client.render.CombatMarkBadges;
+import com.digicube.fabric.client.render.IdleSprites;
 import com.digicube.fabric.client.render.InkedVisuals;
 import com.digicube.fabric.client.render.ShockedBodies;
 import com.digicube.fabric.client.render.ShotAudio;
@@ -65,6 +68,8 @@ public final class DigiCubeNeoForgeClient {
         ClientParticleBinding.init(modBus);
         // The Fabric module's MixinCamera: the mount framing on NeoForge's detached camera distance.
         CameraDistanceListener.init();
+        // Development only: the check that render states keep DigiCube's data until they are drawn.
+        RenderDataScenario.init();
 
         Constants.LOG.info("DigiCube client initialised.");
     }
@@ -84,8 +89,10 @@ public final class DigiCubeNeoForgeClient {
         DigitamaVisuals.init(party::openEgg);
         if (Services.PLATFORM.isDevelopmentEnvironment()) dev.init();
         InkedVisuals.prepare();
+        BodyLightTerrain.available();
         BurnedVisuals.prepare();
         ShockedBodies.prepare();
         CombatMarkBadges.prepare();
+        IdleSprites.prepare();
     }
 }

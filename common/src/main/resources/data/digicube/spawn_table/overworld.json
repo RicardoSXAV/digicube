@@ -231,6 +231,24 @@
       "time": "any"
     },
     {
+      "species": "pyocomon",
+      "weight": 24,
+      "level": [1, 6],
+      "pack": [1, 3],
+      "regions": ["plains", "meadows", "forests", "jungles"],
+      "placement": "land",
+      "time": "any"
+    },
+    {
+      "species": "muchomon",
+      "weight": 16,
+      "level": [3, 11],
+      "pack": [1, 2],
+      "regions": ["jungles", "beaches"],
+      "placement": "land",
+      "time": "day"
+    },
+    {
       "species": "tentomon",
       "weight": 16,
       "level": [3, 11],
@@ -247,6 +265,15 @@
       "regions": ["stony_shores", "windswept_hills", "mountains"],
       "placement": "land",
       "time": "any"
+    },
+    {
+      "species": "airdramon",
+      "weight": 4,
+      "level": [12, 22],
+      "pack": [1, 1],
+      "regions": ["mountains", "windswept_hills"],
+      "placement": "land",
+      "time": "day"
     },
     {
       "species": "kabuterimon",

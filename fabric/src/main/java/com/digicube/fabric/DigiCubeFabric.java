@@ -24,6 +24,7 @@ public class DigiCubeFabric implements ModInitializer {
         DigiCube.init();
         FabricPayloadTypes.register();
         com.digicube.fabric.platform.FabricCombatMarkStore.init();
+        com.digicube.fabric.platform.FabricPlatformHelper.Glide.init();
         com.digicube.fabric.mode.FabricModes.init();
         com.digicube.fabric.digivice.FabricDigivices.init();
         DCCreativeTabs.init();
@@ -34,6 +35,8 @@ public class DigiCubeFabric implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 DigiCubeCommands.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                com.digicube.dev.ClipViewer.register(dispatcher));
         // Wild Digimon: the spawner is loader-neutral, only this per-dimension tick hook is Fabric's.
         ServerTickEvents.END_LEVEL_TICK.register(WildSpawner::tick);
         // Headless combat rehearsals on a development server (DIGICUBE_SCENARIO); inert otherwise.

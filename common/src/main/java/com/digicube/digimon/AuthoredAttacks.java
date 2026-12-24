@@ -16,7 +16,11 @@ import java.util.*;
  * that form ({@code forward}, {@code left}, {@code right}; none for the first form's default). {@code burn} is the ticks a
  * landed blow sets its victim alight for ({@code burn}; 0: none), a Burn in the fight's terms (Meramon's Fire Fist).
  * {@code flurry}: each hit window after the first strikes through the hurt immunity the one before it left, so blows
- * closer than vanilla's half second all land (Twice Arm's second claw).
+ * closer than vanilla's half second all land (Twice Arm's second claw). {@code beatPower} and {@code beatPush} are each hit
+ * window's share of the move's damage and of its push ({@code beat_power}, {@code beat_push}; 1 when the entry has none),
+ * {@code launch} throws its victims in place of the knockback ({@link Launch}), {@code expose} is the ticks a landed blow
+ * leaves its victim Exposed ({@link ExposedMark}; 0: none). {@code contactBeats} are the {@code contactParts} hit window by
+ * hit window, when the entry lists them so: each blow's burst shows only if that blow landed.
  */
 public final class AuthoredAttacks {
     public record Definition(DigimonAttack attack, String effect, boolean emissive, boolean grounded, int hitInterval, int maxHits,
@@ -25,7 +29,11 @@ public final class AuthoredAttacks {
                              com.digicube.entity.StrikeParticles particles, boolean rootTravel, Leap leap, int charges, AttackVolley volley,
                              List<String> formNames, FormChoice formChoice, String effectClip, String key,
                              double impactTick, com.digicube.entity.ArcDischarge.Spec arc, Map<String, Cue> sounds, int burn, boolean aimed,
-                             boolean flurry) {
+                             boolean flurry, float[] beatPower, float[] beatPush, Launch launch, int expose, List<List<String>> contactBeats) {
+        /** Hit window {@code beat}'s share of the move's damage; 1 for a move without one of its own. */
+        public float power(int beat) { return beat < 0 || beat >= beatPower.length ? 1 : beatPower[beat]; }
+        /** Hit window {@code beat}'s share of the move's push; 1 for a move without one of its own. */
+        public float push(int beat) { return beat < 0 || beat >= beatPush.length ? 1 : beatPush[beat]; }
         /**
          * Plays the move's own sound for {@code cue} at {@code at}, if its sheet names one ({@code sounds} in
          * {@code authored_attacks.json}: {@code wind_up} as it starts, {@code release} as a dash sets off or a discharge
@@ -202,8 +210,17 @@ public final class AuthoredAttacks {
             Vec3 approach=Vec3.ZERO;
             for(var row:frames)if(row[0]!=null){approach=row[0].center();break;}
             // Effect cells a miss never shows: the hit burst of a fist, as opposed to its smear.
+            // One list for the whole move, or a list for each hit window: what that blow alone shows.
             var contactParts=new ArrayList<String>();
-            if(c.has("contact_parts"))c.getAsJsonArray("contact_parts").forEach(p->contactParts.add(p.getAsString()));
+            var contactBeats=new ArrayList<List<String>>();
+            if(c.has("contact_parts"))for(var p:c.getAsJsonArray("contact_parts")) {
+                if(p.isJsonPrimitive()){contactParts.add(p.getAsString());continue;}
+                var of=new ArrayList<String>();p.getAsJsonArray().forEach(q->of.add(q.getAsString()));
+                contactBeats.add(List.copyOf(of));
+            }
+            if(!contactBeats.isEmpty() && (!contactParts.isEmpty() || contactBeats.size()!=windows.size()))
+                throw new IllegalArgumentException("Contact parts are one list, or one for each hit window "+id);
+            contactBeats.forEach(contactParts::addAll);
             if(anchorLock>=0 && (attack.kind()!=DigimonAttack.Kind.BOX_BURST || windows.isEmpty() || anchorLock>windows.getFirst()[0] || waterMotion!=null))
                 throw new IllegalArgumentException("A landing point locks before the first hit window of a burst "+id);
             boolean rootTravel=GsonHelper.getAsBoolean(c,"root_travel",false);
@@ -229,7 +246,8 @@ public final class AuthoredAttacks {
                     forms(c),FormChoice.valueOf(GsonHelper.getAsString(c,"form_choice","combo").toUpperCase(Locale.ROOT)),
                     GsonHelper.getAsString(c,"effect_clip","effect"),GsonHelper.getAsString(c,"key",null),
                     impact(c,attack,rootTravel),c.has("arc")?com.digicube.entity.ArcDischarge.Spec.load(c.getAsJsonObject("arc")):null,
-                    sounds(c),burn(c,id),aimed(c,attack),GsonHelper.getAsBoolean(c,"flurry",false)));
+                    sounds(c),burn(c,id),aimed(c,attack),GsonHelper.getAsBoolean(c,"flurry",false),
+                    shares(c,"beat_power",windows.size(),id),shares(c,"beat_push",windows.size(),id),Launch.parse(c),expose(c,id),List.copyOf(contactBeats)));
         }
         return Collections.unmodifiableMap(result);
     }
@@ -254,6 +272,24 @@ public final class AuthoredAttacks {
         boolean aimed = GsonHelper.getAsBoolean(c, "aimed", false);
         if (aimed && attack.kind() != DigimonAttack.Kind.BOX_SWEEP) throw new IllegalArgumentException("Only a sweep is aimed by its entry (a burst always is) " + attack.id());
         return aimed;
+    }
+    /** One share a hit window ({@code key}), or none. */
+    private static float[] shares(JsonObject c, String key, int windows, Identifier id) {
+        if (!c.has(key)) return new float[0];
+        var a = c.getAsJsonArray(key);
+        if (a.size() != windows) throw new IllegalArgumentException(key + " has one share for each hit window " + id);
+        float[] out = new float[windows];
+        for (int i = 0; i < windows; i++) {
+            out[i] = a.get(i).getAsFloat();
+            if (!(out[i] >= 0 && out[i] <= 10) || key.equals("beat_power") && out[i] == 0) throw new IllegalArgumentException("Invalid " + key + " " + id);
+        }
+        return out;
+    }
+    /** Ticks a landed blow leaves its victim Exposed (0 to 200; 0: none). */
+    private static int expose(JsonObject c, Identifier id) {
+        int ticks = GsonHelper.getAsInt(c, "expose", 0);
+        if (ticks < 0 || ticks > 200) throw new IllegalArgumentException("A blow exposes for 0 to 200 ticks " + id);
+        return ticks;
     }
     /** Ticks a landed blow sets its victim alight for (0 to 400; 0: none). */
     private static int burn(JsonObject c, Identifier id) {

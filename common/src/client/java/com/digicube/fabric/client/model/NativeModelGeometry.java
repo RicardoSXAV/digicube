@@ -40,7 +40,32 @@ public final class NativeModelGeometry {
      */
     public record Part(String name, String[] path, float[] pose, Quad[] quads) {}
     /** A parsed mesh, read once and shared by the layer, the surfaces and any part lookups. */
-    public record Mesh(int textureWidth, int textureHeight, Part[] parts) {}
+    public record Mesh(int textureWidth, int textureHeight, Part[] parts, TextureCycle cycle) {}
+
+    /** The rows above top are static. Below them a grid of equal tiles plays left to right, then down. */
+    public record TextureCycle(int top, int columns, int rows, int ticks) {
+        private static TextureCycle read(JsonReader reader) throws IOException {
+            int top = 0, columns = 1, rows = 1, ticks = 1;
+            reader.beginObject();
+            while (reader.hasNext()) {
+                switch (reader.nextName()) {
+                    case "top" -> top = reader.nextInt();
+                    case "columns" -> columns = reader.nextInt();
+                    case "rows" -> rows = reader.nextInt();
+                    case "ticks" -> ticks = reader.nextInt();
+                    default -> reader.skipValue();
+                }
+            }
+            reader.endObject();
+            return new TextureCycle(top, columns, rows, ticks);
+        }
+
+        private void validate(int width, int height, Identifier resource) {
+            if (top < 0 || top >= height || columns < 1 || rows < 1 || ticks < 1
+                    || (long) columns * rows > 256 || width % columns != 0 || (height - top) % rows != 0)
+                throw new IllegalArgumentException("Invalid texture cycle in " + resource);
+        }
+    }
 
     private static final Map<Identifier, Mesh> MESHES = new ConcurrentHashMap<>();
 
@@ -58,6 +83,7 @@ public final class NativeModelGeometry {
         var input = NativeModelGeometry.class.getResourceAsStream(path);
         if (input == null) throw new IllegalStateException("Missing native model " + resource);
         int width = 0, height = 0;
+        TextureCycle cycle = null;
         boolean versioned = false;
         List<Part> parts = new ArrayList<>();
         try (var reader = new JsonReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
@@ -70,6 +96,7 @@ public final class NativeModelGeometry {
                     }
                     case "texture_width" -> width = reader.nextInt();
                     case "texture_height" -> height = reader.nextInt();
+                    case "texture_cycle" -> cycle = TextureCycle.read(reader);
                     case "parts" -> {
                         reader.beginArray();
                         while (reader.hasNext()) parts.add(part(reader));
@@ -83,7 +110,8 @@ public final class NativeModelGeometry {
             throw new IllegalStateException("Cannot load native model " + resource, e);
         }
         if (!versioned || width <= 0 || height <= 0) throw new IllegalArgumentException("Unsupported model " + resource);
-        return new Mesh(width, height, parts.toArray(Part[]::new));
+        if (cycle != null) cycle.validate(width, height, resource);
+        return new Mesh(width, height, parts.toArray(Part[]::new), cycle);
     }
 
     private static Part part(JsonReader reader) throws IOException {

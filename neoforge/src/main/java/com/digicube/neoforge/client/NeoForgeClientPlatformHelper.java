@@ -58,17 +58,23 @@ public final class NeoForgeClientPlatformHelper implements IClientPlatformHelper
         return screen.getFont();
     }
 
-    /** A neutral key over NeoForge's identity-keyed data on entity and level render states. */
+    /**
+     * A neutral key over the data a render state carries: DigiCube's own on an entity state ({@link EntityRenderData}),
+     * which NeoForge would clear between its extraction and its drawing, and NeoForge's on every other one. NeoForge
+     * clears a level state's in {@code LevelRenderState.reset}, before each frame's extraction, as Fabric does.
+     */
     private record DataKey<T>(ContextKey<T> key) implements RenderDataKey<T> {
 
         @Override
         public T get(Object state) {
-            return ((IRenderStateExtension) state).getRenderData(key);
+            return state instanceof EntityRenderData own ? own.digicube$getRenderData(key)
+                    : ((IRenderStateExtension) state).getRenderData(key);
         }
 
         @Override
         public void set(Object state, T value) {
-            ((IRenderStateExtension) state).setRenderData(key, value);
+            if (state instanceof EntityRenderData own) own.digicube$setRenderData(key, value);
+            else ((IRenderStateExtension) state).setRenderData(key, value);
         }
     }
 }

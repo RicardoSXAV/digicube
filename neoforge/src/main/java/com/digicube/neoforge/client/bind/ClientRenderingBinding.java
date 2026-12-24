@@ -13,6 +13,8 @@ import com.digicube.fabric.client.digivice.RecallVisuals;
 import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.fabric.client.party.RiderAttacks;
 import com.digicube.fabric.client.party.RiderControls;
+import com.digicube.fabric.client.render.BodyLightTerrain;
+import com.digicube.fabric.client.render.BodyLights;
 import com.digicube.fabric.client.render.BurnedVisuals;
 import com.digicube.fabric.client.render.CombatMarkBadges;
 import com.digicube.fabric.client.render.DroppedDigiviceRenderer;
@@ -21,6 +23,7 @@ import com.digicube.fabric.client.render.WetSurfaces;
 import com.digicube.platform.Services;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.resources.Identifier;
@@ -31,12 +34,13 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 /**
@@ -61,10 +65,16 @@ public final class ClientRenderingBinding {
         void collect(LevelRenderState levelState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector);
     }
 
+    /** What runs once a frame's level is extracted. */
+    @FunctionalInterface
+    private interface EndExtraction {
+        void extracted(ClientLevel level, LevelRenderState levelState, float partialTick);
+    }
+
     /** The level submits, in registration order: the locator, the recall, the Digitama, the marks, wet surfaces. */
     private static final List<CollectSubmits> COLLECT_SUBMITS = new CopyOnWriteArrayList<>();
-    /** The callbacks at the end of level extraction ({@code LevelExtractionEvents.END_EXTRACTION}): the marks. */
-    private static final List<Consumer<LevelRenderState>> END_EXTRACTION = new CopyOnWriteArrayList<>();
+    /** The callbacks at the end of level extraction ({@code LevelExtractionEvents.END_EXTRACTION}): body lights, marks. */
+    private static final List<EndExtraction> END_EXTRACTION = new CopyOnWriteArrayList<>();
 
     private ClientRenderingBinding() {}
 
@@ -75,7 +85,15 @@ public final class ClientRenderingBinding {
         COLLECT_SUBMITS.add((levelState, poseStack, collector) -> RecallVisuals.submit(poseStack, collector,
                 levelState.cameraRenderState));
         COLLECT_SUBMITS.add((levelState, poseStack, collector) -> DigitamaVisuals.submit(poseStack, collector));
-        END_EXTRACTION.add(CombatMarkBadges::extractRows);
+        // Asked frame by frame: the light's pipelines are made in the client's preparation, after this constructor.
+        END_EXTRACTION.add((level, levelState, partialTick) -> {
+            if (BodyLightTerrain.available()) BodyLights.get().extract(level, levelState, partialTick);
+        });
+        END_EXTRACTION.add((level, levelState, partialTick) -> CombatMarkBadges.extractRows(levelState));
+        // Fabric's LevelRenderEvents.END_MAIN: this event is the last thing the main pass does.
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterTranslucentParticles.class, event -> {
+            if (BodyLightTerrain.available()) BodyLights.get().endFrame();
+        });
         COLLECT_SUBMITS.add(CombatMarkBadges::submit);
         COLLECT_SUBMITS.add((levelState, poseStack, collector) -> WetSurfaces.submit(poseStack, collector,
                 levelState.cameraRenderState));
@@ -114,8 +132,13 @@ public final class ClientRenderingBinding {
     }
 
     /** Run by {@code MixinLevelExtractor} at the return of {@code extract}, where Fabric ends the extraction. */
-    public static void endExtraction(LevelRenderState levelState) {
-        for (var callback : END_EXTRACTION) callback.accept(levelState);
+    public static void endExtraction(ClientLevel level, LevelRenderState levelState, float partialTick) {
+        for (var callback : END_EXTRACTION) callback.extracted(level, levelState, partialTick);
+    }
+
+    /** Run by {@code MixinChunkSectionsToRender} before the opaque terrain, where Fabric starts the main pass. */
+    public static void startMain() {
+        if (BodyLightTerrain.available()) BodyLights.get().beginFrame();
     }
 
     /** Draws {@code layer} right after the vanilla layer {@code anchor}, when Fabric would, and records it. */

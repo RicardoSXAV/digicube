@@ -111,11 +111,12 @@ both modes, the join line once. Prints `[scenario] PASS mode_checks cases=6`. `e
 sending it back); `:common:evolutionTest`, `:common:partyTest` and `:fabric:digiviceTest` pin `choices`, the TAMER
 view and its sentences. `scan_checks` ends with `scan_classic` (1000 a Digitama, 2000 a bar, CONVERT, the base XP);
 `:common:progressionTest` and `:common:scanTest` pin the numbers of both modes. `DIGICUBE_SCENARIO=classic_checks`
-(`ClassicScenario`, `[scenario] PASS classic_checks cases=3`): a Koromon raised against Data in the water waits out a
+(`ClassicScenario`, `[scenario] PASS classic_checks cases=4`): a Koromon raised against Data in the water waits out a
 fight at level 10 and grows by itself into Betamon, its record starting over; the Betamon, raised against Virus in the
 forest, digivolves into Dinohyumon and stays bound whatever its record says next; a defeat records its foe and where,
-by day and by night, and nothing in TAMER. `evolution_checks` reaches each Champion route with a record of its own
-foe and place, and `:common:evolutionTest` checks all 24 routes' raising, the triangle, ties and the save.
+by day and by night, and nothing in TAMER. `classic_biyomon` follows Yokomon raised against Virus in heat
+through Biyomon and Birdramon and checks the glide on return. `evolution_checks` reaches each Champion route with a record of its own
+foe and place, and `:common:evolutionTest` checks all 28 routes' raising, the triangle, ties and the save.
 
 The section and the world list are checked by eye: `DIGICUBE_MODE_SHOTS=1` with `:fabric:runClient` (development only)
 opens Create World from the title screen, saves `mode_unset`, `mode_cards`, `mode_cards_classic`, `mode_classic` and

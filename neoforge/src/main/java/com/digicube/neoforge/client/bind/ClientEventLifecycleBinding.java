@@ -10,8 +10,11 @@ import com.digicube.fabric.client.evolution.EvolutionAudio;
 import com.digicube.fabric.client.mode.ModeScreenShots;
 import com.digicube.fabric.client.party.PartyClient;
 import com.digicube.fabric.client.party.RiderControls;
+import com.digicube.fabric.client.render.BodyLightTerrain;
+import com.digicube.fabric.client.render.BodyLights;
 import com.digicube.fabric.client.render.BreathAudio;
 import com.digicube.fabric.client.render.BurnedVisuals;
+import com.digicube.fabric.client.render.GlideVisuals;
 import com.digicube.fabric.client.render.HoofBeats;
 import com.digicube.fabric.client.render.InkedVisuals;
 import com.digicube.fabric.client.render.PawFalls;
@@ -26,6 +29,7 @@ import com.digicube.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent;
+import net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.List;
@@ -42,7 +46,8 @@ import java.util.function.Consumer;
  * it. So {@code com.digicube.neoforge.mixin.MixinMinecraftTicks} calls {@link #startClientTick} and
  * {@link #endClientTick} from Fabric's two points instead. The client starting is NeoForge's
  * {@link ClientStartedEvent}, posted where Fabric's is: in {@code Minecraft.run}, on the render thread, before the
- * first frame.
+ * first frame. The client stopping is its {@link ClientStoppingEvent}, in {@code Minecraft.exitWorldAndClose} right
+ * before the "Stopping!" line that Fabric's follows.
  *
  * <p>The two lists are this client's tick listeners, the counterpart of Fabric's events: filled once, in the order the
  * Fabric client registers them, while the client entry runs, and read on every tick.
@@ -74,8 +79,13 @@ public final class ClientEventLifecycleBinding {
         END.add(DigiviceCursor::tick);
         if (Services.PLATFORM.isDevelopmentEnvironment()) END.add(client -> dev.tick());
         START.add(aerialMount::tick);
+        START.add(GlideVisuals::tick);
         END.add(FlightFeel::tick);
         END.add(InkedVisuals::tick);
+        END.add(BodyLights::tick);
+        NeoForge.EVENT_BUS.addListener(ClientStoppingEvent.class, event -> {
+            if (BodyLightTerrain.available()) BodyLights.get().close();
+        });
         END.add(BurnedVisuals::tick);
         END.add(ShockedBodies::tick);
         END.add(shotAudio::tick);

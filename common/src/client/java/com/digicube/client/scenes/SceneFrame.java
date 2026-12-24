@@ -135,6 +135,11 @@ public final class SceneFrame {
      * it is opaque and the receiver closes it.
      */
     static void capture(Minecraft minecraft, int pointerX, int pointerY, boolean clockHeld, Consumer<NativeImage> taken) {
+        capture(minecraft, pointerX, pointerY, clockHeld, DeltaTracker.ONE, taken);
+    }
+
+    static void capture(Minecraft minecraft, int pointerX, int pointerY, boolean clockHeld, DeltaTracker time,
+                        Consumer<NativeImage> taken) {
         hold(minecraft);
         double x = minecraft.mouseHandler.xpos();
         double y = minecraft.mouseHandler.ypos();
@@ -142,8 +147,8 @@ public final class SceneFrame {
         GameRenderer renderer = minecraft.gameRenderer;
         renderer.setRenderBlockOutline(false);
         try {
-            if (clockHeld) atClock(() -> draw(renderer));
-            else draw(renderer);
+            if (clockHeld) atClock(() -> draw(renderer, time));
+            else draw(renderer, time);
         } finally {
             renderer.setRenderBlockOutline(true);
             MouseHandlerAccessor pointer = (MouseHandlerAccessor) minecraft.mouseHandler;
@@ -155,14 +160,14 @@ public final class SceneFrame {
         RenderSystem.getDevice().createCommandEncoder().submit();
     }
 
-    private static void draw(GameRenderer renderer) {
-        renderer.update(DeltaTracker.ONE);
-        renderer.extract(DeltaTracker.ONE, true);
+    private static void draw(GameRenderer renderer, DeltaTracker time) {
+        renderer.update(time);
+        renderer.extract(time, true);
         // a screen with no world behind it draws the title panorama, which turns with real time from the game's start
         GuiRenderState gui = renderer.gameRenderState().guiRenderState;
         if (gui.panoramaRenderState != null) gui.panoramaRenderState = new PanoramaRenderState(PANORAMA_SPIN);
         if (Minecraft.getInstance().level == null || Minecraft.getInstance().player == null) {
-            renderer.render(DeltaTracker.ONE, true);
+            renderer.render(time, true);
             return;
         }
         // Vanilla adds its random block-light flicker to 1.4. Sample the neutral factor only for this draw.
@@ -172,7 +177,7 @@ public final class SceneFrame {
         try {
             light.blockFactor = 1.4F;
             light.needsUpdate = true;
-            renderer.render(DeltaTracker.ONE, true);
+            renderer.render(time, true);
         } finally {
             light.blockFactor = blockFactor;
             // Restoring the fields alone leaves the sampled GPU texture active until a later light update.

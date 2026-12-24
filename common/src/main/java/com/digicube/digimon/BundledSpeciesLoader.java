@@ -174,7 +174,9 @@ public final class BundledSpeciesLoader {
                 json.has("hover") ? GsonHelper.getAsDouble(json.getAsJsonObject("hover"), "fall_speed") : 0,
                 json.has("jet") ? jet(json.getAsJsonObject("jet")) : null,
                 json.has("travel_facing") ? travelFacing(json.getAsJsonObject("travel_facing")) : null,
-                GsonHelper.getAsDouble(json, "ice_grip", 0), GsonHelper.getAsDouble(json, "stroll_pace", 0));
+                GsonHelper.getAsDouble(json, "ice_grip", 0), GsonHelper.getAsDouble(json, "stroll_pace", 0),
+                GsonHelper.getAsBoolean(json, "party_glide", false),
+                GsonHelper.getAsBoolean(json, "soft_wingbeats", false));
     }
 
     private static TravelFacing travelFacing(JsonObject json) {
@@ -198,14 +200,21 @@ public final class BundledSpeciesLoader {
                 GsonHelper.getAsFloat(json, "clearance_height"),
                 json.has("costs") ? flightCosts(GsonHelper.getAsJsonObject(json, "costs")) : DigimonFlight.Costs.STEADY,
                 flightTiming(json), json.has("sortie") ? flightSortie(GsonHelper.getAsJsonObject(json, "sortie")) : null,
-                GsonHelper.getAsBoolean(json, "endless", false));
+                GsonHelper.getAsBoolean(json, "endless", false),
+                json.has("aloft") ? flightAloft(GsonHelper.getAsJsonObject(json, "aloft")) : null);
+    }
+
+    /** A body that never lands (DigimonFlight.Aloft): its hover beside its tamer and its travelling height. */
+    private static DigimonFlight.Aloft flightAloft(JsonObject json) {
+        return new DigimonFlight.Aloft(GsonHelper.getAsDouble(json, "low"), GsonHelper.getAsDouble(json, "travel"));
     }
 
     /** An unridden flyer's takeoff and landing clocks (DigimonFlight.Timing), each defaulting to the shared ones. */
     private static DigimonFlight.Timing flightTiming(JsonObject json) {
         var d = DigimonFlight.Timing.DEFAULT;
         return new DigimonFlight.Timing(GsonHelper.getAsInt(json, "lift_tick", d.liftTick()), GsonHelper.getAsInt(json, "takeoff_ticks", d.takeoffTicks()),
-                GsonHelper.getAsInt(json, "landing_ticks", d.landingTicks()), GsonHelper.getAsInt(json, "loop_ticks", d.loopTicks()));
+                GsonHelper.getAsInt(json, "landing_ticks", d.landingTicks()), GsonHelper.getAsInt(json, "loop_ticks", d.loopTicks()),
+                GsonHelper.getAsBoolean(json, "quick_landing", false));
     }
 
     /** How an unridden flyer fights on the wing (DigimonFlight.Sortie). */
@@ -317,7 +326,8 @@ public final class BundledSpeciesLoader {
                 GsonHelper.getAsInt(j,"lift_tick"), GsonHelper.getAsInt(j,"landing_ticks"),
                 GsonHelper.getAsInt(j,"wing_loop_ticks"),
                 j.has("dive") ? aerialDive(GsonHelper.getAsJsonObject(j,"dive")) : null,
-                j.has("agility") ? agility(GsonHelper.getAsJsonObject(j,"agility")) : null);
+                j.has("agility") ? agility(GsonHelper.getAsJsonObject(j,"agility")) : null,
+                GsonHelper.getAsBoolean(j,"feathered",false));
     }
 
     /** Agile flight: the view-led dive, the boost, the banked slide, the barrel roll (AerialMount.Agility). */
@@ -325,7 +335,16 @@ public final class BundledSpeciesLoader {
         return new AerialMount.Agility(GsonHelper.getAsFloat(j, "boost"), GsonHelper.getAsFloat(j, "strafe"),
                 GsonHelper.getAsDouble(j, "gravity"), GsonHelper.getAsDouble(j, "drag"), GsonHelper.getAsDouble(j, "max_speed"),
                 GsonHelper.getAsFloat(j, "fast_turn"), GsonHelper.getAsFloat(j, "bank"), GsonHelper.getAsFloat(j, "roll_speed"),
-                GsonHelper.getAsInt(j, "roll_ticks"), GsonHelper.getAsDouble(j, "hard_landing"));
+                GsonHelper.getAsInt(j, "roll_ticks"), GsonHelper.getAsDouble(j, "hard_landing"),
+                j.has("soar") ? soar(GsonHelper.getAsJsonObject(j, "soar")) : null);
+    }
+
+    /** Soaring flight: the coast, the rolled-in turn, the flare, the zoom (AerialMount.Soar). */
+    private static AerialMount.Soar soar(JsonObject j) {
+        var d = AerialMount.Soar.DEFAULT;
+        return new AerialMount.Soar(GsonHelper.getAsDouble(j, "coast", d.coast()), GsonHelper.getAsDouble(j, "sink", d.sink()),
+                GsonHelper.getAsInt(j, "turn_in", d.turnIn()), GsonHelper.getAsDouble(j, "flare", d.flare()),
+                GsonHelper.getAsFloat(j, "zoom", d.zoom()), GsonHelper.getAsDouble(j, "hover", d.hover()));
     }
 
     private static AerialMount.Dive aerialDive(JsonObject j) {

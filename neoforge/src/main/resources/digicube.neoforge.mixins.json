@@ -16,20 +16,25 @@
     "MixinServerPlayerDeath",
     "MixinGameRuleUpdate",
     "MixinEntityAttachmentTransfer",
+    "MixinPathfindingContext",
+    "MixinWalkNodeEvaluator",
     "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
     "client.MixinMinecraftUse",
     "client.MixinMultiPlayerGameModeUse",
     "client.GameRuleListAccessor",
+    "client.MixinEntityRenderState",
     "client.MixinGameRuleListVisitor",
     "client.MixinGuiScreenTick",
     "client.MixinScreenInit",
+    "client.MixinChunkSectionsToRender",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
     "MixinMinecraftTicks",
     "client.KeyMappingClicksAccessor",
-    "client.MixinMinecraftPreAttack"
+    "client.MixinMinecraftPreAttack",
+    "client.MixinFaceBakery"
   ],
   "server": [],
   "injectors": {

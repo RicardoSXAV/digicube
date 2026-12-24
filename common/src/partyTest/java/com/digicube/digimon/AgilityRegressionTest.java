@@ -81,7 +81,8 @@ public final class AgilityRegressionTest {
         check(fighter.rollDodge() == .35F && fighter.footwork() && fighter.stalk() == .45F && fighter.spacing() == .6F,
                 "roll_dodge, footwork, stalk and spacing as written");
         check(DigimonTactics.DEFAULT.rollDodge() == 0 && !DigimonTactics.DEFAULT.footwork() && DigimonTactics.DEFAULT.stalk() == 0
-                && DigimonTactics.DEFAULT.spacing() == 0, "no species rolls away, keeps footwork, stalks or spaces its combos unless its sheet says so");
+                && DigimonTactics.DEFAULT.spacing() == 0 && DigimonTactics.DEFAULT.closeIn() == 0
+                && sheet("{" + STANDING + "}", "{\"close_in\":30}").tactics().closeIn() == 30, "no species rolls away, keeps footwork, stalks, spaces its combos or holds a shot to close in unless its sheet says so");
         rejects(() -> sheet("{" + STANDING + "}", "{\"roll_dodge\":1.2}"), "a roll dodge chance past 1");
         rejects(() -> sheet("{" + STANDING + "}", "{\"stalk\":-0.1}"), "a negative stalk");
 
