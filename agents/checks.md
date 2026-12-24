@@ -47,6 +47,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](testing.md#registry-dump) |
 | `scenes` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | fixed images of the game | [Client scenes](testing.md#client-scenes) |
 | `marks` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | combat marks as a client reads them, frame by frame: a Burn ends with its fire, emblems show and clear | [Client marks](#client-marks) |
+| `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | NeoForge only: what DigiCube puts on render states is there when they are drawn | [Render data](#render-data-on-neoforge) |
 | `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
@@ -98,6 +99,18 @@ A task added to `fabric/build.gradle` gets its row in that table too, with the s
 `:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
 against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
 creating particles.
+
+## Render data on NeoForge
+
+`DIGICUBE_CLIENT_SCENARIO=render_data` on `:neoforge:runClient` (`RenderDataScenario`, in the `neoforge/` module) stages
+the scenes world with a cow Burned, Inked and shocked, an unmarked cow, and the tamer on a Greymon seen from behind.
+Each time one is drawn (`RenderLivingEvent.Post`) its state must carry, key by key, what its own body shows then, and
+still carry it at the frame's end: a lost key, one from another body or one from an earlier frame fails. `reused_state`
+gives one state to a second body; `level` follows a level state's data to the submits and to the next extraction, its
+emblem rows against the marked bodies drawn, and fails if any other body was drawn. Each case logs
+`[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=6 failed=<n>`.
+The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from
+behind and from the side.
 
 ## Client marks
 

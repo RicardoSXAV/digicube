@@ -1,6 +1,7 @@
 package com.digicube.neoforge.client;
 
 import com.digicube.Constants;
+import com.digicube.client.scenes.RenderDataScenario;
 import com.digicube.fabric.client.AerialMountClient;
 import com.digicube.fabric.client.dev.DevClient;
 import com.digicube.fabric.client.digivice.DigitamaVisuals;
@@ -65,6 +66,8 @@ public final class DigiCubeNeoForgeClient {
         ClientParticleBinding.init(modBus);
         // The Fabric module's MixinCamera: the mount framing on NeoForge's detached camera distance.
         CameraDistanceListener.init();
+        // Development only: the check that render states keep DigiCube's data until they are drawn.
+        RenderDataScenario.init();
 
         Constants.LOG.info("DigiCube client initialised.");
     }
