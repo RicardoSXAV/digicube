@@ -91,12 +91,16 @@ public final class RenderDataScenario {
     private static final double MARKED_X = 5.5, CONTROL_X = -4.5, COW_Z = 10.5;
     /** Mismatches a body's verdict names. */
     private static final int NAMED = 3;
+    /** Where the rider's own choice of camera is kept. Moving the camera from the saddle changes it, for every later run too. */
+    private static final Path CLIENT_SETTINGS = Services.PLATFORM.configDirectory().resolve("digicube-client.properties");
 
     private final Deque<Step> steps = new ArrayDeque<>();
     private final List<String> failures = new ArrayList<>();
     private Step step;
     private int ticks, cases;
     private boolean over;
+    /** The client settings as the run found them, or null for none; put back at its end. */
+    private byte[] settingsBefore;
     private final Body marked = new Body("marked_cow"), control = new Body("control_cow"), mount = new Body("mount"), rider = new Body("rider");
     /** The level state's own slot: the number of the frame that filled it. */
     private final RenderDataKey<Integer> frameKey = ClientServices.PLATFORM.renderDataKey();
@@ -157,6 +161,10 @@ public final class RenderDataScenario {
     }
 
     private RenderDataScenario() {
+        add("remembering the client settings", WAIT_LIMIT, minecraft -> {
+            settingsBefore = Files.exists(CLIENT_SETTINGS) ? Files.readAllBytes(CLIENT_SETTINGS) : null;
+            return true;
+        });
         add("waiting for the title screen", LOAD_LIMIT, minecraft -> {
             minecraft.options.pauseOnLostFocus = false;
             return minecraft.gui.overlay() == null && minecraft.gui.screen() != null && minecraft.isGameLoadFinished();
@@ -444,6 +452,13 @@ public final class RenderDataScenario {
 
     private void finish(Minecraft minecraft) {
         over = true;
+        try {
+            if (settingsBefore != null) Files.write(CLIENT_SETTINGS, settingsBefore);
+            else Files.deleteIfExists(CLIENT_SETTINGS);
+        } catch (IOException failure) {
+            Constants.LOG.error("[client-scenario] render_data could not put the client settings back", failure);
+            failures.add("putting the client settings back: " + failure);
+        }
         Constants.LOG.info("[client-scenario] {} render_data cases={} failed={}", failures.isEmpty() ? "PASS" : "FAIL", cases, failures.size());
         minecraft.stop();
     }
