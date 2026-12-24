@@ -17,8 +17,9 @@ public abstract class MixinBlockLightEngine implements MovingBlockLight.Access {
         return digicube$moving;
     }
 
+    /** No descriptor in the target: a loader's patched engine also passes the level and position to this one call. */
     @ModifyExpressionValue(method = "getEmission", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;getLightEmission()I"))
+            target = "Lnet/minecraft/world/level/block/state/BlockState;getLightEmission"))
     private int digicube$emission(int original, long pos) {
         return digicube$moving == null ? original : digicube$moving.emission(pos, original);
     }
