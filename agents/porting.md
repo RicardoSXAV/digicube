@@ -47,11 +47,11 @@ The layout already anticipates this, so no rewrite is required:
    `Minecraft.disconnect`. Each serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that
    registrar, which queues the packet itself with its listener on the server's packet processor and there
    `server.execute`s the shared receiver;
-   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in their order at
+   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in order at
    Fabric's points, from loader mixins: joining inside `PlayerList.placeNewPlayer` as the abilities packet is built
    (`MixinPlayerListJoin`), leaving once per game listener at the head of `Connection.channelInactive` or before the
-   listener's `onDisconnect` in `handleDisconnection`, whichever comes first (`MixinConnectionDisconnect`); NeoForge's
-   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` come later. Client keys use
+   listener's `onDisconnect` in `handleDisconnection`, whichever is first (`MixinConnectionDisconnect`);
+   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` (Fabric's `LEAVE`) come later. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys are identity-keyed `ContextKey`s; null clears a slot. An entity state keeps them in DigiCube's
    own map (`EntityRenderData`, `MixinEntityRenderState`): NeoForge clears its own render data
