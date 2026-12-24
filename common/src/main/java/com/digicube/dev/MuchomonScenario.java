@@ -143,7 +143,7 @@ final class MuchomonScenario {
         for (String[] shot : new String[][]{{"agumon", "pepper_breath"}, {"ganimon", "water_shot"}})
             CHECKS.add(new Named("takes " + shot[0] + "'s " + shot[1], new Turned(shot[0], shot[1], false)));
         CHECKS.add(new Named("turns away a zombie", new Vanilla(net.minecraft.world.entity.EntityTypes.ZOMBIE)));
-        // once in some eight hundred a spider only leaps about him until the window has closed
+        // once in some four hundred a spider only leaps about him until the window has closed
         CHECKS.add(new Named("turns away a spider", new Rounds(20, 18, () -> new Vanilla(net.minecraft.world.entity.EntityTypes.SPIDER))));
         CHECKS.add(new Named("trips when nobody strikes", new Trips()));
         CHECKS.add(new Named("never dances for a body that cannot strike", new Idle()));
