@@ -18,7 +18,8 @@ The dive key sinks it onto the ground. A spent reserve (`mustLand`) brings it do
 own (`DigimonFlightGoal`) to catch up with its tamer, to escape danger, or on a sortie to fight on the wing (below);
 fire alone does not turn an armed flyer away from live prey, even mid-sortie. An unridden flyer's takeoff and landing run on its sheet's clocks
 (`locomotion.flight`: `lift_tick`, `takeoff_ticks`, `landing_ticks`, and `loop_ticks`, the wing loop's seam a touchdown
-waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's.
+waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's. The nodes of
+its paths are reached at their block's centre (`DigimonFlightNavigation`).
 
 ## Fighting on the wing unridden
 
@@ -136,10 +137,10 @@ speed and burst shake and lean with banks (`ROLL_SHARE`, capped at `ROLL_MOST` i
 For feathered and always airborne mounts `FlightFeel.featheredFov` eases through hover, cruise and
 top speed between ticks. `RiderControls` skips its separate ground speed factor.
 
-The shared client `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
-factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
-camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping, NeoForge's camera distance event on the
-same value ([porting.md](porting.md#adding-neoforge)). Keep these disjoint hooks once each.
+The shared `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
+factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule, called
+on the `getMaxZoom` argument before wall clipping: by Fabric's camera mixin and NeoForge's camera distance event
+([porting.md](porting.md#adding-neoforge)). Keep each hook once.
 
 ## Bodies that never land
 

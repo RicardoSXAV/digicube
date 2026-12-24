@@ -116,6 +116,11 @@ building snapshots or consuming health changes. Capability checks and sends use 
 snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`, `analyzer_checks`,
 `order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
 
+A lost line fires `ServerPlayConnectionEvents.DISCONNECT` on the network thread. Never call `server.execute` from there: a
+stopped server runs the task on the calling thread, and two at once break the count of running tasks its last save waits
+on, so it never ends. `Digivices.disconnect` is bound to `ServerPlayerEvents.LEAVE` instead, the head of
+`PlayerList.remove` on the server thread. `leave_checks` pins this.
+
 ### Shared client code
 
 `common/src/client/java` is a source set of its own for client code that needs no loader API: renderers, models,

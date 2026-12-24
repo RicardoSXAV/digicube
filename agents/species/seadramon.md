@@ -105,6 +105,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
   turns its head 70 degrees at most, as on land.
 - Out of the water it climbs up any shore it is pushed at: a beach behind a shelf under the surface (the shelf's lip
   just over its floating feet walled it in), a beach at the waterline, a bank, head on or aslant.
+- Ice a cold biome forms round it afloat holds it, choking, till it dives or turns to open water. A wild one whose path is
+  sent again while it climbs out of deep water plans from the bottom and may dive back in.
 - A double tap of Space rolls it round its length (`water_roll` 0.3), the whole body corkscrewing after the head.
 - `swim_wake` (28, 28, 14): a bow wave off the head, a wake off its back along the body at the surface and spray from it
   on a dash, bubbles off its length under water.
@@ -127,6 +129,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
 - `seadramon_checks`:
   - `wild swims`: 30 s in a pool, never more than 450 degrees one way within 5 blocks of one spot in ten seconds, and
     no turn past its circle at its pace;
+  - `wild swims` and both wild climbs out of the water are 200 rounds each, judged by the share won: 129 swims (sound, 155);
+    182 climbs, 183 along the rock where the water freezes (sound, 194), 138 and 147 where it stays open (163, 172);
   - `wild round a corner`: through a channel three blocks wide and round its corner, no hit part's core in the rock;
   - `wild on land`: round to a spot behind it, no faster than its circle, its head never further off its body than its
     neck;
@@ -136,12 +140,11 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
   - `wild climbs a ledge` and `ridden climbs a ledge`: four blocks up and onto the top, no hit part in the rock;
     `ridden climbs from a standstill` (its head half a block from the face) and `ridden climbs aslant` (30 degrees off
     the face's normal): up and onto the top; `ridden through a pit`: down into a pit a block deep and up out of it,
-    never over half a block off the ground, unhurt; on a sand patch with a wall of logs three high and a block thick (the
-    wall a player builds on a beach), `ridden climbs a log wall` head on, `from a standstill`, `turning to it` (its body
-    alongside the wall, the view on it), `at a gallop`, `looking down` and `looking round` (the view swung off to the side
-    and back while it climbs): up it, over it and down on the sand past it, unhurt, no hit part in the logs; `ridden lets
-    go of a log wall half way up`: back down to its foot no faster than it climbs; `ridden along a log wall`: pushed 80
-    degrees off square to it, it slides along and does not climb;
+    never over half a block off the ground, unhurt; at a wall of logs three high and a block thick, `ridden climbs a log
+    wall` head on, `from a standstill`, `turning to it` (its body alongside), `at a gallop`, `looking down` and `looking
+    round` (the view swung aside and back): over it and down past it, unhurt, no hit part in the logs; `ridden lets go of
+    a log wall half way up`: down to its foot no faster than it climbs; `ridden along a log wall`: pushed 80 degrees off
+    square to it, it slides along and does not climb;
     `ridden over a thin wall`, `ridden over a thin wall aslant` and `wild over a thin wall`: over a wall two blocks high
     and one thick; `ridden climbs out of the water` and `wild climbs out of the water`: onto the pool's rock three blocks
     over the water, and `wild climbs out along the rock` from swimming along under it; in a sea basin west of the pool,
@@ -151,7 +154,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
     blocks of the face, unhurt;
   - `ridden carve`: the view swung a quarter round, it comes round within its rates, gathering into the turn;
   - `ice blast swimming`: it swims on (20 blocks) while it breathes, its head turned to prey off its line;
-  - `frost on the sea`: the stream on the water ahead freezes floes, none where its body lies.
+  - `frost on the sea`: the stream on the water ahead freezes floes, none where its body lies;
+  - each starts on open water: `thaw` clears the floes and the ice a cold biome freezes in from the shores.
 - `:fabric:nativeSeadramonTest`: every link keeps its length round a bend and diving, the body lies along its path within
   its sway, the sway keeps its place on the ground on land and runs back in the water, a dive draws the tail up after
   the head, the seat holds, and a wrap keeps the clips' own pose; a head turned round, a tight turn and a knock aside

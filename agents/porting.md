@@ -39,15 +39,21 @@ NeoForge's own event would not.
    `"1"`, the clientbound ones without a handler. `ClientNetworkingBinding` gives each of those a handler in
    `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
    development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
-   `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
-   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Each
-   serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that registrar, which queues the
-   packet itself with its listener on the server's packet processor and there `server.execute`s the shared receiver;
-   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in their order at
+   `client.execute`s the shared receiver. `ClientModCheck` refuses, during configuration, a client that is not
+   NeoForge's or negotiated no DigiCube channel: on Fabric the registry sync of Fabric API refuses it, and NeoForge
+   would place it in the world, where it fails on the first DigiCube id. `MixinServerConfigurationClientCheck` holds the
+   configuration back for it and closes on the pong of one more ping: closing earlier leaves a NeoForge client's
+   answer to the negotiation unread, which resets the connection and loses the message. The channels stay optional, or
+   a client with DigiCube could not join a server without it. Joining is `ClientPlayerNetworkEvent.LoggingIn`;
+   the disconnect clears run in one `LoggingOut` listener, in Fabric's order, on the client thread inside
+   `Minecraft.disconnect`. Each serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that
+   registrar, which queues the packet itself with its listener on the server's packet processor and there
+   `server.execute`s the shared receiver;
+   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in order at
    Fabric's points, from loader mixins: joining inside `PlayerList.placeNewPlayer` as the abilities packet is built
    (`MixinPlayerListJoin`), leaving once per game listener at the head of `Connection.channelInactive` or before the
-   listener's `onDisconnect` in `handleDisconnection`, whichever comes first (`MixinConnectionDisconnect`); NeoForge's
-   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` come later. Client keys use
+   listener's `onDisconnect` in `handleDisconnection`, whichever is first (`MixinConnectionDisconnect`);
+   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` (Fabric's `LEAVE`) come later. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys are identity-keyed `ContextKey`s; null clears a slot. An entity state keeps them in DigiCube's
    own map (`EntityRenderData`, `MixinEntityRenderState`): NeoForge clears its own render data
@@ -65,8 +71,10 @@ NeoForge's own event would not.
    cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
    its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
-   mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
-   cases of `digivice_checks` fail on NeoForge.
+   mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` makes a
+   `NeoForgeMortalStandIn` instead: a `ServerPlayer` that counts as a fake player (`isFakePlayer()`: survival, no
+   advancement), with Fabric's fake-player no-ops, nothing sent and the real `die`, which `digivice_checks` needs for
+   its death cases.
    `combatMarks()` hands out `AttachmentBinding`'s store: `digicube:combat_marks` and `digicube:combat_marks2`,
    synced attachments with no serializer, sent at once to the body itself and its trackers and to a new tracker in
    the pairing bundle after the spawn packet. It is called only from the tracker's ordinary send, and it sets a

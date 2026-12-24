@@ -18,7 +18,8 @@
     "MixinEntityAttachmentTransfer",
     "MixinPathfindingContext",
     "MixinWalkNodeEvaluator",
-    "MixinPlayerListAttachmentTransfer"
+    "MixinPlayerListAttachmentTransfer",
+    "MixinServerConfigurationClientCheck"
   ],
   "client": [
     "client.MixinMinecraftUse",

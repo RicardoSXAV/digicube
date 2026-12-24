@@ -148,7 +148,7 @@ tasks.named('check') { dependsOn sceneAtlasTest }
 // programs (no window, no FML): the same tasks, main classes, working directories and evidence properties as in
 // fabric/build.gradle, and the same ones hooked into `check`. They run on plain Minecraft, as on Fabric, where no
 // loader transforms the game either: NeoForge's patched classes ask FML whether the game is in production as soon as
-// SharedConstants loads, and there is no FML here.
+// SharedConstants loads, and there is no FML here. This module's own tests, in neoforge/src/nativeTest, run beside them.
 def patchedMinecraft = tasks.named('createMinecraftArtifacts').flatMap { it.gameJarArtifact }
 def plainMinecraft = files(neoForge.additionalMinecraftArtifacts.getting('vanillaDeobfuscated')) {
     builtBy 'createMinecraftArtifacts'
@@ -206,6 +206,7 @@ sourceSets {
         ['digiviceLocatorTest', 'digivice.DigiviceLocatorRegressionTest', 'digivice-locator-test', null, true],
         ['recallReview', 'render.RecallReview', 'recall-review', 'recallEvidence', true],
         ['clientDumpProviderTest', 'com.digicube.client.ClientDumpProviderRegressionTest', 'client-dump-provider-test', null, true],
+        ['clientModCheckTest', 'com.digicube.neoforge.bind.ClientModCheckRegressionTest', 'client-mod-check-test', null, true],
 ].each { row ->
     def (String taskName, String testClass, String dirName, String evidence, boolean inCheck) = row
     def test = tasks.register(taskName, JavaExec) {
