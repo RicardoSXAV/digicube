@@ -96,7 +96,7 @@ final class MuchomonScenario {
     private static void next(ServerLevel level) {
         level.getEntities((Entity) null, ARENA).forEach(Entity::discard);
         for (BlockPos pos : BlockPos.betweenClosed(-16, CombatScenario.FLOOR_Y, -16, 15, CombatScenario.FLOOR_Y, 15))
-            if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || level.getBlockState(pos).is(Blocks.MOSS_BLOCK)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || level.getBlockState(pos).is(Blocks.GLASS)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         ticks = 0;
         if (++index == CHECKS.size()) { finish(level); return; }
         level.getServer().tickRateManager().requestGameToSprint(SPRINT);
@@ -661,7 +661,7 @@ final class MuchomonScenario {
         static final int CUT = 60;
         final String way; final Block kind;
         DigimonEntity him; Watcher tamer, late; com.digicube.party.PartyMember member;
-        BlockPos spot; BlockState real; int began = -1, ended = -1, changed, held; double off; String note = "";
+        BlockPos spot; BlockState real; int began = -1, ended = -1, changed, held, gaveUp; double off; String note = "";
         Flower(String way, Block kind) { this.way = way; this.kind = kind; }
         @Override public void start(ServerLevel level) {
             plant(level, way.equals("one") ? PATCH.subList(0, 1) : PATCH, kind);
@@ -680,6 +680,9 @@ final class MuchomonScenario {
             if (late != null) late.tick(tick);
             // the chance is the habit's own; only the wait between two askings is cut short
             if (!way.equals("waiting") && began < 0 && !him.isRemoved() && him.flowerWait() > 40) him.setFlowerWait(0);
+            // He may stop a step short of a flower and give it up. Out in the world he asks again a minute later, from elsewhere;
+            // asked again at once he would stand there and give up again, so he starts over, for this flower or another.
+            if (spot != null && began < 0 && !him.isRemoved() && him.flowerAt() == null) { spot = null; gaveUp++; him.setPos(ORIGIN); }
             if (spot == null && !him.isRemoved() && him.flowerAt() != null) { spot = him.flowerAt(); real = level.getBlockState(spot); }
             int t = him.isRemoved() ? -1 : him.flowerTick();
             if (t >= 0 && began < 0) { began = tick - t; off = bedOff(level); }
@@ -694,15 +697,15 @@ final class MuchomonScenario {
             PartyManager.disconnect(tamer.player);
             tamer.leave();
             if (late != null) late.leave();
-            if (!over) { note = "never over: began " + began; return false; }
+            if (!over) { note = "never over: began " + began + ", gave up " + gaveUp; return false; }
             if (!borrows) {
                 note = String.format(Locale.ROOT, "began %d, %s untouched", began, name(kind.defaultBlockState()));
                 return began < 0 && PATCH.stream().allMatch(pos -> level.getBlockState(pos).is(kind));
             }
             BlockState now = level.getBlockState(spot);
             int lasted = ended - began;
-            note = String.format(Locale.ROOT, "%s; the server's block %s from start to end (%d ticks it differed), clip %d ticks from %d, %.3f from its place, next in %d; %s%s",
-                    name(real), now.equals(real) ? "stayed " + name(real) : "is now " + name(now), changed, lasted, began, off, him.flowerWait(), tamer.told(spot), late == null ? "" : "; " + late.told(spot));
+            note = String.format(Locale.ROOT, "%s; the server's block %s from start to end (%d ticks it differed), clip %d ticks from %d (gave up %d before), %.3f from its place, next in %d; %s%s",
+                    name(real), now.equals(real) ? "stayed " + name(real) : "is now " + name(now), changed, lasted, began, gaveUp, off, him.flowerWait(), tamer.told(spot), late == null ? "" : "; " + late.told(spot));
             boolean shown = now.equals(tamer.at(spot));
             boolean hid = tamer.story.stream().anyMatch(s -> s.startsWith("air at "));
             return switch (way) {
@@ -723,7 +726,8 @@ final class MuchomonScenario {
                 case "unloaded" -> him.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
                 case "left" -> { tamer.player.setPos(ORIGIN.add(0, 0, -14)); level.getChunkSource().move(tamer.player); }
                 case "broken" -> level.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
-                case "built" -> level.setBlock(spot, Blocks.MOSS_BLOCK.defaultBlockState(), 3);
+                // glass: a block one cannot breathe in hurts him where it takes in his head, and a blow ends the habit at once
+                case "built" -> level.setBlock(spot, Blocks.GLASS.defaultBlockState(), 3);
                 case "late" -> late = new Watcher(level, "Latecomer", ORIGIN.add(-2, 0, -2));
                 default -> {}
             }

@@ -97,9 +97,10 @@ jungles and on beaches by day, levels 3 to 11, alone or in pairs.
   and about 72 without his Counter Slap or at level 16 instead of 20), a skeleton, two Agumon, a Golemon and a Gomamon in
   its pool; a chicken against a wall, a cow and a chicken hunted on flat and rough ground and a step up, by himself and on
   his tamer's orders (pecks that miss, waits beside the prey, `[muchomon] missed` lines); the flower borrowed and planted
-  back as a stand-in tamer sees it, the server's block unchanged throughout, every way the borrowing can end early, a flower
-  broken or built over in his hand, a player arriving halfway, two Muchomon and one flower, and the waits. Each check has a
-  sprint of its own: one that outlives it ends the run as failed. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
+  back as a stand-in tamer sees it, the server's block unchanged throughout, every way the borrowing can end early (after a
+  flower given up on the way he starts over; `gave up` counts them), a flower broken or built over in his hand, a player
+  arriving halfway, two Muchomon and one flower, and the waits. Each check has a sprint of its own: one that outlives it
+  ends the run as failed. `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so.
 - `carnival` (`DIGICUBE_CLIENT_SCENARIO=carnival` on `:fabric:runClient`): a retreat and both sidesteps, the jab, two
   alternating sambas, the drop and both counters against Agumon. Each tick is in `digicube_carnival/<take>/<view>/<frame>.png` in the game directory.
   Set `DIGICUBE_CARNIVAL_FPS=60` for three renders per tick in `digicube_carnival_60`, with the same checks.
