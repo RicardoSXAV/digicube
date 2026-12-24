@@ -54,14 +54,15 @@ creating particles.
 ## Render data on NeoForge
 
 `DIGICUBE_CLIENT_SCENARIO=render_data` on `:neoforge:runClient` (`RenderDataScenario`, in the `neoforge/` module) stages
-the scenes world with a cow Burned, Inked and shocked, an unmarked cow, and the tamer on a Greymon seen from behind.
+the scenes world with a cow Burned, Inked and shocked, an unmarked cow, the tamer falling until their Biyomon takes
+their hand (the grip comes from the server) and letting go again, and the tamer on a Greymon seen from behind.
 Each time one is drawn (`RenderLivingEvent.Post`) its state must carry, key by key, what its own body shows then, and
 still carry it at the frame's end: a lost key, one from another body or one from an earlier frame fails. `reused_state`
 gives one state to a second body; `level` follows a level state's data to the submits and to the next extraction, its
 emblem rows against the marked bodies drawn, and fails if any other body was drawn. Each case logs
-`[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=6 failed=<n>`.
-The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from
-behind and from the side.
+`[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=8 failed=<n>`.
+The run's folder keeps six frames to look at in `render_data/`: the cow marked, shocked and after, the glider, the rider
+from behind and from the side.
 
 ## Run folders
 
