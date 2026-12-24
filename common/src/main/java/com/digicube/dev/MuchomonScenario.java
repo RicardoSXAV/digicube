@@ -253,6 +253,8 @@ final class MuchomonScenario {
         @Override public Boolean tick(ServerLevel level, int tick) {
             dancer.setTarget(null);
             foe.setTarget(null);
+            // left to itself it may stroll out of its own blow's reach before that is cast
+            if (strikeAt < 0 || tick < strikeAt) foe.getNavigation().stop();
             if (tick < 5) return null;
             if (tick == 5) {
                 // as near as the move is cast from, a little room between the bodies
@@ -457,6 +459,8 @@ final class MuchomonScenario {
             var prey = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
             prey.setPos(.5, wall.getY(), wall.getZ() - prey.getBbWidth() / 2 - .01);
             prey.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            // nor does it hop at the wall, over the peck
+            prey.getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(0);
             sturdy(prey);
             level.addFreshEntity(prey);
             chicken = prey;
