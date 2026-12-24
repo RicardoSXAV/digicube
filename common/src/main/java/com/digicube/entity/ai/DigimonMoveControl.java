@@ -24,18 +24,87 @@ public final class DigimonMoveControl extends MoveControl<DigimonEntity> {
 
     /** This tick's facing walk (see {@link #walkFacing}); consumed by the next {@link #tick}. */
     private boolean facing;
-    private float facingYaw, facingForward, facingLeft;
-    private double facingSpeed;
+    private float facingYaw;
+    private double facingX, facingZ, facingSpeed;
 
     /**
-     * Walk along ({@code forward}, {@code left}), a direction in the body's own frame, while the body turns to
-     * {@code yaw}: a thrower side-stepping to its catch or backing off with its weapon raised, watching its enemy.
-     * Valid for one tick; the directional gait plays the steps. The pace matches an ordinary move at {@code speed}.
+     * Walk along ({@code forward}, {@code left}), a direction in the frame of {@code yaw}, facing {@code yaw}: backing
+     * off its tamer, say ({@code -1, 0}). See {@link #walkToward}.
      */
     public void walkFacing(float yaw, double forward, double left, double speed) {
-        facing = true; facingYaw = yaw; facingForward = (float) forward; facingLeft = (float) left; facingSpeed = speed;
+        double r = yaw * Mth.DEG_TO_RAD;
+        walkToward(yaw, -Math.sin(r) * forward + Math.cos(r) * left, Math.cos(r) * forward + Math.sin(r) * left, speed);
+    }
+
+    /**
+     * Walk along the world direction ({@code dx}, {@code dz}) (none: stand) while facing {@code yaw}: a fighter circling
+     * its enemy, a thrower side-stepping to its catch, watching its enemy. Valid for one tick; the directional gait plays
+     * the steps, and the pace matches an ordinary move at {@code speed}. The body faces {@code yaw} only as an animal
+     * would ({@link #facingFor}): a long way aside or back it turns to walk where it goes instead.
+     */
+    public void walkToward(float yaw, double dx, double dz, double speed) {
+        facing = true; facingYaw = yaw; facingX = dx; facingZ = dz; facingSpeed = speed;
         operation = Operation.WAIT;
     }
+
+    /**
+     * Degrees off its face within which a facing walk counts as ahead, and past which (off its tail) as backing; between,
+     * it is a step aside. A body that turns to its way keeps its face within AHEAD of it, so the gait plays the walk alone.
+     */
+    private static final float AHEAD = 30, BEHIND = 150;
+    /** Ticks a body that turned to its way keeps that facing when it stops, and ticks of rest that give it a fresh step aside. */
+    private static final int HOLD = 8, REST = 10;
+    /** What this run of facing walks has gone aside and back, blocks, and whether it has turned to walk its way. */
+    private double asideRun, backRun, lastX, lastZ;
+    private boolean ownWay;
+    private int lastFacingTick = Integer.MIN_VALUE / 2, stoodFor;
+
+    /** Blocks a body steps aside (a step or two of its own) before it turns to walk its way. */
+    private double asideMost() { return .4 + .5 * mob.getBbWidth(); }
+
+    /** Blocks a body backs off facing something before it turns to walk away. */
+    private double backMost() { return 1.2 + .8 * mob.getBbWidth(); }
+
+    /**
+     * Where a facing walk's body faces this tick: {@code face}, as asked, while it walks that way or steps aside or back
+     * for a step or two (a dodge, a shuffle into place, a step back off a foe or its tamer). Going on aside or back it
+     * turns to walk where it goes, its face kept as near {@code face} as {@link #AHEAD} allows (its head can look the rest
+     * of the way), as a dog circles what it watches: no animal walks sideways for long, and a crab's sidestep played for
+     * seconds was the commonest fault of a body moved by a goal that keeps its face on something. Once it stops it holds
+     * its facing a beat, then turns back to {@code face}; a run of these walks ends after {@link #REST} ticks without one.
+     * A body made to walk side-on ({@code locomotion.travel_facing}, a crab) always faces as asked.
+     */
+    private float facingFor(float face, double dx, double dz) {
+        if (mob.getLocomotion().travelFacing() != null) return face;
+        int now = mob.tickCount;
+        boolean fresh = now - lastFacingTick > 1;
+        if (now - lastFacingTick > REST) { asideRun = backRun = 0; ownWay = false; stoodFor = 0; }
+        lastFacingTick = now;
+        double mx = fresh ? 0 : mob.getX() - lastX, mz = fresh ? 0 : mob.getZ() - lastZ;
+        lastX = mob.getX(); lastZ = mob.getZ();
+        if (dx * dx + dz * dz < 1.0E-6) {
+            // standing: a beat in the facing it walked with, then back to its face; a rest gives it a fresh step aside
+            if (++stoodFor >= REST) { asideRun = backRun = 0; }
+            if (ownWay && stoodFor < HOLD) return mob.getYRot();
+            ownWay = false;
+            return face;
+        }
+        stoodFor = 0;
+        float way = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90;
+        float off = Math.abs(Mth.wrapDegrees(way - face));
+        if (off <= AHEAD) { asideRun = backRun = 0; ownWay = false; return face; }
+        if (!ownWay) {
+            // what the last tick covered, in the frame of the body as it was drawn
+            double r = mob.yBodyRot * Mth.DEG_TO_RAD, ahead = -Math.sin(r) * mx + Math.cos(r) * mz, aside = Math.cos(r) * mx + Math.sin(r) * mz;
+            asideRun += Math.abs(aside);
+            backRun += Math.max(0, -ahead);
+            ownWay = asideRun > asideMost() || backRun > backMost() || off < BEHIND && backRun > 0 && asideRun + backRun > asideMost();
+        }
+        return ownWay ? way + Mth.clamp(Mth.wrapDegrees(face - way), -AHEAD, AHEAD) : face;
+    }
+
+    /** Whether this body last turned a facing walk to walk its own way (development traces). */
+    public boolean walksOwnWay() { return ownWay; }
 
     /**
      * Ticks a steady body takes to gather its pace setting off (vanilla's was there in two), the share of it it starts
@@ -88,8 +157,6 @@ public final class DigimonMoveControl extends MoveControl<DigimonEntity> {
 
     /** The heading of the path being walked, kept through a jump (vanilla's JUMPING has no wanted position). */
     private float travelYaw;
-    /** This control set a sideways input last tick, which vanilla never clears. */
-    private boolean sideInput;
 
     /**
      * A body with {@code locomotion.travel_facing} (Crabmon) keeps walking its path but looks elsewhere: at its enemy
@@ -121,28 +188,38 @@ public final class DigimonMoveControl extends MoveControl<DigimonEntity> {
         double off = (travelYaw - yaw) * Mth.DEG_TO_RAD;
         mob.setZza((float) (Math.cos(off) * input));
         mob.setXxa((float) (-Math.sin(off) * input));
-        sideInput = true;
     }
 
     @Override
     public void tick() {
         if (facing && !mob.combatControlsLocked() && (!mob.canSwim() || !mob.isInWater())) {
             facing = false;
+            float face = facingFor(facingYaw, facingX, facingZ);
             // In a fight it comes round briskly (24 degrees a tick); out of one a body that steps round turns at its own
             // pace, eased, as it does on a path.
             if (mob.getTarget() == null && mob.steadyTurnRate() > 0) {
-                mob.setYRot(mob.getYRot() + SteadyBodyControl.ease(mob.bodyTurn(), Mth.wrapDegrees(facingYaw - mob.getYRot()),
+                mob.setYRot(mob.getYRot() + SteadyBodyControl.ease(mob.bodyTurn(), Mth.wrapDegrees(face - mob.getYRot()),
                         mob.steadyTurnRate() * SteadyBodyControl.BRISK));
-                mob.steered();
-            } else mob.setYRot(rotlerp(mob.getYRot(), facingYaw, 24));
+            } else mob.setYRot(rotlerp(mob.getYRot(), face, 24));
             mob.yBodyRot = mob.getYRot();
+            // the body keeps the facing given here (a fighter's body squares up to its enemy only standing on its own)
+            mob.steered();
             float speed = (float) (facingSpeed * mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
-            float length = Mth.sqrt(facingForward * facingForward + facingLeft * facingLeft);
+            double length = Math.sqrt(facingX * facingX + facingZ * facingZ);
             mob.setSpeed(speed);
             if (length < 1.0E-3) { mob.setZza(0); mob.setXxa(0); return; }
+            // the world direction in the frame the body has now; turned to its way, it comes round before it walks on,
+            // keeping its whole pace within SLOW_FROM of its way and none past SLOW_TO, as on a path
+            double r = mob.getYRot() * Mth.DEG_TO_RAD;
+            double forward = (-Math.sin(r) * facingX + Math.cos(r) * facingZ) / length, left = (Math.cos(r) * facingX + Math.sin(r) * facingZ) / length;
+            float keep = 1;
+            if (ownWay) {
+                float off = (float) Math.toDegrees(Math.acos(Mth.clamp(forward, -1, 1)));
+                keep = (float) Mth.smoothstep(Mth.clamp((SLOW_TO - off) / (SLOW_TO - SLOW_FROM), 0, 1));
+            }
             // Mob input carries the speed (as vanilla's MOVE_TO does); travel applies it once more.
-            mob.setZza(facingForward / length * speed);
-            mob.setXxa(facingLeft / length * speed);
+            mob.setZza((float) (forward * speed * keep));
+            mob.setXxa((float) (left * speed * keep));
             return;
         }
         facing = false;
@@ -159,8 +236,9 @@ public final class DigimonMoveControl extends MoveControl<DigimonEntity> {
         if (!mob.canSwim() || !mob.isInWater()) {
             Operation groundOperation = operation;
             float facingBefore = mob.getYRot();
-            // Vanilla's moves set only the forward input: a sideways share left from the last tick would drift on.
-            if (sideInput) { mob.setXxa(0); sideInput = false; }
+            // Vanilla's moves set only the forward input, and its living tick only lets the input die away (2 % a tick): a
+            // sideways share a facing walk left would drift the body on aside, blocks of it, turning onto a path or standing.
+            mob.setXxa(0);
             super.tick();
             if (mob.canSwim()) {
                 // Mob.setSpeed also sets forward input to that speed. Ground

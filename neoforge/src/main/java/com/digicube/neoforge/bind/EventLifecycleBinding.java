@@ -1,6 +1,7 @@
 package com.digicube.neoforge.bind;
 
 import com.digicube.dev.BattleTest;
+import com.digicube.dev.ClipViewer;
 import com.digicube.dev.CombatScenario;
 import com.digicube.digivice.Digivices;
 import com.digicube.mode.DigiCubeModes;
@@ -78,6 +79,7 @@ public final class EventLifecycleBinding {
         Digivices.tick(server);
         PartyNetworking.tick(server);
         BattleTest.tick(server);
+        ClipViewer.tick(server);
     }
 
     /** {@code END_LEVEL_TICK}: the Digivice's item scenarios, then natural spawning, then the other scenarios. */

@@ -14,7 +14,9 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `<caster>_vs_<prey>[@terrain][+duel][+behind]` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
 | `balance:<a>_vs_<b>` | rounds to the death | [Balance runs](testing.md#balance-runs) |
 | `gait_checks[:<species>]` | paces against strides | [Gait checks](testing.md#gait-checks) |
-| `locomotion_checks[:<species>]` | a body moving on its own AI, wild and following, as a client sees it | [Locomotion checks](testing.md#locomotion-checks) |
+| `fledgling_checks` | Spiral Twister, both wing charges, collision, orders and landing | [Biyomon](species/piyomon.md#checks) |
+| `party_glide_checks` | short catch-up flight, descent and release from each party slot | [Biyomon](species/piyomon.md#checks) |
+| `locomotion_checks[:<species>,...\|:all]` | a body moving on its own AI, wild, following and fighting, as a client sees it | [Locomotion checks](testing.md#locomotion-checks) |
 | `rider_checks` | rider attacks cast by a stand-in rider | [mounts.md](mounts.md#rider-attacks) |
 | `sea_mount_checks` | sea mounts driven by a stand-in rider | [mounts.md](mounts.md#sea-mounts) |
 | `thrower_checks` | the returning bone and the icicle | [species/mojyamon.md](species/mojyamon.md) |
@@ -31,13 +33,21 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `seadramon_checks` | Seadramon wild and ridden: swimming, land, ledges, walls, a pit, out of the water, carving, Ice Blast on the move, floes | [species/seadramon.md](species/seadramon.md#checks) |
 | `wrap_checks` | a serpent's wrap: wild, prey of every size it goes round, one too big, a wall, the water; ridden, presses with and without prey (`DIGICUBE_WRAP_ONLY=<words>` runs the checks named so) | [combat.md](combat.md#wraps) |
 | `battle_checks` | battle testing teams | [dev-panel.md](dev-panel.md#battle-testing) |
+| `clip_viewer_checks` | preview commands and clip timing | [dev-panel.md](dev-panel.md#looking-at-a-body-before-it-is-in-the-game) |
+| `body_light_checks` | falloff, cover, flight step size, CPU timings, overlap and removal. `DIGICUBE_CLIENT_SCENARIO=body_light_checks` checks all three terrain layers and removal in the scenes level | [effects.md](effects.md#bodies-of-fire) |
+| `birdramon_combat_checks` | spread, expiry, cover, ownership, directed strokes, dive, combo and manual play | [species/birdramon.md](species/birdramon.md#checks) |
+| `birdramon_checks` | mounted sprint, running launch, climb, roll, dive, landing and walk | [species/birdramon.md](species/birdramon.md#checks) |
 | `analyzer_checks` | the Analyzer record: witnessing, marks, reveal and forget | [screens.md](screens.md#the-digivice-screen) |
 | `order_checks` | universal control: moves on manual never cast, orders cast, walk in, lapse and wait out a cooldown, the crosshair's enemy, saving | [command-wheel.md](command-wheel.md#checks) |
 | `digivice_checks`, `digivice_checks_reload` | the Digivice item's custody | [digivice-item.md](digivice-item.md) |
 | `recall_checks`, `recall_checks_reload` | the recall chip | [digivice-item.md](digivice-item.md#the-recall-chip) |
 | `betamon_checks` | Betamon's dash and discharge, case by case | [species/betamon.md](species/betamon.md#checks) |
 | `elecmon_checks` | Elecmon's discharge and whirl, case by case | [species/elecmon.md](species/elecmon.md#checks) |
+| `muchomon_checks` | Muchomon's Tropical Beak, Rhythm and Counter Slap, his fighting mind in whole fights (Digimon, vanilla mobs, a player, a ledge, a pool's bank), and the flower he borrows as a tamer sees it; `DIGICUBE_MUCHOMON_ONLY=<words>` runs the checks named so | [species/muchomon.md](species/muchomon.md#checks) |
+| `pyocomon_checks` | Yokomon's Petal Slam and Bubbles, case by case, then its steps and hops | [species/pyocomon.md](species/pyocomon.md#checks) |
 | `tentomon_checks` | Tentomon's two claws on the ground, on the wing and swooping low, Petit Thunder refused on the ground, the fight he flies from takeoff to landing | [species/tentomon.md](species/tentomon.md#checks) |
+| `wind_checks`, `wind_ai_checks` | Airdramon's shots, drawn path, graded hits, shove, recovery, air duels, flight against charges, shots and streams, terrain, allies and manual orders | [species/airdramon.md](species/airdramon.md#flight-combat) |
+| `airdramon_checks` | Airdramon, who never lands: flying alone (hover, a path, a turn about, a wall, following a tamer) and soaring under a stand-in rider (coast, flare, boost and wind, zoom, dive, low hover, roll) | [species/airdramon.md](species/airdramon.md#checks) |
 | `kabuterimon_checks` | Kabuterimon flown by a stand-in rider (takeoff to landing) and his moves (Beet Horn, Mega Blaster, stacked shots, the reserve they cost) | [species/kabuterimon.md](species/kabuterimon.md#checks) |
 | `mode_checks` | the world's DigiCube Mode: adoption, saved data and payload, the saved file as the world list reads it, the lock, the join line | [game-modes.md](game-modes.md#checks) |
 | `classic_checks` | CLASSIC's raising: growth by itself after a fight, the raising's Champion bound, the record of a defeat | [game-modes.md](game-modes.md#checks) |
@@ -47,7 +57,10 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `dump` | everything DigiCube registers and loads, as one canonical JSON and its hash (client too) | [Registry dump](testing.md#registry-dump) |
 | `scenes` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | fixed images of the game | [Client scenes](testing.md#client-scenes) |
 | `marks` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | combat marks as a client reads them, frame by frame: a Burn ends with its fire, emblems show and clear | [Client marks](#client-marks) |
-| `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | NeoForge only: what DigiCube puts on render states is there when they are drawn | [Render data](#render-data-on-neoforge) |
+| `carnival` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | Muchomon's footwork, attacks, Rhythm and both counters from three cameras | [species/muchomon.md](species/muchomon.md#checks) |
+| `flower` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | Muchomon's borrowed flower drawn tick by tick from six cameras: shown once on every frame, no jump at the hand-offs, as bright in his claws as in the ground | [species/muchomon.md](species/muchomon.md#checks) |
+| `flight_film` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | a flyer filmed in the game, alone, as a partner and under the client's player (keys held as a player holds them), a frame a tick from several cameras into `digicube_film/<shot>/<camera>` of the run folder: the body drawn on every frame, the rider on it; `DIGICUBE_FILM_SPECIES` (Airdramon without), `DIGICUBE_FILM_SHOTS=<regex>` (whole names), `DIGICUBE_FILM_TRACE` (place and speed in the log) | [species/airdramon.md](species/airdramon.md#checks) |
+| `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | NeoForge only: what DigiCube puts on render states is there when they are drawn | [Render data](build-and-run.md#render-data-on-neoforge) |
 | `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
@@ -86,31 +99,9 @@ structure remain separate checks.
 `:fabric:native<Name>Test` tasks, each described where its subject is: a species' in its
 guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nativeStanceTest` in
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
-`nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
+`nativeFledglingTest` in [species/piyomon.md](species/piyomon.md#checks), `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
-### The client tests on NeoForge
-
-`neoforge/build.gradle` compiles `fabric/src/nativeTest` beside the NeoForge module's own classes and registers every
-Fabric task over it under the same name, main class, working directory and evidence property, the same ones hooked
-into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated` Minecraft artifact, because
-NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
-A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
-
-`:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
-against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
-creating particles.
-
-## Render data on NeoForge
-
-`DIGICUBE_CLIENT_SCENARIO=render_data` on `:neoforge:runClient` (`RenderDataScenario`, in the `neoforge/` module) stages
-the scenes world with a cow Burned, Inked and shocked, an unmarked cow, and the tamer on a Greymon seen from behind.
-Each time one is drawn (`RenderLivingEvent.Post`) its state must carry, key by key, what its own body shows then, and
-still carry it at the frame's end: a lost key, one from another body or one from an earlier frame fails. `reused_state`
-gives one state to a second body; `level` follows a level state's data to the submits and to the next extraction, its
-emblem rows against the marked bodies drawn, and fails if any other body was drawn. Each case logs
-`[client-render-data] PASS|FAIL <case>`; the run quits with `[client-scenario] PASS|FAIL render_data cases=6 failed=<n>`.
-The run's folder keeps five frames to look at in `render_data/`: the cow marked, shocked and after, the rider from
-behind and from the side.
+NeoForge's client tests and render data check are in [build-and-run.md](build-and-run.md#the-client-tests-on-neoforge).
 
 ## Client marks
 

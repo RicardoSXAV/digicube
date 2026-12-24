@@ -52,6 +52,8 @@ public final class DigimonAttackGoal extends Goal {
     private final double speedModifier;
     /** The planner of a species that fights with thrown weapons; null for everyone else. */
     private ThrowerBrain brain;
+    /** The planner of a species that counters blows; null for everyone else. */
+    private DancerBrain dancer;
     private int ticksUntilPathRecalc;
     private Vec3 positionedTarget;
     private int positionedAtTick;
@@ -71,7 +73,7 @@ public final class DigimonAttackGoal extends Goal {
     /** A ground wave's aim locks four ticks before it lands; a leap clear of it goes from here on, and lands this far aside. */
     private static final int WAVE_LEAP_TICKS = 3;
     private static final double WAVE_LEAP_REACH = 3.5;
-    /** Open ground a dodge roll needs along its heading, blocks. */
+    /** Open ground a dodge roll needs along its heading, blocks (its box must pass clear for its whole reach). */
     private static final double ROLL_ROOM = 4.0;
     /** Footwork's paces as movement modifiers: backing off and circling are steps, not a run (the crouch slows its own). */
     private static final double BACK_PACE = 1.05, CIRCLE_PACE = .8;
@@ -147,12 +149,72 @@ public final class DigimonAttackGoal extends Goal {
         }
     }
 
+    private WindBrain wind;
+    private FledglingBrain fledgling;
+    private int windReadAt;
+
+    /** Commit to a way out once, normal to the closest dangerous stretch. A ready counter can take priority. */
+    private boolean evadeWind(LivingEntity target, DigimonTactics tactics) {
+        if (!(target instanceof DigimonEntity caster) || caster.windFrame()==null || mob.tickCount<windReadAt
+                || mob.hasStandingOrder() || mob.windGrace()) return false;
+        var frame = caster.windFrame();
+        var pose = frame.pose();
+        if (pose.needle()>=Math.max(2,tactics.reactionTicks()) && pose.needle()<8 && mob.distanceToSqr(target)<32
+                && pose.draw()<0 && frame.path().empty()) {
+            windReadAt = mob.tickCount+14;
+            if (mob.getRandom().nextFloat()<rollDodge(mob,tactics)
+                    && rollAway(target.position().subtract(mob.position()),"wings gathering")) return true;
+            return mob.getRandom().nextFloat()<dodgeChance(mob,tactics) && startDodge(target,11,"wings gathering");
+        }
+        if (frame.path().empty() || pose.draw()>=0 && pose.draw()<6+tactics.reactionTicks()) return false;
+        Vec3 here = mob.getBoundingBox().getCenter();
+        double best = 2.25+mob.getBbWidth()*.5;
+        Vec3 nearest = null, tangent = null;
+        for (double d=frame.path().length(); d>=Math.max(0,frame.distance()); d-=.42) {
+            Vec3 point = frame.path().at(d);
+            if (Math.abs(point.y-here.y)>1.6+mob.getBbHeight()*.5) continue;
+            double dist = here.subtract(point).horizontalDistance();
+            if (dist>=best) continue;
+            best = dist;
+            nearest = point;
+            tangent = frame.path().tangent(d);
+        }
+        if (nearest==null) return false;
+        windReadAt = mob.tickCount+23;
+        if (pose.draw()>=0 && mob.isWithinMeleeAttackRange(target) && !mob.awaitingOrders()) return false;
+        if (mob.getRandom().nextFloat()>Math.max(.24,dodgeChance(mob,tactics))) return false;
+        Vec3 side = new Vec3(-tangent.z,0,tangent.x).normalize();
+        if (side.lengthSqr()<.01) side = new Vec3(1,0,0);
+        if (side.dot(here.subtract(nearest))<0) side = side.scale(-1);
+        for (double sign : new double[]{1,-1}) {
+            Vec3 to = mob.position().add(side.scale(3.3*sign));
+            var path = mob.getNavigation().createPath(to.x,to.y,to.z,0);
+            if (path==null || !path.canReach() || !mob.getNavigation().moveTo(path,mob.getLocomotion().runSpeed())) continue;
+            dodgeTo = to;
+            dodgeUntil = mob.tickCount+17;
+            mob.countDodge();
+            mob.countSkill("wind_escape");
+            return true;
+        }
+        return false;
+    }
+
     private void fight() {
         LivingEntity target = mob.getTarget();
         if (target == null) {
             return;
         }
         mob.traceCombat(target);
+        if (mob.fledgling()) {
+            if (fledgling == null) fledgling = new FledglingBrain(mob);
+            if (!mob.isAttacking()) fledgling.tick(target, () -> tickDodge(target,mob.tactics()),threateningWindUp(target));
+            return;
+        }
+        if (mob.windCaster()) {
+            if (wind == null) wind = new WindBrain(mob);
+            wind.tick(target);
+            return;
+        }
         DigimonTactics tactics = mob.tactics();
         // A combo of blows up close has just ended (a chained strike starts the same tick and never ends one).
         boolean attacking = mob.isAttacking();
@@ -169,6 +231,12 @@ public final class DigimonAttackGoal extends Goal {
             if (brain == null) brain = new ThrowerBrain(mob);
             brain.tick(target, tactics, () -> tickDodge(target, tactics));
             return;
+        }
+        // A body with a counter reads its foes itself; what it leaves (an order, water, a foe on a ledge) goes on below.
+        if (DancerBrain.handles(mob)) {
+            if (dancer == null) dancer = new DancerBrain(mob);
+            dancer.watch(target);
+            if (!mob.isAttacking() && dancer.tick(target, tactics, () -> tickDodge(target, tactics))) return;
         }
         if (mob.shootingOnTheRun()) { tickOnTheRun(target, tactics); return; }
         if (mob.whipWinding()) {
@@ -364,6 +432,7 @@ public final class DigimonAttackGoal extends Goal {
             if (mob.tickCount < dodgeUntil && !mob.getNavigation().isDone()) return true;
             dodgeTo = null;
         }
+        if ((mob.onGround() || mob.isInWater()) && evadeWind(target,tactics)) return true;
         if (dodgeChance(mob, tactics) <= 0 && duckChance(mob, tactics) <= 0 && rollDodge(mob, tactics) <= 0
                 || !mob.onGround() && !mob.isInWater()) return false;
         int windUp = threateningWindUp(target);
@@ -583,7 +652,7 @@ public final class DigimonAttackGoal extends Goal {
                 side.scale(first).add(line.scale(.35)), side.scale(-first).add(line.scale(.35))};
         for (Vec3 heading : headings) {
             Vec3 dir = heading.normalize();
-            if (!openRun(mob, dir, ROLL_ROOM) || !mob.roll(dir)) continue;
+            if (!roomToRoll(mob, dir) || !mob.roll(dir)) continue;
             ducking = true;
             duckUntil = mob.tickCount + mob.getBody().crouch().roll().ticks();
             mob.getNavigation().stop();
@@ -738,9 +807,19 @@ public final class DigimonAttackGoal extends Goal {
         return target instanceof DigimonEntity other && other.hasRangedAttack();
     }
 
+    /** A low pass exposes the belly at fist height even though the shoulders never touch down. */
+    private boolean withinFootworkHeight(LivingEntity target) {
+        if (Math.abs(target.getY()-mob.getY())<=.6) return true;
+        if (!(target instanceof DigimonEntity flyer) || !flyer.windCaster()) return false;
+        var reach = mob.getBoundingBox().inflate(0,.5,0);
+        for (var part : com.digicube.entity.HitParts.of(flyer))
+            if (reach.minY<part.maxY && reach.maxY>part.minY) return true;
+        return false;
+    }
+
     /** Keeps the species' band around the target while nothing is ready; true when it moved or held. */
     private boolean holdRange(LivingEntity target, DigimonTactics tactics, double runSpeed) {
-        if (Math.abs(target.getY() - mob.getY()) > .6 && !mob.isInWater()) return false;
+        if (!withinFootworkHeight(target) && !mob.isInWater()) return false;
         double distance = mob.position().subtract(target.position()).horizontalDistance();
         Vec3 ahead = predicted(target, tactics.leadTicks());
         Vec3 away = mob.position().subtract(ahead).multiply(1, 0, 1);
@@ -801,7 +880,7 @@ public final class DigimonAttackGoal extends Goal {
         if (tactics.spacing() <= 0 || !tactics.footwork() || !tactics.holdsRange() || strike == null || strike.isRanged()
                 || mob.hasStandingOrder() || !threatens(target) || !comboBroken && mob.getRandom().nextFloat() >= tactics.spacing()) return;
         double distance = mob.position().subtract(target.position()).horizontalDistance();
-        if (distance >= tactics.holdMin() + 1 || Math.abs(target.getY() - mob.getY()) > .6) return;
+        if (distance >= tactics.holdMin() + 1 || !withinFootworkHeight(target)) return;
         spaceUntil = mob.tickCount + SPACE_TICKS + mob.getRandom().nextInt(SPACE_TICKS + 1);
         mob.countSkill("spacing");
         Vec3 away = mob.position().subtract(target.position()).multiply(1, 0, 1);
@@ -922,6 +1001,25 @@ public final class DigimonAttackGoal extends Goal {
             if (openRun(mob, dir, JET_ESCAPE_ROOM) && mob.startJetBurst(target, null, AttackGeometry.yaw(Vec3.ZERO, dir), false, skill)) return true;
         }
         return false;
+    }
+
+    /**
+     * A dodge roll along {@code dir} has room: open ground for its first {@link #ROLL_ROOM} blocks, and its box (over a step
+     * it climbs) passing clear for the roll's whole reach. A roll that met a wall would slide along it, its face held to its
+     * heading; a path to the end would not see it, the pathfinder letting a wide body's middle reach a spot its side cannot.
+     */
+    private static boolean roomToRoll(DigimonEntity mob, Vec3 dir) {
+        if (!openRun(mob, dir, ROLL_ROOM)) return false;
+        double reach = mob.agility().rollReach(dir);
+        int steps = Math.max(1, (int) Math.ceil(reach / .25));
+        Vec3 step = dir.scale(reach / steps);
+        AABB box = mob.getBoundingBox().move(0, mob.maxUpStep(), 0);
+        for (int i = 0; i < steps; i++) {
+            Vec3 moved = net.minecraft.world.entity.Entity.collideBoundingBox(mob, step, box, mob.level(), java.util.List.of());
+            if (moved.horizontalDistance() < step.horizontalDistance() * .9) return false;
+            box = box.move(moved);
+        }
+        return true;
     }
 
     /** Open ground along {@code dir} for {@code blocks}: a path there that arrives. */

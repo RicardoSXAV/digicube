@@ -51,7 +51,7 @@ The layout already anticipates this, so no rewrite is required:
    own map (`EntityRenderData`, `MixinEntityRenderState`): NeoForge clears its own render data
    (`RenderStateExtensions.onUpdateEntityRenderState`) right after the extraction that fills ours, so nothing would
    reach the drawing. A level state keeps them in NeoForge's, cleared before each frame's extraction, as on Fabric.
-   The client's `render_data` check pins both ([checks.md](checks.md#render-data-on-neoforge)).
+   The client's `render_data` check pins both ([build-and-run.md](build-and-run.md#render-data-on-neoforge)).
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
    profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
    mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body
@@ -72,7 +72,8 @@ The layout already anticipates this, so no rewrite is required:
    call; it reads with `getExistingDataOrNull`, as `getData` creates and syncs
    ([architecture.md](architecture.md#data-on-vanilla-entities)). NeoForge copies only saved attachments to a new
    body, so `MixinEntityAttachmentTransfer` (a dimension change) and `MixinPlayerListAttachmentTransfer` (leaving the
-   End) copy both readouts where Fabric's attachment API copies them.
+   End) copy them where Fabric's attachment API does. `glide` and `setGlide` keep the partner a gliding player holds
+   the same way, in `digicube:party_glide`: absent without one.
 5. `DigiCubeNeoForge` runs `DigiCube.init()` in the first `RegisterEvent` (attributes): the `DC*` classes
    register in their static initialisers, and NeoForge takes registry entries only while its register events
    fire, so a call from the `@Mod` constructor fails with "Registry is already frozen". The `neoforge`
@@ -107,7 +108,7 @@ The layout already anticipates this, so no rewrite is required:
    class from `fabric/`, put its Fabric API calls behind a seam and move it there
    ([architecture.md](architecture.md#shared-client-code)).
 7. `./gradlew build` runs the Fabric module's client regression tests on NeoForge too
-   ([checks.md](checks.md#the-client-tests-on-neoforge)).
+   ([build-and-run.md](build-and-run.md#the-client-tests-on-neoforge)).
 8. `ClientRenderingBinding` registers model layers and entity renderers in `EntityRenderersEvent`, and HUD
    elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
    `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
@@ -119,6 +120,8 @@ The layout already anticipates this, so no rewrite is required:
    of extraction run from the client mixins `MixinLevelRenderer` and
    `MixinLevelExtractor` at the return of `submitFeatures` and `extract`, as on Fabric: NeoForge's
    `SubmitCustomGeometryEvent` and `ExtractLevelRenderStateEvent` fire before the gizmos and the outline handling.
+   The main pass starts, for the bodies' light, at `MixinChunkSectionsToRender` (before the opaque terrain) and ends at
+   `RenderLevelStageEvent.AfterTranslucentParticles`.
    NeoForge's `Hud` stacks the bars on the right by `rightHeight`, which a mount's hearts raise only as they are
    drawn. A Digimon's are not, so the `AIR_LEVEL` wrapper adds their rows for the bubbles' own draw and takes them
    back: vanilla places the bubbles above the mount's heart rows, drawn or not, and moves nothing else for them.

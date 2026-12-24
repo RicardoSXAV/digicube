@@ -28,6 +28,7 @@
     "client.MixinGameRuleListVisitor",
     "client.MixinGuiScreenTick",
     "client.MixinScreenInit",
+    "client.MixinChunkSectionsToRender",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
     "MixinMinecraftTicks",

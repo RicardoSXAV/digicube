@@ -16,7 +16,7 @@ by itself (`APPROACH`, the landing clip run on `DigimonEntity.landingProgress`):
 climbing, with agile flight only once it is also slow over the ground (`SETTLE_PACE`, so a skim at speed never lands).
 The dive key sinks it onto the ground. A spent reserve (`mustLand`) brings it down. Unridden, a flyer takes off on its
 own (`DigimonFlightGoal`) to catch up with its tamer, to escape danger, or on a sortie to fight on the wing (below);
-burning, an armed one with prey keeps fighting. An unridden flyer's takeoff and landing run on its sheet's clocks
+fire alone does not turn an armed flyer away from live prey, even mid-sortie. An unridden flyer's takeoff and landing run on its sheet's clocks
 (`locomotion.flight`: `lift_tick`, `takeoff_ticks`, `landing_ticks`, and `loop_ticks`, the wing loop's seam a touchdown
 waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's.
 
@@ -44,6 +44,12 @@ never lets it sink under the `strike` height. `DigimonEntity.wingReadyIn` gives 
 Tentomon's is the example ([species/tentomon.md](species/tentomon.md#ai-the-sortie)).
 
 ## Agile flight
+
+With `body.mount.flight.feathered`, [Birdramon](species/birdramon.md#flight) uses `FeatherFlight` for
+the flight path, takeoff, steering, barrel roll and recovery, while keeping the phase, input and reserve
+protocols. The `wings_clear` clip selects `FeatherPose` for the whole flight. `FlightStrokes` draws air
+passing the shoulders in place of the agile particle bursts. `flightTest` covers the handling and
+`birdramon_checks` the ride.
 
 A mount whose sheet has `body.mount.flight.agility` (`AerialMount.Agility`) flies by `AerialHandling.agile`, one tick:
 
@@ -86,7 +92,9 @@ input at the start of the client tick and its gauge after the hotbar.
 
 ## Attacks on the wing
 
-An agile flyer casts on the wing what can be cast there (`wingCast`): a pounce and a shot. A pounce may have a wing form
+An agile flyer can cast a pounce, a shot or [both feather attacks](species/birdramon.md#wing-casts) on the wing
+(`wingCast`). `WingCasts` allows both feather attacks in either stance. A feathered sortie can break across an
+incoming shot after release (`dodge_chance`), close for a planted field and keep fighting while hurt. A pounce may have a wing form
 (`air` in `pounce_attacks.json`: its own `motion`, `hit_tick`, `gather`, `burst`, `speed`, `exit`, `home`,
 `contact_until`, `snap`, `knockback`; `PounceAttacks.Spec.forAir`): cast from the air it plays its own gather (no skip),
 flies the body itself (`travel` leaves the flight's step out while the local pounce drives) and hands its exit on to the
@@ -120,17 +128,55 @@ An unridden flyer's approach plays the land clip on its height over the ground a
 
 ## How flying feels
 
-`FlightFeel` (client): every agile flyer and unridden burst flyer in hearing buzzes its wings (a loop following it, deeper for a big body, louder and
-higher as the wings work, hushed in a dive and while a pounce plays, its wings swept back), and the local rider of an agile flyer gets a rush of wind with the speed, the view widening
-with it, a fine shudder near top speed and its burst, the view tilting into the body's banks (`ROLL_SHARE`, at most
-`ROLL_MOST`, `MixinCamera`) and swinging through a roll, and a whoosh as a roll begins. `FlightLook` also stirs the world
-round an agile flyer on every client: dust or spray thrown out under a body flying low (the downwash), air streaming past it at speed, a ring
-bursting round it as it breaks past `BOOM`, a ring of dust at a takeoff and a landing (heavier the faster it came down).
+`FlightFeel` varies insect wing buzz with size, effort and tuck. Agile riders hear rushing air, feel
+speed and burst shake and lean with banks (`ROLL_SHARE`, capped at `ROLL_MOST` in `MixinCamera`) and rolls.
+`FlightLook` adds low downwash, speed trails, a ring past `BOOM`, and dust on takeoff and landing.
+[Wind flyers](species/airdramon.md#flight-numbers) replace the fast air clouds and ring with two wing trails.
+
+For feathered and always airborne mounts `FlightFeel.featheredFov` eases through hover, cruise and
+top speed between ticks. `RiderControls` skips its separate ground speed factor.
 
 The shared client `MixinCamera` applies impact shake, flight shake and roll at `alignWithEntity` tail, and its FOV
 factor at each `calculateFov` return without changing HUD FOV. `MountCameraDistance` holds the mount framing rule; Fabric's
 camera mixin calls it on the `getMaxZoom` argument before vanilla wall clipping, NeoForge's camera distance event on the
 same value ([porting.md](porting.md#adding-neoforge)). Keep these disjoint hooks once each.
+
+## Bodies that never land
+
+A sheet with `locomotion.flight.aloft` (`low`, `travel`: blocks over the ground) is in flight from its first tick to
+its last (`DigimonEntity.neverLands`): always `FLYING`, no gravity, no takeoff, approach or landing, no ground gait, and
+`cruise_height` may be up to 8. It rests at `cruise_height` on its own and at `low` beside its tamer, and travels at
+`travel`. Its reserve is wind, not lift: flying easy brings it back, and spent it flies on without the boost.
+
+- **Alone** it flies as its rider would fly it. `AloftNavigation` (flying paths, each target lifted to `travel`, a way
+  over what a path cannot get round, the path's far points aimed at so it does not fly node to node) and
+  `AloftMoveControl` put the way to the path's next open point through `AerialHandling.soar`: it sets off by tipping
+  into its way, turns in arcs it rolls into, slows for a point inside its turning circle, flares off speed it does not
+  want and arrives braking into a hover. Over the last blocks, and on a way steeper than `STEEP`, it is a hoverer.
+  With no mount block it flies on `DigimonEntity.aloftHandling`'s plain numbers.
+- **Soaring** (`body.mount.flight.agility.soar`, `AerialMount.Soar`; a rider's handling too): the body is a wing, not a
+  platform. With nothing held it glides on, losing `coast` of its speed a tick and sinking by `sink`, and stops into a
+  hover only under `hover` of its cruise. A turn comes on over `turn_in` ticks. The back key at speed is a flare
+  (`flare` off the speed a tick, half of it back as height). Jump and dive at speed pull the path up and push it down
+  by up to `zoom` degrees, trading speed and height (`gravity`); in a hover they lift and lower it. A dive at the
+  ground levels out at `low`, and the dive key stops there: nothing lands it.
+- **Posed** by `FlightPose` with `flight.aloft` in the catalog: only the six postures and `wings_beat`, `wings_power`,
+  `wings_fold` are needed (no `takeoff`, `land` or walk). Optional clips: `fly_low` (the posture within reach of the
+  ground, taking the hover's share and the flare's by `FlightLook.low`), `wings_glide` (the wings held out, by `FlightLook.glide`: flying easy it beats for
+  part of a 48-tick wing cycle and glides through the rest) and `fly_face` (on the body's
+  age over every posture: blinks). `beat_clock` runs the postures on the wing clock, so the body heaves in step with
+  its wings. A chain with `hangs` ([animation.md](animation.md#tails)) trails the body clear of the ground: its
+  points are lifted from 0.6 over that height (`TailChains.HELD`), none goes under 0.8 of it (`HARD`), and where the
+  plane holds one the links above are turned to within their bend of it (`ROOM` passes), so the body curves onto its
+  floor instead of folding there.
+
+`FlightLook` filters the velocity before deriving bank, flare and glide. A stroke sounds once per beat
+while the wings drive, including before a rider mounts. The wings fall quiet in a glide, dive or roll.
+A sortie that holds the air meets another flyer in its flight band and steers through clear air to a moving
+perch. A failed approach has a retry delay so the flyer cannot change phase every tick.
+
+[Airdramon's attacks](species/airdramon.md#flight-combat) use the flying pose and chain.
+`airdramon_checks` pins flight and `:fabric:nativeAirdramonTest` the pose and chain.
 
 ## The steady handling
 

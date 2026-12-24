@@ -225,6 +225,12 @@ public final class LocomotionRegressionTest {
         position.set(mob, new Vec3(0.4, 0, 1.05));
         SteeringArrival.advance(path, mob, 1, .55F, 1);
         check(path.getNextNodeIndex() == 1 && !path.isDone(), "a node still ahead is not skipped");
+        // The block centre counts too, within its own distance, whatever the loader's vanilla check measures from.
+        position.set(mob, new Vec3(1.3, 0, 0.3));
+        SteeringArrival.advance(path, mob, 1, .1F, .55F, 1);
+        check(!path.isDone(), "the block centre keeps its own distance, not the steering target's");
+        SteeringArrival.advance(path, mob, 1, .55F, .55F, 1);
+        check(path.isDone(), "a wide body at the block centre finishes the node short of its steering corner");
     }
 
     private static FixtureDigimon fixture(double z) throws Exception {

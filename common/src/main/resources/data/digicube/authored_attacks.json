@@ -204,6 +204,198 @@
       ]
     ]
   },
+  "petal_slam": {
+    "kind": "BOX_SWEEP",
+    "power": 1.1,
+    "cooldown": 18,
+    "duration": 18,
+    "hit_tick": 8,
+    "range": 2.2,
+    "knockback": 0.7,
+    "hit_interval": 18,
+    "max_hits": 1,
+    "aimed": true,
+    "root_travel": true,
+    "impact_tick": 8.6,
+    "hit_windows": [
+      [
+        7.6,
+        10
+      ]
+    ],
+    "effect": "petal_slam_fx",
+    "contact_parts": [
+      "hit_star",
+      "hit_ring",
+      "hit_petal_0",
+      "hit_petal_1",
+      "hit_petal_2",
+      "hit_petal_3",
+      "hit_petal_4",
+      "hit_petal_5",
+      "hit_petal_6",
+      "hit_grain_0",
+      "hit_grain_1",
+      "hit_grain_2",
+      "hit_grain_3",
+      "hit_grain_4",
+      "hit_grain_5",
+      "hit_grain_6",
+      "hit_grain_7"
+    ],
+    "sounds": {
+      "wind_up": {
+        "sound": "minecraft:block.azalea_leaves.break",
+        "volume": 0.8,
+        "pitch": 1.4
+      },
+      "release": {
+        "sound": "minecraft:block.cherry_leaves.break",
+        "volume": 0.7,
+        "pitch": 1.5
+      },
+      "contact": {
+        "sound": "minecraft:block.spore_blossom.break",
+        "volume": 1.0,
+        "pitch": 1.1
+      }
+    }
+  },
+  "tropical_beak_jab": {
+    "kind": "BOX_SWEEP",
+    "power": 0.85,
+    "cooldown": 16,
+    "duration": 16,
+    "hit_tick": 6,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 16,
+    "max_hits": 1,
+    "root_travel": true,
+    "impact_tick": 6,
+    "hit_windows": [
+      [
+        5.625,
+        7.5
+      ]
+    ],
+    "contact_parts": [
+      [
+        "strike0"
+      ]
+    ]
+  },
+  "tropical_beak_samba": {
+    "kind": "BOX_SWEEP",
+    "power": 0.7,
+    "cooldown": 26,
+    "duration": 26,
+    "hit_tick": 6,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 5,
+    "max_hits": 2,
+    "alternate": true,
+    "root_travel": true,
+    "hit_windows": [
+      [
+        5.125,
+        6.75
+      ],
+      [
+        16.375,
+        18
+      ]
+    ],
+    "contact_parts": [
+      [
+        "strike0"
+      ],
+      [
+        "strike1"
+      ]
+    ]
+  },
+  "tropical_beak_drop": {
+    "kind": "BOX_SWEEP",
+    "power": 1.1,
+    "cooldown": 44,
+    "duration": 44,
+    "hit_tick": 5,
+    "range": 3.0,
+    "knockback": 0,
+    "hit_interval": 5,
+    "max_hits": 3,
+    "root_travel": true,
+    "hit_windows": [
+      [
+        4.625,
+        6.25
+      ],
+      [
+        12.625,
+        14.25
+      ],
+      [
+        27.625,
+        30.125
+      ]
+    ],
+    "beat_power": [
+      0.5,
+      0.5,
+      1.4
+    ],
+    "beat_push": [
+      0,
+      0,
+      1
+    ],
+    "launch": {
+      "speed": 0.42,
+      "lift": 0.34
+    },
+    "contact_parts": [
+      [
+        "strike0"
+      ],
+      [
+        "strike1"
+      ],
+      [
+        "strike2"
+      ]
+    ]
+  },
+  "counter_slap_hit": {
+    "kind": "BOX_SWEEP",
+    "power": 1.0,
+    "cooldown": 20,
+    "duration": 20,
+    "hit_tick": 6,
+    "range": 3.2,
+    "knockback": 0.5,
+    "hit_interval": 20,
+    "max_hits": 1,
+    "root_travel": true,
+    "impact_tick": 6,
+    "hit_windows": [
+      [
+        5.125,
+        7.375
+      ]
+    ],
+    "launch": {
+      "speed": 0.72,
+      "lift": 0.36
+    },
+    "expose": 60,
+    "contact_parts": [
+      [
+        "strike0"
+      ]
+    ]
+  },
   "hardest_punch": {
     "kind": "BOX_SWEEP",
     "power": 1.3,

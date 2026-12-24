@@ -269,6 +269,7 @@ public final class DigiCubeCommands {
         return healed;
     }
 
+    /** Has the player's Digimon near them that like flowers want the next one they can have, without their usual wait. */
     // --- progression -------------------------------------------------------------------
 
     private static int level(CommandSourceStack source, Collection<? extends Entity> targets, int level) {
