@@ -36,12 +36,16 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * {@code DIGICUBE_SCENARIO=locomotion_checks[:<species>]} (Agumon by default): does a body move as an animal does on its own
- * AI? Three stretches on a walled arena with a few blocks about: a wild one alone, a wild one a stand-in player stands near,
- * and a partner following a stand-in tamer who stands, walks, sprints, walks through it and circles. Each tick the
+ * {@code DIGICUBE_SCENARIO=locomotion_checks[:<species>[,<species>...]|:all]} (Agumon by default; {@code all} is every species
+ * with a ground gait but a serpent, one after another): does a body move as an animal does on its own AI? Four stretches on a walled arena
+ * with a few blocks about: a wild one alone, a wild one a stand-in player stands near, a partner following a stand-in tamer
+ * who stands, walks, sprints, walks through it and circles, and a wild one fighting a sparring Agumon (both kept whole), its
+ * fighting mind circling, closing in and backing off as it likes. {@code DIGICUBE_LOCOMOTION_ONLY=<stretch>[,...]} runs only
+ * those ({@code wild_alone}, {@code wild_watched}, {@code partner}, {@code fight}). Each tick the
  * scenario sees the body as a client would (the position and facing packets it is sent, eased in as a client eases them,
  * and the gait the client plays from them: {@link GaitDriver}), and counts what reads as unnatural: steps sideways while it
- * walks ahead of no enemy (a crab's), legs stepping while the body hardly moves (a treadmill), small quick steps on the spot
+ * walks ahead of no enemy (a crab's), sideways or backward walks longer than a step or two in a fight (a crab circling its
+ * foe, a moonwalk), legs stepping while the body hardly moves (a treadmill), small quick steps on the spot
  * (shuffles), turns on the spot too small to need the feet, the head swinging faster or jerking harder than a head does,
  * and a wander at a run. Logs {@code [locomotion] PASS|FAIL <stretch> ...} per stretch, the first few of each fault with
  * what the body was doing, and writes every tick to {@code locomotion_trace.csv} in the server's directory.
@@ -53,7 +57,7 @@ public final class LocomotionScenario {
     /** A walk at a player's pace and at a sprint, blocks a tick. */
     private static final double WALK = .216, SPRINT = .28;
 
-    private enum Stretch { WILD_ALONE, WILD_WATCHED, PARTNER }
+    private enum Stretch { WILD_ALONE, WILD_WATCHED, PARTNER, FIGHT }
 
     /** One leg of the stand-in tamer's walk: to (x, z) at {@code speed} (0 stands), for {@code ticks} ticks. */
     private record Leg(String name, int ticks, double speed, double x, double z, boolean sprint, int kind) {
@@ -70,10 +74,14 @@ public final class LocomotionScenario {
             Leg.stand(240), new Leg("through", 160, WALK, 0, 0, false, Leg.THROUGH),
             Leg.stand(240), Leg.go(170, WALK, 0, -2), new Leg("circle", 300, .12, 0, -2, false, Leg.CIRCLE), Leg.stand(500));
 
-    private static final int WILD_TICKS = 1500;
+    private static final int WILD_TICKS = 1500, FIGHT_TICKS = 1500;
 
     private static boolean started, done;
     private static DigimonSpecies species;
+    private static List<DigimonSpecies> queue;
+    private static List<Stretch> stretches;
+    private static int speciesIndex, stretchIndex;
+    private static DigimonEntity foe;
     private static Stretch stretch;
     private static int tick, legIndex, legTick;
     private static DigimonEntity body;
@@ -91,7 +99,7 @@ public final class LocomotionScenario {
     static void tick(ServerLevel level, String name) {
         if (done) return;
         try {
-            if (!started) { if (!setup(level, name)) return; begin(level, Stretch.WILD_ALONE); return; }
+            if (!started) { if (!setup(level, name)) return; begin(level, stretches.get(0)); return; }
             purge(level);
             step(level);
         } catch (RuntimeException e) {
@@ -111,8 +119,16 @@ public final class LocomotionScenario {
         }
         if (!loaded) return false;
         started = true;
-        species = DigimonSpeciesRegistry.getOrThrow(Constants.id(name.isEmpty() ? "agumon" : name));
-        if (species.locomotion().groundGait() == null) throw new IllegalStateException(species.id() + " has no ground gait");
+        if (name.equals("all")) queue = DigimonSpeciesRegistry.all().stream()
+                .filter(s -> s.locomotion().groundGait() != null && s.body().serpent() == null)
+                .sorted(java.util.Comparator.comparing(s -> s.id().getPath())).toList();
+        else queue = java.util.Arrays.stream((name.isEmpty() ? "agumon" : name).split(","))
+                .map(id -> DigimonSpeciesRegistry.getOrThrow(Constants.id(id.trim()))).toList();
+        for (DigimonSpecies s : queue) if (s.locomotion().groundGait() == null) throw new IllegalStateException(s.id() + " has no ground gait");
+        String only = System.getenv("DIGICUBE_LOCOMOTION_ONLY");
+        stretches = only == null || only.isBlank() ? List.of(Stretch.values())
+                : java.util.Arrays.stream(only.split(",")).map(s -> Stretch.valueOf(s.trim().toUpperCase(Locale.ROOT))).toList();
+        species = queue.get(0);
         com.digicube.spawn.WildSpawner.clear(level);
         build(level);
         parties = PartySavedData.get(level.getServer());
@@ -121,7 +137,7 @@ public final class LocomotionScenario {
         } catch (IOException e) {
             throw new IllegalStateException("cannot write the trace", e);
         }
-        trace.println("stretch,tick,x,y,z,yaw,body,head,cx,cz,cyaw,chead,pace,amount,run,ahead,back,left,right,pivot,phase,ground,hcol,nav,goals,ox,oz,zza,xxa,speed,vx,vz,wanted,rshare,pitch");
+        trace.println("species,stretch,tick,x,y,z,yaw,body,head,cx,cz,cyaw,chead,pace,amount,run,ahead,back,left,right,pivot,phase,ground,hcol,nav,goals,ox,oz,zza,xxa,speed,vx,vz,wanted,rshare,pitch,ownway,attacking,attack");
         level.getServer().tickRateManager().requestGameToSprint(60000);
         return true;
     }
@@ -143,7 +159,7 @@ public final class LocomotionScenario {
 
     private static void purge(ServerLevel level) {
         if (tick % 40 != 0) return;
-        for (Entity e : level.getEntities((Entity) null, ARENA)) if (e != body && e != standIn && !(e instanceof ServerPlayer)) e.discard();
+        for (Entity e : level.getEntities((Entity) null, ARENA)) if (e != body && e != foe && e != standIn && !(e instanceof ServerPlayer)) e.discard();
     }
 
     private static void begin(ServerLevel level, Stretch next) {
@@ -151,6 +167,7 @@ public final class LocomotionScenario {
             if (stretch == Stretch.PARTNER) PartyManager.disconnect(standIn);
             body.discard();
         }
+        if (foe != null) { foe.discard(); foe = null; }
         if (standIn != null && next != Stretch.PARTNER) { leave(level, standIn); standIn = null; }
         stretch = next;
         tick = 0;
@@ -164,12 +181,21 @@ public final class LocomotionScenario {
             }
             case PARTNER -> {
                 standIn = join(level, "LocoTamer", new Vec3(.5, FLOOR, -7.5));
+                // A Champion given directly has no Rookie to return to. Only creative deploys it.
+                if (species.stage() == com.digicube.digimon.DigimonStage.ADULT)
+                    standIn.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
                 DigimonEntity digimon = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
                 digimon.initializeAs(species, 20);
                 PartyMember member = PartyManager.give(standIn, digimon);
                 body = PartyManager.live(parties, member);
                 if (body == null) throw new IllegalStateException("the partner did not come out");
                 body.snapTo(new Vec3(2.5, FLOOR, -7.5), 0, 0);
+            }
+            case FIGHT -> {
+                body = DigimonEntity.spawnWild(level, species, 20, new Vec3(.5, FLOOR, .5));
+                foe = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("agumon")), 20, new Vec3(6.5, FLOOR, .5));
+                foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(10_000);
+                foe.setHealth(foe.getMaxHealth());
             }
         }
         body.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(10_000);
@@ -185,23 +211,32 @@ public final class LocomotionScenario {
     private static void step(ServerLevel level) {
         tick++;
         body.setHealth(body.getMaxHealth());
+        if (foe != null) {
+            // a sparring fight neither ends nor wanders off: both kept whole, each on the other
+            foe.setHealth(foe.getMaxHealth());
+            if (body.getTarget() != foe) body.setTarget(foe);
+            if (foe.getTarget() != body) foe.setTarget(body);
+        }
         if (stretch == Stretch.PARTNER) driveTamer();
         else if (standIn != null) standIn.setPos(6.5, FLOOR, .5);
         view.tick(body);
         metrics.sample(body, view, standIn, stretch == Stretch.PARTNER);
         traceRow();
-        boolean over = stretch == Stretch.PARTNER ? legIndex >= SCRIPT.size() : tick >= WILD_TICKS;
+        boolean over = stretch == Stretch.PARTNER ? legIndex >= SCRIPT.size() : tick >= (stretch == Stretch.FIGHT ? FIGHT_TICKS : WILD_TICKS);
         if (!over) return;
-        String line = metrics.verdict();
-        if (!line.startsWith("PASS")) failed++;
+        String line = species.id().getPath() + " " + metrics.verdict();
+        if (!metrics.verdict().startsWith("PASS")) failed++;
         verdicts.add(line);
         Constants.LOG.info("[locomotion] {}", line);
         metrics.examples().forEach(e -> Constants.LOG.info("[locomotion]   {}", e));
-        switch (stretch) {
-            case WILD_ALONE -> begin(level, Stretch.WILD_WATCHED);
-            case WILD_WATCHED -> begin(level, Stretch.PARTNER);
-            case PARTNER -> finish(level);
+        if (++stretchIndex < stretches.size()) { begin(level, stretches.get(stretchIndex)); return; }
+        if (++speciesIndex < queue.size()) {
+            species = queue.get(speciesIndex);
+            stretchIndex = 0;
+            begin(level, stretches.get(0));
+            return;
         }
+        finish(level);
     }
 
     /** Moves the stand-in tamer along {@link #SCRIPT}, as a player's client would move them (a pace, a facing, a sprint). */
@@ -249,12 +284,14 @@ public final class LocomotionScenario {
         var g = view.gait;
         float[] s = g.shares(1);
         Vec3 owner = standIn == null ? Vec3.ZERO : standIn.position();
-        trace.printf(Locale.ROOT, "%s,%d,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.4f,%.4f,%.2f,%.2f,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%s,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.3f,%.2f%n",
-                stretch.name().toLowerCase(Locale.ROOT), tick, body.getX(), body.getY(), body.getZ(), body.getYRot(), body.yBodyRot, body.getYHeadRot(),
+        trace.printf(Locale.ROOT, "%s,%s,%d,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.4f,%.4f,%.2f,%.2f,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%s,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.3f,%.2f,%d,%d,%s%n",
+                species.id().getPath(), stretch.name().toLowerCase(Locale.ROOT), tick, body.getX(), body.getY(), body.getZ(), body.getYRot(), body.yBodyRot, body.getYHeadRot(),
                 view.x, view.z, view.yaw, view.head, view.pace, g.amount(1), g.run(1), s[0], s[1], s[2], s[3], g.pivotTurn(1), g.phase(1),
                 body.onGround() ? 1 : 0, body.horizontalCollision ? 1 : 0, body.getNavigation().isDone() ? 0 : 1,
                 body.runningGoals().replace(',', ';'), owner.x, owner.z, body.zza, body.xxa, body.getSpeed(),
-                body.getDeltaMovement().x, body.getDeltaMovement().z, body.getMoveControl().hasWanted() ? 1 : 0, g.runShare(1), body.getXRot());
+                body.getDeltaMovement().x, body.getDeltaMovement().z, body.getMoveControl().hasWanted() ? 1 : 0, g.runShare(1), body.getXRot(),
+                body.getMoveControl() instanceof com.digicube.entity.ai.DigimonMoveControl c && c.walksOwnWay() ? 1 : 0, body.isAttacking() ? 1 : 0,
+                body.getActiveAttack() == null ? "" : body.getActiveAttack().id());
     }
 
     private static void finish(ServerLevel level) {
@@ -264,22 +301,27 @@ public final class LocomotionScenario {
             if (stretch == Stretch.PARTNER) PartyManager.disconnect(standIn);
             leave(level, standIn);
         }
+        if (foe != null) foe.discard();
+        verdicts.stream().filter(v -> !v.contains(" PASS ")).forEach(v -> Constants.LOG.info("[locomotion] failed: {}", v.substring(0, Math.min(160, v.length()))));
         Constants.LOG.info("[scenario] {} locomotion_checks {} {} of {} stretches", failed == 0 ? "PASS" : "FAIL",
-                species == null ? "?" : species.id().getPath(), verdicts.size() - failed, verdicts.size());
+                queue == null ? "?" : queue.size() == 1 ? queue.get(0).id().getPath() : queue.size() + " species", verdicts.size() - failed, verdicts.size());
         level.getServer().halt(false);
     }
 
     // ---------------------------------------------------------------------------------------------------------- stand-ins
 
     /** A stand-in player with no client: in the player list (so partners find their tamer and wild ones look at them). */
-    private static ServerPlayer join(ServerLevel level, String name, Vec3 at) {
+    static ServerPlayer join(ServerLevel level, String name, Vec3 at) { return join(level, name, at, packet -> {}); }
+
+    /** A stand-in player whose packets, as the server sends them, go to {@code sent}. */
+    static ServerPlayer join(ServerLevel level, String name, Vec3 at, java.util.function.Consumer<net.minecraft.network.protocol.Packet<?>> sent) {
         MinecraftServer server = level.getServer();
         var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), name);
         ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) { sent.accept(packet); }
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) { sent.accept(packet); }
+            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) { sent.accept(packet); }
             @Override public boolean isConnected() { return true; }
             @Override public void flushChannel() {}
         };
@@ -292,7 +334,7 @@ public final class LocomotionScenario {
         return player;
     }
 
-    private static void leave(ServerLevel level, ServerPlayer player) {
+    static void leave(ServerLevel level, ServerPlayer player) {
         level.getServer().getPlayerList().getPlayers().remove(player);
         level.getServer().getPlayerList().getPlayersByUUID().remove(player.getUUID());
         player.discard();
@@ -376,6 +418,12 @@ public final class LocomotionScenario {
         int standingTurnTicks, standingTurns, smallTurns;
         double near = Double.MAX_VALUE, far, ownerDistanceSum;
         int ownerSamples, crabRun, treadRun, shuffleRun;
+        /** A sideways or backward walk under way, blocks, and the ticks spent past a step or two of it. */
+        double asideWalk, backWalk;
+        int longAside, longBack;
+        final double asideMost, backMost;
+        /** A body made to walk side-on (a crab: {@code travel_facing}) is never counted for it. */
+        final boolean sideOn;
         final List<String> examples = new ArrayList<>();
 
         Metrics(String name, DigimonSpecies species) {
@@ -383,6 +431,11 @@ public final class LocomotionScenario {
             walk = species.locomotion().groundGait();
             scale = species.body().modelScale();
             look = Look.of(species.id().getPath());
+            sideOn = species.locomotion().travelFacing() != null;
+            // a step or two aside, a few back: a little over what a body takes before it turns to walk its way
+            double width = species.body().dimensions().width();
+            asideMost = .7 + .6 * width;
+            backMost = 1.6 + .9 * width;
         }
 
         void sample(DigimonEntity body, ClientView view, ServerPlayer owner, boolean partner) {
@@ -402,6 +455,14 @@ public final class LocomotionScenario {
             boolean crabbing = !fighting && view.pace > .1 * full && amount > .25 && (s[2] + s[3]) * (1 - run) > .3;
             if (crabbing) { crab++; if (crabRun++ == 0) example("crab", body, view, owner); } else crabRun = 0;
             if (!fighting && amount > .25 && s[1] * (1 - run) > .3) back++;
+            // a long walk sideways or backward, fighting or not (a step or two aside, a dodge, a step back are natural); a move's
+            // clip draws the legs while it plays and a leap's in the air, so their travel is theirs and ends the walk
+            boolean drawn = !body.isAttacking() && body.onGround();
+            boolean aside = drawn && view.pace > .1 * full && amount > .25 && (s[2] + s[3]) * (1 - run) > .3, backing = drawn && view.pace > .1 * full && amount > .25 && s[1] * (1 - run) > .3;
+            asideWalk = aside ? asideWalk + view.pace : 0;
+            backWalk = backing ? backWalk + view.pace : 0;
+            if (!sideOn && asideWalk > asideMost) { if (longAside++ == 0 || longAside % 100 == 0) example("long aside", body, view, owner); }
+            if (!sideOn && backWalk > backMost) { if (longBack++ == 0 || longBack % 100 == 0) example("long back", body, view, owner); }
             float step = g.phase(1) - g.phase(0);
             // a treadmill: the legs stepping while the body hardly moves, nor turns, kept up (a stop's last step settles
             // over a couple of ticks)
@@ -462,18 +523,21 @@ public final class LocomotionScenario {
         List<String> examples() { return examples; }
 
         String verdict() {
-            int crabMax = moving / 100, treadMax = ticks / 200, shuffleMax = ticks / 100, jerkMax = ticks / 200;
+            int crabMax = sideOn ? Integer.MAX_VALUE : moving / 100, treadMax = ticks / 200, shuffleMax = ticks / 100, jerkMax = ticks / 200, longMax = moving / 100;
             boolean wild = !name.equals("partner");
             double meanDistance = ownerSamples == 0 ? 0 : ownerDistanceSum / ownerSamples;
-            boolean pass = crab <= crabMax && treadmill <= treadMax && shuffle <= shuffleMax && smallTurns <= 2 && headJumps == 0
+            // a fight is judged on where the feet go only: its look, its quick squaring up and its feints are a fight's own
+            boolean fight = name.equals("fight");
+            boolean pass = fight ? longAside <= longMax && longBack <= longMax : crab <= crabMax && longAside <= longMax && longBack <= longMax && treadmill <= treadMax && shuffle <= shuffleMax && smallTurns <= 2 && headJumps == 0
                     && headJerks <= jerkMax && (!wild || running <= moving / 10) && (wild || teleports == 0 && meanDistance < 7);
             return String.format(Locale.ROOT,
-                    "%s %s: %d ticks, moving %d (at a run %d, strolling at %.3f blocks a tick), crab %d (at most %d), backing %d, treadmill %d (at most %d), "
+                    "%s %s: %d ticks, moving %d (at a run %d, strolling at %.3f blocks a tick), crab %d (at most %d), backing %d, "
+                            + "long aside %d, long back %d (each at most %d), treadmill %d (at most %d), "
                             + "stop slides %d, shuffle %d (at most %d), turns on the spot %d (under 15 deg %d, at most 2), pivot ticks %d, "
                             + "head fastest %.1f deg/tick (jumps past 11: %d), sharpest change %.1f (jerks past 6: %d, at most %d), "
                             + "fastest turn walking %.1f deg/tick, teleports %d, fighting %d%s",
                     pass ? "PASS" : "FAIL", name, ticks, moving, running, strollSamples == 0 ? 0 : strollPace / strollSamples, crab, crabMax, back,
-                    treadmill, treadMax, stopSlide, shuffle, shuffleMax, standingTurns, smallTurns, pivotTicks, headMax, headJumps, headAccelMax,
+                    longAside, longBack, longMax, treadmill, treadMax, stopSlide, shuffle, shuffleMax, standingTurns, smallTurns, pivotTicks, headMax, headJumps, headAccelMax,
                     headJerks, jerkMax, walkTurnMax, teleports, attacking,
                     ownerSamples == 0 ? "" : String.format(Locale.ROOT, ", from the tamer %.1f to %.1f blocks (mean %.1f)", near, far, meanDistance));
         }

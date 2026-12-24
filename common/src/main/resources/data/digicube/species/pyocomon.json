@@ -1,0 +1,67 @@
+{
+  "stage": "baby_ii",
+  "attribute": "free",
+  "base_health": 12,
+  "base_attack": 2,
+  "base_defence": 2,
+  "base_speed": 0.25,
+  "attacks": [
+    "petal_slam",
+    "bubble_blow"
+  ],
+  "attack_motion": {
+    "bubble_blow": "pyocomon_bubbles"
+  },
+  "evolutions": [
+    {
+      "target": "digicube:muchomon",
+      "min_level": 10,
+      "raising": {
+        "foe": "vaccine",
+        "place": "forest"
+      }
+    },
+    {
+      "target": "digicube:piyomon",
+      "min_level": 10,
+      "raising": {
+        "foe": "virus",
+        "place": "hot"
+      }
+    }
+  ],
+  "body": {
+    "model_scale": 0.375,
+    "width": 0.7,
+    "height": 0.8,
+    "eye_height": 0.26
+  },
+  "locomotion": {
+    "follow_start_distance": 3.5,
+    "follow_stop_distance": 1.75,
+    "walk_speed": 1.15,
+    "run_speed": 1.15,
+    "swim_speed": 0,
+    "stroll_pace": 0.04,
+    "ground_gait": {
+      "cycle_ticks": 8,
+      "stride": 0.6875,
+      "run_cycle_ticks": 8,
+      "run_stride": 3.8125,
+      "side_stride": 0.5625,
+      "back_stride": 0.5625,
+      "max_playback_rate": 2.2,
+      "run_from": 0.06,
+      "run_until": 0.05,
+      "pivot_reach": 0.1488,
+      "pivot_stride": 0.3879,
+      "run_lattice": true,
+      "cadence_rise": 0.4
+    }
+  },
+  "tactics": {
+    "prefer_close": true,
+    "fight_speed": 1.5,
+    "close_in": 28
+  }
+}

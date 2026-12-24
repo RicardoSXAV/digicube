@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A blow that throws its victim ({@code "launch": {"speed": s, "lift": l}} on a pounce or a kinetic shot): in place of
+ * A blow that throws its victim ({@code "launch": {"speed": s, "lift": l}} on a pounce, a kinetic shot or an authored blow): in place of
  * vanilla's knockback, which pushes about half a block and lifts at most 0.4 blocks a tick and only off the ground, the
  * victim leaves along the blow at {@code speed} blocks a tick and up at {@code lift} (its own way, and any push the hit gave
  * it, are replaced; a faster rise of its own is kept), both less its knockback resistance. The motion is synced at once, so
@@ -28,10 +28,15 @@ public record Launch(float speed, float lift) {
         return new Launch(GsonHelper.getAsFloat(launch, "speed"), GsonHelper.getAsFloat(launch, "lift", 0));
     }
 
-    /** The launch a kinetic shot's hit throws its victim with, or null (a pounce's is its own, {@link PounceAttacks.Spec#launch}). */
+    /**
+     * The launch a kinetic shot's or an authored blow's hit throws its victim with, or null (a pounce's is its own,
+     * {@link PounceAttacks.Spec#launch}).
+     */
     public static Launch of(DigimonAttack attack) {
         var shot = KineticAttacks.get(attack);
-        return shot == null ? null : shot.launch();
+        if (shot != null) return shot.launch();
+        var authored = AuthoredAttacks.get(attack);
+        return authored == null ? null : authored.launch();
     }
 
     /**

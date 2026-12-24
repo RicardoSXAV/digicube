@@ -172,8 +172,26 @@ public final class EvolutionScenario {
                 check(late.equals(tracked)&&level.getGameTime()+80-late.start()==80,"late observer uses current phase");
                 waitUntil=now+EvolutionTimeline.LONG.duration();
             }
-            case 1 -> {check(partner.getSpeciesId().equals(target),"route long committed");check(partner.getUUID().equals(member.id()),"route UUID stable");EvolutionController.revert(partner);waitUntil=now+16;}
-            case 2 -> {check(partner.getSpeciesId().equals(source.id()),"route return committed");waitUntil=now+200;}
+            case 1 -> {
+                check(partner.getSpeciesId().equals(target), "route long committed " + target);
+                check(partner.getUUID().equals(member.id()), "route UUID stable");
+                // A permanently airborne Champion must return through the Digivice.
+                if (partner.neverLands() && partner.isFlyingMovement()) {
+                    check(EvolutionController.revert(partner).endsWith("land"), "in-flight return blocked " + target);
+                    check(PartyManager.select(owner, member.id(), -1).isEmpty() && member.species().equals(source.id()),
+                            "recall restores the Rookie " + source.id());
+                    check(PartyManager.select(owner, member.id(), 0).isEmpty(), "redeploy " + source.id());
+                    partner = data.live.get(member.id());
+                    check(partner != null && partner.getUUID().equals(member.id()), "redeployed UUID stable");
+                    partner.setNoAi(true);
+                    partner.setPos(0, 301, 0);
+                    partner.setOnGround(true);
+                } else {
+                    check(EvolutionController.revert(partner).isEmpty(), "return accepted " + target + " " + partner.evolution().rejection);
+                }
+                waitUntil = now + 16;
+            }
+            case 2 -> {check(partner.getSpeciesId().equals(source.id()),"route return committed " + target);waitUntil=now+200;}
             case 3 -> {
                 for(var other:EvolutionRules.targets(source.id(),20))if(!other.equals(target))check(EvolutionController.evolve(partner,other).endsWith("locked"),"route sibling locked");
                 check(EvolutionController.evolve(partner,null).isEmpty()&&partner.evolution().duration==32,"route repeat accepted");waitUntil=now+42;
@@ -263,6 +281,34 @@ public final class EvolutionScenario {
                 check(member.species().equals(agumon)&&member.level()==20,"stored as an Agumon");
                 pass("evolution_growth","TAMER: L9 refused; L10 Koromon chooses Betamon or Agumon, recall mid-way keeps Koromon, Agumon committed for good with no DigiSoul and an open Champion choice");
                 waitUntil=now;
+            }
+            case 3 -> {
+                var fresh = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
+                fresh.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("pyocomon")), 10);
+                member = PartyManager.give(owner, fresh);
+                partner = data.live.get(member.id());
+                partner.setNoAi(true);
+                partner.setPos(0, 301, 0);
+                partner.setOnGround(true);
+                check(PartyEvolution.action(owner, member.id(), "evolve", 0, null).endsWith("choose"), "Yokomon has two choices");
+                check(PartyEvolution.action(owner, member.id(), "evolve", 0, Constants.id("piyomon")).isEmpty(), "Biyomon growth");
+                waitUntil = now + EvolutionTimeline.LONG.duration();
+            }
+            case 4 -> {
+                check(partner.getSpeciesId().equals(Constants.id("piyomon")) && partner.getLevel() == 10, "Biyomon committed");
+                check(PartyEvolution.action(owner, member.id(), "level", 20, null).isEmpty(), "Biyomon level 20");
+                check(PartyEvolution.action(owner, member.id(), "evolve", 0, Constants.id("birdramon")).isEmpty(), "Birdramon accepted");
+                waitUntil = now + EvolutionTimeline.LONG.duration();
+            }
+            case 5 -> {
+                check(partner.getSpeciesId().equals(Constants.id("birdramon")), "Birdramon committed");
+                check(EvolutionController.revert(partner).isEmpty(), "Birdramon return accepted");
+                waitUntil = now + 16;
+            }
+            case 6 -> {
+                check(partner.getSpeciesId().equals(Constants.id("piyomon")) && partner.getUUID().equals(member.id()), "Biyomon return");
+                PartyManager.select(owner, member.id(), -1);
+                pass("evolution_biyomon", "TAMER Yokomon -> Biyomon L10 -> Birdramon L20 -> Biyomon, stable UUID");
             }
             default -> tamer(level,now);
         }

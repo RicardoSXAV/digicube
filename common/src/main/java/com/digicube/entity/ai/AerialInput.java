@@ -4,7 +4,7 @@ package com.digicube.entity.ai;
  * Movement axes and view direction retain vanilla vehicle transport.
  * @param ascend vanilla jump is held
  * @param brake a menu has suspended movement input
- * @param boost the sprint key is held (agile flight beats the wings on full)
+ * @param boost the pilot requests thrust by sprinting or double tapping forward
  * @param descend the dive key is held (agile flight sinks)
  */
 public record AerialInput(boolean ascend, boolean brake, boolean boost, boolean descend) {

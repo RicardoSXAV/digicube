@@ -37,10 +37,41 @@ public final class FlightRegressionTest {
             tiring=new DigimonFlight(d.speed(),d.capacityTicks(),d.rechargeTicks(),d.restTicks(),d.restartFraction(),d.landingReserveTicks(),
                     d.minimumFlightTicks(),d.startDistance(),d.stopDistance(),d.cruiseHeight(),d.clearanceWidth(),d.clearanceHeight(),
                     d.costs(),d.timing(),d.sortie(),false);
-            reserve();endless();decisions();steering();timeline();
+            reserve();endless();decisions();steering();timeline();feathered();
             Constants.LOG.info("Flight regression passed: fuel, endless wings, restart hysteresis, persistence, trigger gates, steering, transitions and descent.");
         }finally {Util.shutdownExecutors();}
     }
+    private static void feathered() {
+        var p = DigimonSpeciesRegistry.getOrThrow(Constants.id("birdramon")).body().mount().orElseThrow().flight();
+        var none = AerialInput.NONE;
+        Vec3 v = Vec3.ZERO;
+        for (int t = 0; t < 32; t++) v = FeatherFlight.fly(p, v, 0, 0, 1, 0, none, 80);
+        check(Math.abs(v.z - p.cruiseSpeed()) < .001, "powered cruise");
+        for (int t = 0; t < 36; t++) v = FeatherFlight.fly(p, v, 0, 78, 1, 0, none, 80);
+        check(v.length() > p.cruiseSpeed() * 2 && v.length() <= p.agility().maxSpeed() + 1e-6, "bounded dive");
+        Vec3 fast = v;
+        for (int t = 0; t < 16; t++) v = FeatherFlight.fly(p, v, 0, -35, 1, 0, none, 80);
+        check(v.y > .2 && v.length() > p.cruiseSpeed() && v.length() < fast.length(), "pull up with stored speed");
+        double height = 10;
+        for (int t = 0; t < 32; t++) {
+            fast = FeatherFlight.fly(p, fast, 0, 82, 1, 0, none, height);
+            height += fast.y;
+            check(height > 1.3, "pull out early");
+        }
+        check(fast.z > p.cruiseSpeed() && Math.abs(fast.y) < .01, "carry momentum over the surface");
+        check(FeatherFlight.heading(p, 0, 90, 1.9) < FeatherFlight.heading(p, 0, 90, .5), "wider fast turn");
+        Vec3 hover = new Vec3(0, p.climbSpeed(), 0);
+        for (int t = 0; t < 10; t++) hover = FeatherFlight.fly(p, hover, 0, 0, 0, 0, none, 15);
+        check(hover.length() < 1e-6, "releasing a vertical climb holds the hover");
+        double side = 0, lift = 0;
+        for (int i = 0; i < p.agility().rollTicks(); i++) {
+            Vec3 arc = FeatherFlight.roll(p, Vec3.ZERO, 0, -1, i, 10);
+            side += arc.x;
+            lift += arc.y;
+        }
+        check(side < -4 && Math.abs(lift) < .001, "right roll returns to altitude");
+    }
+
     private static void reserve() {
         var data=tiring;var tank=new FlightReserve(data);
         check(tank.ready() && tank.fraction()==1,"initial full tank");

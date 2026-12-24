@@ -20,7 +20,18 @@ public final class SpeciesRegressionTest {
             DigimonSpeciesBootstrap.registerBuiltIn();
             com.digicube.entity.ConstrictionRegressionTest.run();
             CompoundAttacksRegressionTest.run();
-            check(DigimonSpeciesRegistry.size() == 28, "all bundled species loaded");
+            CounterAttacksRegressionTest.run();
+            check(DigimonSpeciesRegistry.size() == 33, "all bundled species loaded");
+            var helper = DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon"));
+            check(helper.canFight() && helper.attacks().size() == 2 && helper.body().mount().isEmpty() && helper.locomotion().canFly()
+                    && helper.locomotion().partyGlide() && helper.locomotion().groundGait().directional(),
+                    "Biyomon walks, flies and catches a falling player with two attacks and no seat");
+            var bird = DigimonSpeciesRegistry.getOrThrow(Constants.id("birdramon"));
+            var saddle = bird.body().mount().orElseThrow();
+            check(bird.attacks().stream().map(a -> a.id().getPath()).toList().equals(List.of("meteor_wing", "fire_flap"))
+                    && saddle.riderAttacks().stream().map(RiderAttack::attack).toList().equals(bird.attacks().stream().map(DigimonAttack::id).toList())
+                    && bird.attacks().stream().allMatch(WingCasts::allowed) && saddle.flight().feathered()
+                    && bird.locomotion().groundGait().directional(), "Birdramon walks and carries a rider with both wing casts");
             var monochromon = DigimonSpeciesRegistry.getOrThrow(Constants.id("monochromon"));
             var monochromonGait = monochromon.locomotion().groundGait();
             var monochromonRiding = monochromon.body().mount().orElseThrow().riderAttacks();
@@ -253,6 +264,20 @@ public final class SpeciesRegressionTest {
                     "Flipper Slap alternates flippers once per cast; Bubbles leaves Bukamon's own mouth");
             check(routes(pukamon).equals(List.of(Evolution.atLevel(Constants.id("gomamon"), 10), Evolution.atLevel(Constants.id("ganimon"), 10))),
                     "Bukamon grows into Gomamon or Crabmon at level 10");
+            var pyocomon = DigimonSpeciesRegistry.getOrThrow(Constants.id("pyocomon"));
+            var petals = pyocomon.attacks().getFirst();
+            var yokomonBubbles = pyocomon.attacks().get(1);
+            check(pyocomon.stage() == DigimonStage.BABY_II && pyocomon.attribute() == DigimonAttribute.FREE && routes(pyocomon).equals(List.of(
+                    Evolution.atLevel(Constants.id("muchomon"), 10), Evolution.atLevel(helper.id(), 10)))
+                    && routes(helper).equals(List.of(Evolution.atLevel(bird.id(), 20)))
+                    && pyocomon.baseSpeed() == mochimon.baseSpeed() && pyocomon.locomotion().walkSpeed() == mochimon.locomotion().walkSpeed()
+                    && pyocomon.baseHealth() == mochimon.baseHealth(), "Yokomon is a Baby II at Motimon's pace with two Rookies at 10 and Birdramon via Biyomon at 20");
+            check(petals.kind() == DigimonAttack.Kind.BOX_SWEEP && AuthoredAttacks.get(petals).maxHits() == 1 && CrackMark.charges(petals) == 0
+                    && yokomonBubbles.id().equals(bubble.id()) && yokomonBubbles.power() == bubble.power() && yokomonBubbles.motion() != null
+                    && yokomonBubbles.motion() != inflatedBubbles.motion(), "Petal Slam lands once; Bubbles leaves Yokomon's own mouth");
+            var hops = pyocomon.locomotion().groundGait();
+            check(pyocomon.locomotion().strollPace() < hops.runUntil() && hops.runSpeed(pyocomon.body().modelScale()) > hops.runFrom(),
+                    "Yokomon strolls on its roots and hops at its travelling pace");
             check(tsunomon.body().equals(koromon.body()) && tsunomon.baseSpeed() == koromon.baseSpeed(),
                     "shared model scale and follow speed");
             check(routes(koromon).equals(List.of(Evolution.atLevel(Constants.id("agumon"), 10), Evolution.atLevel(Constants.id("betamon"), 10))),
