@@ -507,6 +507,8 @@ final class MuchomonScenario {
             sturdy(player);
         }
         @Override public Boolean tick(ServerLevel level, int tick) {
+            // A player in the dark arena draws monsters into it, and he rightly dances for one that comes at him.
+            for (Mob other : level.getEntitiesOfClass(Mob.class, ARENA, other -> other != dancer)) other.discard();
             dancer.setTarget(player);
             player.setHealth(player.getMaxHealth());
             // a stand-in player is never ticked by a connection: its effects wear off here, as a real one's would
