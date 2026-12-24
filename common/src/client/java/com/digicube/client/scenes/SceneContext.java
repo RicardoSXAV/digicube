@@ -43,6 +43,7 @@ public final class SceneContext {
     private Runnable afterCapture = () -> {};
     private Consumer<Runnable> renderScope = Runnable::run;
     private Function<NativeImage, String> check = image -> null;
+    private Predicate<NativeImage> redraw = image -> false;
 
     SceneContext(Minecraft minecraft) {
         this.minecraft = minecraft;
@@ -185,6 +186,18 @@ public final class SceneContext {
     /** What the scene's check finds wrong with {@code image}, or null. */
     String problem(NativeImage image) {
         return check.apply(image);
+    }
+
+    /**
+     * Draws the scene again, writing nothing yet, for as long as {@code redraw} answers true to the image it would keep:
+     * it changes what the next one draws, a body's size say. The image it lets through is written and checked.
+     */
+    public void redrawWhile(Predicate<NativeImage> redraw) {
+        this.redraw = redraw;
+    }
+
+    boolean redraws(NativeImage image) {
+        return redraw.test(image);
     }
 
     int pointerX() {

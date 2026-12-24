@@ -35,9 +35,14 @@ import java.util.Set;
  * {@code DIGICUBE_NEUTRAL=true} removes attribute advantage in that test process only.
  *
  * <p>{@code balance:<a>_vs_<b>} hands over to {@link BalanceScenario}: real fights to the death, many rounds.
+ *
+ * <p>The bare names {@code combat} and {@code balance} run {@link #BARE_PAIR}: its rehearsal, and its balance fight ending
+ * with a {@code [scenario]} verdict too.
  */
 public final class CombatScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    /** The fight behind the names {@code combat} and {@code balance} given with no pair. */
+    private static final String BARE_PAIR = "agumon_vs_gabumon";
     private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
     private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
@@ -53,9 +58,12 @@ public final class CombatScenario {
     private static boolean blockedScenario;
     /** Chunks each way from the origin that the arenas stand on, and the ticks a scenario waits for them at most. */
     private static final int ARENA_REACH = 2, ARENA_TIMEOUT = 20 * 30;
-    /** Scenarios that stage nothing on an arena round the origin, so wait for none. */
-    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "clip_viewer_checks", "dump", "mark_tracker_checks",
-            "mode_checks", "spawn_checks");
+    /**
+     * Scenarios that look for no entity round the origin, so wait for none of its chunks. An entity spawned before its chunk
+     * loads is in the level, yet no search finds it.
+     */
+    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "dump", "mark_tracker_checks", "mode_checks",
+            "spawn_checks");
     private static boolean arenaReady = NAME == null || NO_ARENA.contains(NAME);
     private static int arenaWait;
     private static boolean started, done;
@@ -139,10 +147,12 @@ public final class CombatScenario {
         if (NAME.equals("evolution_checks")) { com.digicube.party.EvolutionScenario.tick(level); return; }
         if (NAME.equals("scan_checks")) { com.digicube.scan.ScanScenario.tick(level); return; }
         if (NAME.equals("tamer_checks")) { com.digicube.party.TamerScenario.tick(level); return; }
+        if (NAME.equals("leave_checks")) { com.digicube.party.LeaveScenario.tick(level); return; }
         if (NAME.equals("spawn_checks")) { com.digicube.spawn.SpawnScenario.tick(level); return; }
         if (NAME.equals("dump")) { DumpScenario.tick(level); return; }
         if (NAME.equals("mark_tracker_checks")) { MarkTrackerScenario.tick(level); return; }
-        if (NAME.startsWith("balance:")) { BalanceScenario.tick(level, NAME.substring(8)); return; }
+        if (NAME.startsWith("balance:")) { BalanceScenario.tick(level, NAME.substring(8), false); return; }
+        if (NAME.equals("balance")) { BalanceScenario.tick(level, BARE_PAIR, true); return; }
         try {
             if (!started) start(level);
             else observe(level);
@@ -172,7 +182,7 @@ public final class CombatScenario {
 
     private static void start(ServerLevel level) {
         started = true;
-        String spec = NAME.toLowerCase(Locale.ROOT);
+        String spec = NAME.equals("combat") ? BARE_PAIR : NAME.toLowerCase(Locale.ROOT);
         boolean behind = false;
         for (boolean again = true; again; ) {
             again = false;

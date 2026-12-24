@@ -118,6 +118,7 @@ charge, and sends the normal RIDE request. Its actual rider enables the attack t
 60-tick vanilla mounting hint expires naturally before capture. Only
 the capture samples first person, the fixed viewpoint and local mount age 20. `restored` removes the mount, puts the
 original registries and party back, and restores selection, aim, HUD memory, hand pose, discovery news and hidden state.
+It is captured once the front partner is outlined again, whichever mounted camera the game directory has saved.
 Compare both complete runs image by image on the same graphics fingerprint, including every earlier scene; inspect
 all HUD frames; an exact pixel assertion requires `party_original` and `restored` to match. These fixtures decide no
 timing or visual tolerance.

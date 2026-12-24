@@ -77,7 +77,10 @@ final class GesomonScenario {
         var c=CASES.get(index);ticks++;
         if(target.getHealth()<health-.01)hits++;
         health=target.getHealth();inkSeen|=target.hasEffect(DCEffects.INKED);
-        caster.setTarget(null);caster.setLastHurtByMob(null);caster.getNavigation().stop();
+        // It faces its prey until the blow starts and keeps its enemy while it strikes, as in a fight: with no enemy a
+        // stroll or a glance turns the body away, and the whip then passes a narrow prey.
+        if(ticks<=10){caster.setYRot(c.yaw);caster.yBodyRot=caster.yHeadRot=c.yaw;}
+        caster.setTarget(caster.isAttacking()?target:null);caster.setLastHurtByMob(null);caster.getNavigation().stop();
         caster.setPos(ORIGIN);caster.setOnGround(true);caster.setDeltaMovement(Vec3.ZERO);
         var velocity=new Vec3(c.sideways,0,0).yRot((float)-Math.toRadians(c.yaw));
         if(!target.isRemoved()){target.setPos(start.add(velocity.scale(Math.max(0,ticks-10))));target.setDeltaMovement(velocity);}

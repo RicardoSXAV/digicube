@@ -93,9 +93,8 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public ServerPlayer mortalStandInPlayer(ServerLevel level, GameProfile profile) {
-        // NeoForge's FakePlayer makes die() a no-op, so no fake player can stand in for the real player death the
-        // Digivice checks stage; until a dedicated mortal player exists here, those checks fail loudly.
-        throw new UnsupportedOperationException("NeoForge has no mortal stand-in player: its FakePlayer cannot die");
+        // NeoForge's FakePlayer makes die() a no-op; this player keeps the real one for the deaths the Digivice checks stage.
+        return new NeoForgeMortalStandIn(level, profile);
     }
 
     @Override

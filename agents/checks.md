@@ -11,8 +11,8 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 
 | Scenario | What it stages | Described in |
 |---|---|---|
-| `<caster>_vs_<prey>[@terrain][+duel][+behind]` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
-| `balance:<a>_vs_<b>` | rounds to the death | [Balance runs](testing.md#balance-runs) |
+| `<caster>_vs_<prey>[@terrain][+duel][+behind]`, `combat` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
+| `balance:<a>_vs_<b>`, `balance` | rounds to the death | [Balance runs](testing.md#balance-runs) |
 | `gait_checks[:<species>]` | paces against strides | [Gait checks](testing.md#gait-checks) |
 | `fledgling_checks` | Spiral Twister, both wing charges, collision, orders and landing | [Biyomon](species/piyomon.md#checks) |
 | `party_glide_checks` | short catch-up flight, descent and release from each party slot | [Biyomon](species/piyomon.md#checks) |
@@ -63,6 +63,7 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | NeoForge only: what DigiCube puts on render states is there when they are drawn | [Render data](build-and-run.md#render-data-on-neoforge) |
 | `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
+| `leave_checks` | tamers leaving over a real connection: a line lost in the middle of a tick hands the server no task (five are lost in turn: the game's own threads queue tasks too, so one that adds none is the proof), and a server stops within 30 s under twelve tamers whose lines close at once, its data written | [architecture.md](architecture.md#what-goes-where) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
 With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate frames before
@@ -102,6 +103,9 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 `nativeFledglingTest` in [species/piyomon.md](species/piyomon.md#checks), `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
 NeoForge's client tests and render data check are in [build-and-run.md](build-and-run.md#the-client-tests-on-neoforge).
+
+`:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients a NeoForge server refuses for lacking
+DigiCube (`ClientModCheck`) and that the message reads in English on a client without its translation.
 
 ## Client marks
 

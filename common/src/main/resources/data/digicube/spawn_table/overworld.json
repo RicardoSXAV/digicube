@@ -240,6 +240,15 @@
       "time": "any"
     },
     {
+      "species": "piyomon",
+      "weight": 16,
+      "level": [3, 11],
+      "pack": [1, 2],
+      "regions": ["meadows", "forests", "savannas"],
+      "placement": "land",
+      "time": "day"
+    },
+    {
       "species": "muchomon",
       "weight": 16,
       "level": [3, 11],
@@ -265,6 +274,15 @@
       "regions": ["stony_shores", "windswept_hills", "mountains"],
       "placement": "land",
       "time": "any"
+    },
+    {
+      "species": "birdramon",
+      "weight": 4,
+      "level": [12, 22],
+      "pack": [1, 1],
+      "regions": ["savannas", "badlands"],
+      "placement": "land",
+      "time": "day"
     },
     {
       "species": "airdramon",

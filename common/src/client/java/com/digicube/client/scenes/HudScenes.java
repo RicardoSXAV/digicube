@@ -307,7 +307,10 @@ final class HudScenes {
             context.until(client -> !client.player.isPassenger() && client.level.getEntity(MOUNT_ID) == null
                     && client.options.getCameraType() == CameraType.FIRST_PERSON
                     && session.snapshot().party().equals(original.party())
-                    && client.player.position().distanceToSqr(new Vec3(SceneWorld.X, SceneWorld.Y, SceneWorld.Z)) < 1.0E-8);
+                    && client.player.position().distanceToSqr(new Vec3(SceneWorld.X, SceneWorld.Y, SceneWorld.Z)) < 1.0E-8
+                    // The ride drops the aim: wait until the front partner is outlined again, as in party_original.
+                    && client.level.getEntity(StagedTamer.PARTY.getFirst().id()) instanceof DigimonEntity front
+                    && client.shouldEntityAppearGlowing(front));
             context.until(client -> {
                 client.player.xBob = hand[0]; client.player.xBobO = hand[1];
                 client.player.yBob = hand[2]; client.player.yBobO = hand[3];
