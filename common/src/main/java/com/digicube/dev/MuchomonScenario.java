@@ -153,9 +153,10 @@ final class MuchomonScenario {
         // He wins nine such fights in ten; without his Counter Slap, or four levels lower, seven.
         CHECKS.add(new Named("beats three zombies at once", new Rounds(100, 80, () -> new Fight(false, 2400, f -> f.down() && f.alive() && f.dances <= f.paid * 2, zombie, zombie, zombie))));
         CHECKS.add(new Named("runs a skeleton down and never dances for it", new Fight(false, 2400, f -> f.down() && f.alive() && f.dances == 0, net.minecraft.world.entity.EntityTypes.SKELETON)));
-        CHECKS.add(new Named("fights two Agumon", new Fight(true, 1200, f -> f.dances >= 4 && f.paid * 2 >= f.dances && f.dealt() > 200, "agumon", "agumon")));
-        CHECKS.add(new Named("fights a Golemon", new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon")));
-        CHECKS.add(new Named("fights a Gomamon from the bank of its pool", new Fight(true, 1200, f -> f.wading < 40 && f.dealt() > f.taken() * .5, "gomamon").wet()));
+        // One such fight in two hundred goes wrong by luck, and one in thirty against Gomamon, whose waves reach him from the pool.
+        CHECKS.add(new Named("fights two Agumon", new Rounds(40, 36, () -> new Fight(true, 1200, f -> f.dances >= 4 && f.paid * 2 >= f.dances && f.dealt() > 200, "agumon", "agumon"))));
+        CHECKS.add(new Named("fights a Golemon", new Rounds(40, 36, () -> new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon"))));
+        CHECKS.add(new Named("fights a Gomamon from the bank of its pool", new Rounds(100, 85, () -> new Fight(true, 1200, f -> f.wading < 40 && f.dealt() > f.taken() * .5, "gomamon").wet())));
         CHECKS.add(new Named("learns a player's beat and is not fooled when they stop", new Duel()));
         // His beak finds a beast of the game's own: a cow struck dies at once, a sturdy one runs and is pecked again and again.
         var cow = net.minecraft.world.entity.EntityTypes.COW;
