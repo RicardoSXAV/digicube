@@ -42,7 +42,8 @@ final class AgumonScenario {
             new Case("pepper_breath", "sprint", "villager", SPRINT, 14, .7),
             new Case("pepper_breath", "circle", "villager", WALK, 14, .7),
             new Case("pepper_breath", "radial", "villager", WALK, 12, .8),
-            new Case("pepper_breath", "hop", "villager", WALK, 14, .6),
+            // About four balls in five land on a hopper: over 70 of them, chance alone does not bring the share under .6.
+            new Case("pepper_breath", "hop", "villager", WALK, 70, .6),
             new Case("pepper_breath", "juke", "villager", WALK, 20, .35),
             // Stands until it sees the inhale, then sprints aside for a second, as a player who knows the move does.
             new Case("pepper_breath", "dodge", "villager", SPRINT, 12, 0),
@@ -58,7 +59,7 @@ final class AgumonScenario {
             new Case("pepper_breath", "douse", "villager", 0, 1, 1));
     private static final Vec3 CASTER_START = new Vec3(.5, CombatScenario.FLOOR_Y, -9.5);
     private static final AABB ARENA = new AABB(-14, CombatScenario.FLOOR_Y - 6, -14, 15, CombatScenario.FLOOR_Y + 9, 15);
-    private static final int SETTLE_TICKS = 20, REST_TICKS = 12, TIMEOUT_TICKS = 20 * 90;
+    private static final int SETTLE_TICKS = 20, REST_TICKS = 12, TIMEOUT_TICKS = 20 * 90, TIMEOUT_TICKS_A_SHOT = 90;
     /** Vanilla's jump and fall for a living body: impulse, gravity and air drag per tick. */
     private static final double JUMP = .42, GRAVITY = .08, DRAG = .98;
 
@@ -222,7 +223,7 @@ final class AgumonScenario {
         }
         FLYING.removeIf(ball -> ball.isRemoved() || ball.impacting());
         boolean over = released >= c.shots() && FLYING.isEmpty() && !caster.isAttacking();
-        if (!over && ticks < TIMEOUT_TICKS) return;
+        if (!over && ticks < Math.max(TIMEOUT_TICKS, c.shots() * TIMEOUT_TICKS_A_SHOT)) return;
         double share = released == 0 ? 0 : landed / (double) released;
         boolean pass = released >= c.shots() && share >= c.minimum();
         if (pass) passed++; else failed++;

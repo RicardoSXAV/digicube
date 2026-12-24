@@ -58,9 +58,12 @@ public final class CombatScenario {
     private static boolean blockedScenario;
     /** Chunks each way from the origin that the arenas stand on, and the ticks a scenario waits for them at most. */
     private static final int ARENA_REACH = 2, ARENA_TIMEOUT = 20 * 30;
-    /** Scenarios that stage nothing on an arena round the origin, so wait for none. */
-    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "clip_viewer_checks", "dump", "mark_tracker_checks",
-            "mode_checks", "spawn_checks");
+    /**
+     * Scenarios that look for no entity round the origin, so wait for none of its chunks. An entity spawned before its chunk
+     * loads is in the level, yet no search finds it.
+     */
+    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "dump", "mark_tracker_checks", "mode_checks",
+            "spawn_checks");
     private static boolean arenaReady = NAME == null || NO_ARENA.contains(NAME);
     private static int arenaWait;
     private static boolean started, done;
