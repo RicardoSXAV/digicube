@@ -85,8 +85,8 @@ public final class RenderDataScenario {
     private static final int FIRST_JOIN_TICKS = 60;
     /** Ticks a new body gets to reach the client, the marks last, the cow is watched after them, and the ride lasts. */
     private static final int ARRIVE_TICKS = 20, MARK_TICKS = 80, CLEAR_TICKS = 20, RIDE_TICKS = 40;
-    /** Ticks a mark's flames get to grow, and a turned camera to settle, before the frame is saved. */
-    private static final int SETTLE_TICKS = 10;
+    /** Ticks a mark's flames get to grow before the frame is saved, and how far the tamer looks aside for the last one. */
+    private static final int SETTLE_TICKS = 10, SIDE = 70;
     /** Where the cows stand, in view past the mount. */
     private static final double MARKED_X = 5.5, CONTROL_X = -4.5, COW_Z = 10.5;
     /** Mismatches a body's verdict names. */
@@ -122,7 +122,8 @@ public final class RenderDataScenario {
         private final String name;
         /** Set on the server's thread, before the body is added. */
         private volatile int id = -1;
-        private int frames, wrong, marks, ink, burn, shock, pose, yaw, lean, clean;
+        /** Frames, by what they carried; {@code cleared} are the clean ones after a marked one. */
+        private int frames, wrong, marks, ink, burn, shock, pose, yaw, lean, clean, cleared;
         private final List<String> named = new ArrayList<>();
 
         private Body(String name) {
@@ -137,7 +138,8 @@ public final class RenderDataScenario {
 
         private String counts() {
             return frames + " frames, marks " + marks + ", ink " + ink + ", burn " + burn + ", shock " + shock + ", pose "
-                    + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", wrong " + wrong
+                    + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", cleared " + cleared
+                    + ", wrong " + wrong
                     + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
         }
     }
@@ -190,11 +192,11 @@ public final class RenderDataScenario {
             verdict(reused(minecraft));
             return true;
         });
-        add("watching the marks end", MARK_TICKS + WAIT_LIMIT, minecraft -> marked.clean > 0);
+        add("watching the marks end", MARK_TICKS + WAIT_LIMIT, minecraft -> marked.cleared > 0);
         add("watching the cow after them", WAIT_LIMIT, wait(CLEAR_TICKS));
         add("saving the cow after its marks", WAIT_LIMIT, picture("cow_after"));
         add("the cows' verdicts", WAIT_LIMIT, minecraft -> {
-            verdict(marked, marked.marks > 0 && marked.ink > 0 && marked.burn > 0 && marked.shock > 0 && marked.clean > 0
+            verdict(marked, marked.marks > 0 && marked.ink > 0 && marked.burn > 0 && marked.shock > 0 && marked.cleared > 0
                     && marked.pose + marked.yaw + marked.lean == 0);
             verdict(control, control.clean > 0 && control.clean == control.frames);
             return true;
@@ -208,12 +210,16 @@ public final class RenderDataScenario {
         });
         add("watching the ride", WAIT_LIMIT, wait(RIDE_TICKS));
         add("saving the rider from behind", WAIT_LIMIT, picture("rider_back"));
-        add("turning the camera to the front", WAIT_LIMIT, minecraft -> {
-            minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            return true;
+        // The mount turns after the tamer from the next tick on: the frames until then show both from the side.
+        boolean[] aside = {false};
+        add("looking aside", WAIT_LIMIT, minecraft -> {
+            if (aside[0]) return true;
+            minecraft.player.setYRot(minecraft.player.getYRot() + SIDE);
+            minecraft.player.yRotO = minecraft.player.getYRot();
+            aside[0] = true;
+            return false;
         });
-        add("letting the camera settle", WAIT_LIMIT, wait(SETTLE_TICKS));
-        add("saving the rider from the front", WAIT_LIMIT, picture("rider_front"));
+        add("saving the rider from the side", WAIT_LIMIT, picture("rider_side"));
         add("the ride's verdicts", WAIT_LIMIT, minecraft -> {
             verdict(rider, rider.frames > 0 && rider.pose == rider.frames && rider.lean == rider.frames);
             verdict(mount, mount.clean >= rider.frames && mount.clean == mount.frames);
@@ -303,7 +309,10 @@ public final class RenderDataScenario {
         if (yaw != null) body.yaw++;
         if (lean != null) body.lean++;
         if (marks == null && ink != null && ink == 0 && burning == null && shocked == null && pose == null && yaw == null
-                && lean == null) body.clean++;
+                && lean == null) {
+            body.clean++;
+            if (body.marks > 0) body.cleared++;
+        }
     }
 
     /**
