@@ -100,17 +100,7 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeFledglingTest` in [species/piyomon.md](species/piyomon.md#checks), `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
-### The client tests on NeoForge
-
-`neoforge/build.gradle` compiles `fabric/src/nativeTest` beside the NeoForge module's own classes and registers every
-Fabric task over it under the same name, main class, working directory and evidence property, the same ones hooked
-into `check`. They run as plain programs on ModDevGradle's `vanillaDeobfuscated` Minecraft artifact, because
-NeoForge's patched classes need a running FML. Fabric uses Loom's game jar; neither task runtime boots a loader.
-A task added to `fabric/build.gradle` gets its row in that table too, with the same `check` membership.
-
-`:fabric:clientDumpProviderTest` and `:neoforge:clientDumpProviderTest` check the client dump's particle-provider lookup
-against numeric-keyed and identifier-keyed resources, preserving stored provider identity and missing entries without
-creating particles.
+NeoForge's client tests are in [build-and-run.md](build-and-run.md#the-client-tests-on-neoforge).
 
 ## Client marks
 

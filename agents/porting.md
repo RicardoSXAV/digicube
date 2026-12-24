@@ -103,7 +103,7 @@ The layout already anticipates this, so no rewrite is required:
    class from `fabric/`, put its Fabric API calls behind a seam and move it there
    ([architecture.md](architecture.md#shared-client-code)).
 7. `./gradlew build` runs the Fabric module's client regression tests on NeoForge too
-   ([checks.md](checks.md#the-client-tests-on-neoforge)).
+   ([build-and-run.md](build-and-run.md#the-client-tests-on-neoforge)).
 8. `ClientRenderingBinding` registers model layers and entity renderers in `EntityRenderersEvent`, and HUD
    elements in `RegisterGuiLayersEvent` right after the vanilla layer Fabric uses (`MISC_OVERLAYS` is
    `CAMERA_OVERLAYS`, `MOUNT_HEALTH` is `VEHICLE_HEALTH`, wrapped so vanilla keeps its condition). NeoForge draws
