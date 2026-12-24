@@ -35,9 +35,14 @@ import java.util.Set;
  * {@code DIGICUBE_NEUTRAL=true} removes attribute advantage in that test process only.
  *
  * <p>{@code balance:<a>_vs_<b>} hands over to {@link BalanceScenario}: real fights to the death, many rounds.
+ *
+ * <p>The bare names {@code combat} and {@code balance} run {@link #BARE_PAIR}: its rehearsal, and its balance fight ending
+ * with a {@code [scenario]} verdict too.
  */
 public final class CombatScenario {
     private static final String NAME = System.getenv("DIGICUBE_SCENARIO");
+    /** The fight behind the names {@code combat} and {@code balance} given with no pair. */
+    private static final String BARE_PAIR = "agumon_vs_gabumon";
     private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
     private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
@@ -142,7 +147,8 @@ public final class CombatScenario {
         if (NAME.equals("spawn_checks")) { com.digicube.spawn.SpawnScenario.tick(level); return; }
         if (NAME.equals("dump")) { DumpScenario.tick(level); return; }
         if (NAME.equals("mark_tracker_checks")) { MarkTrackerScenario.tick(level); return; }
-        if (NAME.startsWith("balance:")) { BalanceScenario.tick(level, NAME.substring(8)); return; }
+        if (NAME.startsWith("balance:")) { BalanceScenario.tick(level, NAME.substring(8), false); return; }
+        if (NAME.equals("balance")) { BalanceScenario.tick(level, BARE_PAIR, true); return; }
         try {
             if (!started) start(level);
             else observe(level);
@@ -172,7 +178,7 @@ public final class CombatScenario {
 
     private static void start(ServerLevel level) {
         started = true;
-        String spec = NAME.toLowerCase(Locale.ROOT);
+        String spec = NAME.equals("combat") ? BARE_PAIR : NAME.toLowerCase(Locale.ROOT);
         boolean behind = false;
         for (boolean again = true; again; ) {
             again = false;

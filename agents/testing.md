@@ -20,23 +20,23 @@ windows and assertions are unchanged. `DIGICUBE_SEA_TRACE=true` includes entity 
 
 `common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two
-Digimon eight blocks apart, heals both every tick (the caster is invulnerable), sets
-mutual targets after two seconds, logs each phase as `[scenario] ...`, and halts the
-server with a `[scenario] PASS ...` or `[scenario] FAIL ...` verdict (90-second timeout).
+Digimon eight blocks apart, heals both every tick, sets mutual targets after two
+seconds, logs each phase as `[scenario] ...`, and halts the server with a
+`[scenario] PASS ...` or `[scenario] FAIL ...` verdict (90-second timeout).
 One run takes about 40 seconds:
 
 ```powershell
 $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runServer --console=plain
 ```
 
-- Name: `<caster>_vs_<prey>[@flat|@steps|@ledge|@water][+duel][+behind]`, species by id
-  path. `flat` is a bare stone platform, `steps` adds a one-block ledge, a step down and
-  scattered single blocks, `ledge` raises the prey's whole half by one block so the
-  caster must climb, `water` is a five-deep pool with both Digimon swimming, `bumps` a field of one-block rises. The prey
-  is passive by default so the caster is measured alone; `+duel` lets it fight back,
-  `+behind` turns its back (and any long body) toward the caster. The arena is walled,
-  evicted of leftovers from earlier runs on start, and purged of natural spawns every
-  two seconds, so a run only ever contains the two fighters.
+- Name: `<caster>_vs_<prey>[@flat|@steps|@ledge|@water][+duel][+behind]`, species by id path;
+  `combat` alone is `agumon_vs_gabumon`. `flat` is a bare stone platform, `steps` adds a one-block
+  ledge, a step down and scattered single blocks, `ledge` raises the prey's whole half by one block
+  so the caster must climb, `water` is a five-deep pool with both Digimon swimming, `bumps` a field
+  of one-block rises. The prey is passive by default so the caster is measured alone; `+duel` lets
+  it fight back, `+behind` turns its back (and any long body) toward the caster. The arena is
+  walled, evicted of leftovers from earlier runs on start, and purged of natural spawns every two
+  seconds, so a run only ever contains the two fighters.
 - Verdict: a caster with a wrap move passes when its prey is captured and released,
   reporting when the prey turned Cold or frozen (its opening) and the ticks from that
   opening to the capture; any other caster passes after
@@ -48,8 +48,7 @@ $env:DIGICUBE_SCENARIO='seadramon_vs_golemon@steps'; .\gradlew.bat :fabric:runSe
 - Add a terrain to `CombatScenario.build` when a bug needs new geometry, and add a
   verdict rule when a new kind of move needs its own success criterion. Keep scenarios
   deterministic: fixed positions, healed combatants, no wild spawns nearby.
-- The server EULA under `fabric/runs/server/eula.txt` is accepted; it is a run
-  directory and stays git-ignored.
+- The server EULA in `fabric/runs/server/eula.txt` is accepted; run folders stay git-ignored.
 
 The runner holds an arena scenario's first tick until the 25 chunks round the origin tick their entities (the
 `[arena]` line; 30-second bound), so on a fresh world no case runs out on bodies that cannot move yet; a repeat
@@ -61,8 +60,8 @@ does not wait. `rider_checks` also checks its own four: `DIGICUBE_RIDER_TRACE=tr
 "who wins, and how fast". `DIGICUBE_SCENARIO=balance:<a>_vs_<b>` fights real rounds to the death, no healing,
 both at `DIGICUBE_BALANCE_LEVEL` (20), `DIGICUBE_BALANCE_ROUNDS` (20) of them in one server start with the
 game sprinting (100 rounds in about 20 seconds). Sides alternate and each round opens from a random distance
-(6–10 blocks), lateral offset and facing, because a duel that always starts from the same spots is decided by
-whole hit counts and its "win chance" flips between 0 and 1 on a rounding. `DIGICUBE_NEUTRAL=true` drops the
+(6–10 blocks), lateral offset and facing, because a duel from fixed spots is decided by
+whole hit counts, its "win chance" 0 or 1 on a rounding. `DIGICUBE_NEUTRAL=true` drops the
 attribute triangle; `DIGICUBE_TRIANGLE_UP` / `DIGICUBE_TRIANGLE_DOWN` override its multipliers for a sweep.
 Read the `[balance] RESULT` line (win shares, duration mean/median/min/max, retargets) and the two per-side
 lines (casts by move, crits and dodges per round, damage taken per round, health kept when winning, the
@@ -72,8 +71,9 @@ use never happened. The target for a same-level neutral pair: about 50 % each (5
 15-second mean. Tune from the per-side lines: damage taken per round shows who is short of a kill, casts show
 which move carries the fight. Use **300 rounds** (about 30 s) for a decision: 100-round runs of one build have
 ranged 38–50 % for the same side. `DIGICUBE_BALANCE_TRACE=true` logs both fighters every five ticks (distance,
-attack and tick, moving/still, target, effects); read one traced round before touching a number, it is where
-"waits beside a Cold prey for a wrap that is 160 ticks away" was found.
+attack and tick, moving/still, target, effects); read one traced round before touching a number. `balance` alone
+fights `agumon_vs_gabumon` and adds a last `[scenario]` line: FAIL when under half the rounds had a winner or a side
+was never hurt.
 
 ## Gait checks
 
@@ -163,11 +163,11 @@ must match `world_base/hud_shown` pixel for pixel.
 Groups: `world_base` (`WorldBaseScenes`), the empty world with the HUD hidden and shown; `species`
 (`SpeciesStillScenes`), every registered species through `DigimonPreview` from the front, three-quarter, side and back
 (yaw 0, 45, 90, 180) at idle ticks 0 and 20, on a flat grey backdrop cropped to a 420x200 GUI viewport with the feet
-at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400); a body reaching the crop's edge fails its scene.
-Each image is a fresh preview drawn at partial tick 0 on every frame, with an entity id of its own from its name
-(`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal by id, so a shared id would
-hand an image an earlier one's chains until a garbage collection. Its chains start anew and stay put; the id also
-seeds its mouth.
+at 0.92 of its height (`species/<id>_<view>_<tick>.png`, 840x400). A body past the crop is redrawn smaller, feet at
+0.6, until it fits (`FittedSize`); one still at the edge fails. Each image is a fresh preview at partial tick 0 with
+an entity id from its name (`previewId`): the renderer keeps cloth, ropes and tails by entity and entities are equal
+by id, so a shared id would hand an image an earlier one's chains until a garbage collection. Its chains start anew
+and stay put; the id also seeds its mouth.
 
 The ticks between two captures vary (each waits for its readback), so a screen that animates is opened in the scene
 that captures it and timed from the tick a wait first sees it; a wait queued behind `onServer` work can see a screen

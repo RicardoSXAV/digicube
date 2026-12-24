@@ -18,7 +18,8 @@ The dive key sinks it onto the ground. A spent reserve (`mustLand`) brings it do
 own (`DigimonFlightGoal`) to catch up with its tamer, to escape danger, or on a sortie to fight on the wing (below);
 fire alone does not turn an armed flyer away from live prey, even mid-sortie. An unridden flyer's takeoff and landing run on its sheet's clocks
 (`locomotion.flight`: `lift_tick`, `takeoff_ticks`, `landing_ticks`, and `loop_ticks`, the wing loop's seam a touchdown
-waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's.
+waits for, 1 for none; `DigimonFlight.Timing`, 13, 32, 32 and 40 without); a flying mount keeps its mount's. The nodes of
+its paths are reached at their block's centre, on any loader (`DigimonFlightNavigation`).
 
 ## Fighting on the wing unridden
 

@@ -172,7 +172,11 @@ public final class ClientScenes {
             }
             if (taken[0] == null) return false;
             try (NativeImage frame = taken[0]) {
-                write(minecraft, scene, frame, context[0]);
+                if (!write(minecraft, scene, frame, context[0])) {
+                    taken[0] = null;
+                    asked[0] = false;
+                    return false;
+                }
             }
             context[0].captured();
             currentContext = null;
@@ -180,16 +184,19 @@ public final class ClientScenes {
         });
     }
 
-    private void write(Minecraft minecraft, Scene scene, NativeImage frame, SceneContext context) throws IOException {
+    /** Writes and checks the image the scene keeps of {@code frame}; false, with nothing written, when it is to be drawn again. */
+    private boolean write(Minecraft minecraft, Scene scene, NativeImage frame, SceneContext context) throws IOException {
         if (frame.getWidth() != SceneFrame.WIDTH || frame.getHeight() != SceneFrame.HEIGHT) {
             throw new IllegalStateException("captured " + frame.getWidth() + "x" + frame.getHeight() + ", not "
                     + SceneFrame.WIDTH + "x" + SceneFrame.HEIGHT);
         }
         NativeImage image = context.kept(frame);
         try {
+            if (context.redraws(image)) return false;
             write(minecraft, scene, image);
             String problem = context.problem(image);
             if (problem != null) throw new IllegalStateException(problem);
+            return true;
         } finally {
             if (image != frame) image.close();
         }
