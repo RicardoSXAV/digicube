@@ -118,7 +118,7 @@ final class BirdramonScenario {
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 10; z++) level.setChunkForced(x, z, true);
         for (int x = -9; x <= 14; x++) for (int z = -12; z < 166; z++)
             level.setBlock(new BlockPos(x, FLOOR - 1, z), Blocks.STONE.defaultBlockState(), 2);
-        rider = LocomotionScenario.join(level, "FlightCheck", new Vec3(.5, FLOOR, .5));
+        rider = ScenarioPlayer.join(level, "FlightCheck", new Vec3(.5, FLOOR, .5));
         rider.setGameMode(GameType.CREATIVE);
         var partner = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
         partner.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("birdramon")), 20);
@@ -143,7 +143,7 @@ final class BirdramonScenario {
         if (rider != null) {
             rider.stopRiding();
             PartyManager.disconnect(rider);
-            LocomotionScenario.leave(level, rider);
+            ScenarioPlayer.leave(level, rider);
         }
         level.getServer().halt(false);
     }

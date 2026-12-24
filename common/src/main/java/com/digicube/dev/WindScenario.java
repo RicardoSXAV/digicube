@@ -92,7 +92,7 @@ final class WindScenario {
         bird.setFlightPhase(FlightPhase.FLYING);
         bird.setNoGravity(true);
         bird.setDeltaMovement(Vec3.ZERO);
-        rider = LocomotionScenario.join(level,"WindCheck",bird.position());
+        rider = ScenarioPlayer.join(level,"WindCheck",bird.position());
         rider.setGameMode(GameType.CREATIVE);
         bird.seatScenarioRider(rider);
         check(rider.startRiding(bird,true,true),"mount");
@@ -380,7 +380,7 @@ final class WindScenario {
     private static void leave(ServerLevel level) {
         if (rider != null) {
             rider.stopRiding();
-            LocomotionScenario.leave(level, rider);
+            ScenarioPlayer.leave(level, rider);
             rider = null;
         }
     }

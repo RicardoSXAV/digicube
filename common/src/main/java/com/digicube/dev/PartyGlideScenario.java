@@ -133,7 +133,7 @@ final class PartyGlideScenario {
             }
             if (ticks <= 40) return;
             if (ticks == 41) {
-                tamer = LocomotionScenario.join(level, "GlideCheck", new Vec3(.5, FLOOR, 7.5));
+                tamer = ScenarioPlayer.join(level, "GlideCheck", new Vec3(.5, FLOOR, 7.5));
                 var partner = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
                 partner.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon")), 10);
                 member = PartyManager.give(tamer, partner);
@@ -186,7 +186,7 @@ final class PartyGlideScenario {
                     level.setBlock(new BlockPos(x, perch.getY(), 7), Blocks.AIR.defaultBlockState(), 3);
             }
             PartyManager.disconnect(tamer);
-            LocomotionScenario.leave(level, tamer);
+            ScenarioPlayer.leave(level, tamer);
         }
         level.getServer().halt(false);
     }

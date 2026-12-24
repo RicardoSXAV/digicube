@@ -179,7 +179,7 @@ public final class AirdramonScenario {
         plan.add(new Step("follows its tamer", 160, () -> {
             clearWalls(level);
             body.discard();
-            tamer = LocomotionScenario.join(level, "DragonTamer", new Vec3(.5, FLOOR, 20));
+            tamer = ScenarioPlayer.join(level, "DragonTamer", new Vec3(.5, FLOOR, 20));
             // (in creative a Champion needs no Rookie form to come out of the Digivice)
             tamer.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             DigimonEntity digimon = com.digicube.registry.DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
@@ -206,7 +206,7 @@ public final class AirdramonScenario {
         plan.add(new Step("cruise under a rider", 70, () -> {
             com.digicube.party.PartyManager.disconnect(tamer);
             body.discard();
-            LocomotionScenario.leave(level, tamer);
+            ScenarioPlayer.leave(level, tamer);
             body = wild(level);
             rider = Services.PLATFORM.standInPlayer(level, new GameProfile(UUID.randomUUID(), "DragonRider"));
             body.seatScenarioRider(rider);

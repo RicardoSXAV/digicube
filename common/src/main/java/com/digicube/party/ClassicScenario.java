@@ -1,6 +1,7 @@
 package com.digicube.party;
 
 import com.digicube.Constants;
+import com.digicube.dev.ScenarioPlayer;
 import com.digicube.digimon.DigimonAttribute;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.EvolutionState;
@@ -14,7 +15,6 @@ import com.digicube.mode.DigiCubeModes;
 import com.digicube.registry.DCEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 import java.util.EnumSet;
-import java.util.UUID;
 
 /**
  * {@code DIGICUBE_SCENARIO=classic_checks}: CLASSIC's dynamic digivolution on the dedicated dev server, with a stand-in
@@ -218,21 +217,10 @@ public final class ClassicScenario {
         for (int x = -16; x <= 16; x++) for (int z = -16; z <= 16; z++) for (int y = 300; y < 320; y++)
             level.setBlock(new BlockPos(x, y, z), (y == 300 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
         level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(-18, 298, -18, 18, 315, 18)).forEach(net.minecraft.world.entity.Entity::discard);
-        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "ClassicTest");
-        owner = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
-            @Override public boolean isConnected() { return true; }
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, owner, net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        owner = ScenarioPlayer.create(level, "ClassicTest", packet -> {});
         owner.setPos(10, 301, 0);
         owner.setInvulnerable(true);
-        server.getPlayerList().getPlayers().add(owner);
-        server.getPlayerList().getPlayersByUUID().put(owner.getUUID(), owner);
-        level.addNewPlayer(owner);
+        ScenarioPlayer.enter(level, owner);
         data = PartySavedData.get(server);
         waitUntil = server.getTickCount() + 2;
     }
@@ -241,9 +229,7 @@ public final class ClassicScenario {
         done = true;
         var server = level.getServer();
         PartyManager.disconnect(owner);
-        server.getPlayerList().getPlayers().remove(owner);
-        server.getPlayerList().getPlayersByUUID().remove(owner.getUUID());
-        owner.discard();
+        ScenarioPlayer.leave(level, owner);
         DigiCubeModes.stage(server, original);
         Constants.LOG.info("[scenario] PASS classic_checks cases={}", cases);
         server.halt(false);

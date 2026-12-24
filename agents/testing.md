@@ -11,8 +11,8 @@ Gameplay logic is verified in the actual game, without a player, on the dedicate
 server. A scenario is a name, a setup step that builds the situation, and a verdict rule
 that reads the outcome from the world or the log; add them as bugs arrive, the way
 regression tests accumulate. Player-driven features (taming, the Digivice, riding) are staged with
-stand-in players: a bare `ServerPlayer`, or where packets are sent to it the loader's
-fake player, `Services.PLATFORM.standInPlayer` (common code imports no loader).
+stand-in players: `ScenarioPlayer`, in the server's player list as anyone online, or the
+loader's fake player, in no list, `Services.PLATFORM.standInPlayer`.
 
 `sea_mount_checks` builds its pool, then waits for all 24 forced chunks to report loaded, ticking entities before
 spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement

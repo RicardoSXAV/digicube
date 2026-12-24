@@ -1,6 +1,7 @@
 package com.digicube.party;
 
 import com.digicube.Constants;
+import com.digicube.dev.ScenarioPlayer;
 import com.digicube.digimon.*;
 import com.digicube.entity.*;
 import com.digicube.mode.DigiCubeMode;
@@ -370,7 +371,7 @@ public final class EvolutionScenario {
             @Override public void sendToTrackingPlayersFiltered(net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener> p,java.util.function.Predicate<ServerPlayer> filter) {}
         });
         for(int i=0;i<2;i++) {
-            var observer=new ServerPlayer(level.getServer(),level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"Observer"+i),ClientInformation.createDefault());
+            var observer=ScenarioPlayer.create(level,"Observer"+i,packet->{});
             var found=new ArrayList<EvolutionEvent>();tracker.sendPairingData(observer,packet->{
                 if(packet instanceof net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket sync) {
                     var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),level.registryAccess());
@@ -392,23 +393,14 @@ public final class EvolutionScenario {
         for(int x=-16;x<=16;x++)for(int z=-16;z<=16;z++)for(int y=300;y<320;y++)level.setBlock(new BlockPos(x,y,z),(y==300?Blocks.STONE:Blocks.AIR).defaultBlockState(),3);
         level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,new net.minecraft.world.phys.AABB(-18,298,-18,18,315,18)).forEach(net.minecraft.world.entity.Entity::discard);
         for(int x=-17;x<=17;x++)for(int z=-17;z<=17;z++)if(Math.abs(x)==17||Math.abs(z)==17)for(int y=300;y<320;y++)level.setBlock(new BlockPos(x,y,z),Blocks.STONE.defaultBlockState(),3);
-        var profile=new com.mojang.authlib.GameProfile(UUID.randomUUID(),"EvolutionTest");
-        owner=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
-        var connection=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet,io.netty.channel.ChannelFutureListener listener,boolean flush) {}
-            @Override public boolean isConnected(){return true;}
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server,connection,owner,net.minecraft.server.network.CommonListenerCookie.createInitial(profile,false));
-        owner.setPos(10,301,0);owner.setInvulnerable(true);server.getPlayerList().getPlayers().add(owner);server.getPlayerList().getPlayersByUUID().put(owner.getUUID(),owner);level.addNewPlayer(owner);
+        owner=ScenarioPlayer.create(level,"EvolutionTest",packet->{});
+        owner.setPos(10,301,0);owner.setInvulnerable(true);ScenarioPlayer.enter(level,owner);
         data=PartySavedData.get(server);var source=DCEntityTypes.DIGIMON.create(level,EntitySpawnReason.COMMAND);source.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("agumon")),19);
         member=PartyManager.give(owner,source);partner=data.live.get(member.id());check(partner!=null,"live admission");partner.setPos(0,301,0);partner.setOnGround(true);partner.setNoAi(true);partner.setHealth(partner.getMaxHealth()*.43F);
         waitUntil=server.getTickCount()+2;
     }
     private static void finish(ServerLevel level) {
-        done=true;PartyManager.disconnect(owner);level.getServer().getPlayerList().getPlayers().remove(owner);level.getServer().getPlayerList().getPlayersByUUID().remove(owner.getUUID());owner.discard();
+        done=true;PartyManager.disconnect(owner);ScenarioPlayer.leave(level,owner);
         DigiCubeModes.stage(level.getServer(),original);
         Constants.LOG.info("[scenario] PASS evolution_checks cases={}",cases);level.getServer().halt(false);
     }
