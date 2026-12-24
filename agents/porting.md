@@ -131,6 +131,16 @@ The layout already anticipates this, so no rewrite is required:
    tick right after `Gui.tick` ticks it, since NeoForge has no screen tick event. The cards draw in
    `ScreenEvent.Render.Post` on the open screen only (NeoForge also posts it for background layers), and a refused
    Enter cancels `ScreenEvent.KeyPressed.Pre`, which skips `keyPressed` and counts the key as handled.
+10. The client mixin `MixinFaceBakery` keeps vanilla's light on DigiCube's model faces. NeoForge bakes a face's own
+   normal into its quad and lights the face by that angle; vanilla lights it by the quad's direction, the nearest
+   axis, so a turned element (the Digivice's antenna) would shade differently in every pose. NeoForge also leaves a
+   baked normal unnormalised under a scaled matrix, such as the recall's flight, where every face would shade
+   wrongly. A quad with a sprite in the `digicube` namespace gets `BakedNormals.UNSPECIFIED`, NeoForge's "use the
+   direction"; vanilla's and other mods' quads keep their normals. It covers every item model (there are no block
+   models), so a new one needs nothing.
+11. Where NeoForge patches vanilla itself, a Digimon and its Digivice keep vanilla's behaviour. `MixinWalkNodeEvaluator`
+    keeps ground beside a waterlogged block plain ground, not a water's edge. `DeathDropBinding` takes a dead player's
+    own Digivice out of `LivingDropsEvent`, so `Digivices.afterDeath` throws it ahead of them.
 
 `neoforge_version` is already pinned in `gradle.properties`.
 
