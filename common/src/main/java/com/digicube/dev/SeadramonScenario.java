@@ -128,8 +128,17 @@ public final class SeadramonScenario {
                 begin(level);
                 return;
             }
-            record();
             Step step = steps.get(stepIndex);
+            // Without its sprint a check of many rounds would go on for hours, at twenty ticks a second.
+            if (step.often() && !level.getServer().tickRateManager().isSprinting()) {
+                String line = step.name() + ": out of its sprint in round " + (round + 1) + " of " + ROUNDS + ", and nothing after it was run";
+                total++;
+                failures.add(line);
+                Constants.LOG.error("[seadramon] FAIL {}", line);
+                finish(level);
+                return;
+            }
+            record();
             if (TRACE && body != null && stepTick % 5 == 0) {
                 var nav = body.getNavigation();
                 Constants.LOG.info("[seadramon-trace] {} t{} at {} moving {} yaw {} pitch {} water {} nav {} target {}", step.name(), stepTick,
@@ -167,6 +176,7 @@ public final class SeadramonScenario {
         int needed = freezes ? step.neededFreezing() : step.neededWarm();
         String share = verdict(won >= needed, "won %d of %d rounds (needs %d where the water %s)", won, ROUNDS, needed, freezes ? "freezes" : "stays open");
         round = won = 0;
+        world.getServer().tickRateManager().stopSprinting();
         return share;
     }
 
@@ -637,8 +647,9 @@ public final class SeadramonScenario {
         if (body != null) body.discard();
         if (dummy != null) { dummy.discard(); dummy = null; }
         body = null;
+        // Ticks, not time: a slow machine takes longer over them and needs no more. A round takes a fixed number; one is to spare.
         if (steps.get(stepIndex).often() && round == 0)
-            level.getServer().tickRateManager().requestGameToSprint(ROUNDS * steps.get(stepIndex).ticks());
+            level.getServer().tickRateManager().requestGameToSprint((ROUNDS + 1) * steps.get(stepIndex).ticks());
         thaw();
         steps.get(stepIndex).start().run();
         if (pendingAt != null) {
