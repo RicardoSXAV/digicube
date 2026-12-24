@@ -64,7 +64,10 @@ goes out while a check of either fails. On the commit to tag:
 | Server dump (`DIGICUBE_SCENARIO=dump`) | `:fabric:runServer`, compared with the last release's | `:neoforge:runServer`, compared with Fabric's of this commit |
 | Client dump (`DIGICUBE_CLIENT_SCENARIO=dump`) | `:fabric:runClient`, compared with the last release's | `:neoforge:runClient`, compared with Fabric's of this commit |
 | The scenarios that cover what changed since the last release ([checks.md](checks.md#index-of-checks)) | `:fabric:runServer` | `:neoforge:runServer`, the same names |
-| Client `scenes` and `marks`, when rendering, a screen or the HUD changed | `:fabric:runClient` | `:neoforge:runClient` |
+| Client `scenes` and `marks`, when rendering, a screen or the HUD changed | `:fabric:runClient` | `:neoforge:runClient`, and `render_data`, which only NeoForge has |
+
+The last release's dumps come from the same runs at its tag, in a worktree of its own; `v0.1.1` and older have no dump
+scenario, so the first release after them has none to compare with.
 
 Fabric is the reference. A difference between its dump and the last release's is a change the release meant to make;
 a difference between the two loaders, in a dump, a verdict or an image, is a fault of the NeoForge module unless
@@ -114,7 +117,8 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 
 The uploads' settings are the `publishMods` block in the root `build.gradle` (the Mod Publish Plugin): what both files
 share, then one `curseforge` entry per loader. Each upload waits for both jars, and the NeoForge one for the Fabric
-one. CurseForge reviews each file before players can download it.
+one. The tasks are the root project's: there is no `:fabric:publishMods`, and `publishCurseforgeFabric` alone still needs
+the NeoForge jar to build. CurseForge reviews each file before players can download it.
 
 - **Dry run.** Run the Release workflow by hand (Actions, Release, Run workflow) on `main`: the same checks and
   build with a placeholder changelog, and nothing uploaded, since only a tag push hands the token to the upload
