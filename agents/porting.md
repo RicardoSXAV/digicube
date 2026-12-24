@@ -26,6 +26,9 @@ The layout already anticipates this, so no rewrite is required:
    `MixinMinecraftTicks` runs the client tick handlers where Fabric does: at the head and the return of
    `Minecraft.tick`, from the first tick, the end after the shared end-of-tick hook (a later injector `order`).
    `ClientTickEvent` waits for the game to load and ends the tick before that hook.
+   `MixinLivingEntityDeath` and `MixinServerPlayerDeath` call `EntityEventBinding` where Fabric's living-entity death
+   events fire: `hurtServer`'s lethal check, before the totem (`LivingDeathEvent` comes after it), and after the
+   drops, at the death broadcast of `die` or the end of `ServerPlayer.die` (no NeoForge event comes there).
 4. `META-INF/services/` names `NeoForgePlatformHelper`, the NeoForge `IPlatformHelper`, and
    `NeoForgeClientPlatformHelper`, the NeoForge `IClientPlatformHelper`. Channel checks use `hasChannel`, client
    sends use `ClientPacketDistributor`, and `LoaderBinding` answers Fabric Loader's queries (`ModList`,
@@ -35,14 +38,26 @@ The layout already anticipates this, so no rewrite is required:
    `RegisterClientPayloadHandlersEvent` (NeoForge refuses a missing one, so `DevStatePayload`'s is dropped outside
    development); it runs on the network thread and queues the packet itself with its listener, as Fabric does, then
    `client.execute`s the shared receiver. Joining is `ClientPlayerNetworkEvent.LoggingIn`; the disconnect clears run
-   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Client keys use
+   in one `LoggingOut` listener, in Fabric's order, on the client thread inside `Minecraft.disconnect`. Each
+   serverbound type has its Fabric receiver on an `executesOn(NETWORK)` copy of that registrar, which queues the
+   packet itself with its listener on the server's packet processor and there `server.execute`s the shared receiver;
+   a type without a receiver fails the registration. Fabric's `JOIN` and `DISCONNECT` listeners run in their order at
+   Fabric's points, from loader mixins: joining inside `PlayerList.placeNewPlayer` as the abilities packet is built
+   (`MixinPlayerListJoin`), leaving once per game listener at the head of `Connection.channelInactive` or before the
+   listener's `onDisconnect` in `handleDisconnection`, whichever comes first (`MixinConnectionDisconnect`); NeoForge's
+   `PlayerLoggedInEvent` and `PlayerLoggedOutEvent` come later. Client keys use
    `KeyMapping.getKey()`; screen widgets come from `renderables` in order, and the font from `getFont()`.
    Render-data keys wrap identity-keyed `ContextKey`s on `IRenderStateExtension`; null clears a slot.
    `standInPlayer` hands out NeoForge's `FakePlayerFactory` players through `EntityBinding`: Fabric's default
    profile, survival, no advancement, stat or damage, nothing sent. Unlike Fabric's, its invulnerable flag keeps every
    mob from targeting it, its `die` does nothing, its connection ignores teleports and dismount positions, and a body
-   is kept until its level unloads; no scenario reads these. `beforeItemUse` posts
-   `PlayerInteractEvent.RightClickItem` through `CommonHooks.onItemRightClick` (uncancelled answers `PASS`).
+   is kept until its level unloads; no scenario reads these. `beforeItemUse` runs
+   `EventPlayerBinding.useItem`, the item use callback the server runs first.
+   `EventPlayerBinding`'s item, block and entity use callbacks run where Fabric API runs them, from
+   `MixinServerPlayerGameModeUse`, `MixinServerGamePacketListenerImplUse` and the client's
+   `MixinMultiPlayerGameModeUse` and `MixinMinecraftUse`: NeoForge's `RightClickItem` fires behind vanilla's
+   cooldown check, so a Digivice still arriving from a recall would answer `PASS` where Fabric answers `FAIL`, and
+   its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` throws: the real-death
    cases of `digivice_checks` fail on NeoForge.
@@ -103,7 +118,14 @@ The layout already anticipates this, so no rewrite is required:
    tick right after `Gui.tick` ticks it, since NeoForge has no screen tick event. The cards draw in
    `ScreenEvent.Render.Post` on the open screen only (NeoForge also posts it for background layers), and a refused
    Enter cancels `ScreenEvent.KeyPressed.Pre`, which skips `keyPressed` and counts the key as handled.
-10. Where NeoForge patches vanilla itself, a Digimon and its Digivice keep vanilla's behaviour. `MixinWalkNodeEvaluator`
+10. The client mixin `MixinFaceBakery` keeps vanilla's light on DigiCube's model faces. NeoForge bakes a face's own
+   normal into its quad and lights the face by that angle; vanilla lights it by the quad's direction, the nearest
+   axis, so a turned element (the Digivice's antenna) would shade differently in every pose. NeoForge also leaves a
+   baked normal unnormalised under a scaled matrix, such as the recall's flight, where every face would shade
+   wrongly. A quad with a sprite in the `digicube` namespace gets `BakedNormals.UNSPECIFIED`, NeoForge's "use the
+   direction"; vanilla's and other mods' quads keep their normals. It covers every item model (there are no block
+   models), so a new one needs nothing.
+11. Where NeoForge patches vanilla itself, a Digimon and its Digivice keep vanilla's behaviour. `MixinWalkNodeEvaluator`
     keeps ground beside a waterlogged block plain ground, not a water's edge. `DeathDropBinding` takes a dead player's
     own Digivice out of `LivingDropsEvent`, so `Digivices.afterDeath` throws it ahead of them.
 
