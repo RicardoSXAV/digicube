@@ -54,9 +54,11 @@ final class SpeciesMotionScenes {
                 var preview = DigimonPreview.create(minecraft, pose.species.id(), id);
                 if (preview == null) throw new IllegalStateException("no pose preview " + name);
                 preview.stage(pose.stage);
-                minecraft.gui.setScreen(new PoseScreen(preview));
+                var size = new FittedSize(.45F);
+                minecraft.gui.setScreen(new PoseScreen(preview, size));
                 if (COLLECT) System.gc();
                 context.crop(X, Y, WIDTH, HEIGHT);
+                size.fit(context, "poses/" + name, image -> edge(image) != null);
                 context.check(SpeciesMotionScenes::edge);
                 if (last) context.afterCapture(() -> minecraft.gui.setScreen(null));
             }));
@@ -317,13 +319,14 @@ final class SpeciesMotionScenes {
 
     private static final class PoseScreen extends Screen {
         private final DigimonPreview preview;
-        PoseScreen(DigimonPreview preview) { super(Component.empty()); this.preview = preview; }
+        private final FittedSize size;
+        PoseScreen(DigimonPreview preview, FittedSize size) { super(Component.empty()); this.preview = preview; this.size = size; }
         @Override public boolean isPauseScreen() { return false; }
         @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             graphics.fill(0, 0, width, height, BACKDROP);
         }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            preview.draw(graphics, X, Y, X + WIDTH, Y + HEIGHT, Y + Math.round(HEIGHT * .6F), 45, 0, 0, 0, .45F);
+            preview.draw(graphics, X, Y, X + WIDTH, Y + HEIGHT, Y + Math.round(HEIGHT * .6F), 45, 0, 0, 0, size.get());
         }
     }
 }
