@@ -87,7 +87,7 @@ public final class ClientRegistrations {
         layers.add(new Layer(MarchingFishesModel.LAYER, MarchingFishesModel::createBodyLayer));
         var casterEffects = new LinkedHashSet<>(List.of("rock_punch_fx", "tectonic_fist_fx"));
         for (var definition : NativeGroundModel.definitions().values())
-            if (definition.attackEffects() != null) casterEffects.add(definition.attackEffects().effect());
+            casterEffects.addAll(definition.effectModels());
         for (String effect : casterEffects) layers.add(effect(effect));
         // A move's forms share one effect model: one layer each.
         var authoredEffects = new LinkedHashSet<String>();
@@ -116,6 +116,7 @@ public final class ClientRegistrations {
         renderers.add(renderer(DCEntityTypes.DROPPED_DIGIVICE, droppedDigivice));
         renderers.add(renderer(DCEntityTypes.PEPPER_BREATH, PepperBreathRenderer::new));
         renderers.add(renderer(DCEntityTypes.BUBBLE_BLOW, BubbleBlowRenderer::new));
+        renderers.add(renderer(DCEntityTypes.FIRE_FEATHER, com.digicube.fabric.client.render.FireFeatherRenderer::new));
         renderers.add(renderer(DCEntityTypes.KINETIC_PROJECTILE, KineticProjectileRenderer::new));
         // Thrown weapons: one mesh each (every species shares the entity types; today only Mojyamon throws).
         String boneMesh = boneMesh(), icicleMesh = icicleMesh();

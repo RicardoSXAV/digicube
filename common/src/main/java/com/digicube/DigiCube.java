@@ -40,6 +40,7 @@ public final class DigiCube {
         SpawnTables.registerBuiltIn();
         // So does the starter set.
         StarterSet.registerBuiltIn();
+        com.digicube.dev.SpeciesPreviews.register();
 
         Constants.LOG.info("{} ready with {} species and {} wild spawn tables.",
                 Constants.MOD_NAME, DigimonSpeciesRegistry.size(), SpawnTables.size());

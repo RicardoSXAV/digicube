@@ -81,8 +81,17 @@ public record DigimonAttack(
     public enum Kind {
         /** Damage applied directly when the target is within melee reach on the hit tick. */
         MELEE,
+        SPIRAL_FLAME, WING_SLAP,
         /** A {@link com.digicube.entity.PepperBreathEntity} fireball launched on the hit tick. */
         FIREBALL,
+        /** Eight independent ballistic projectiles. Misses can be ignited by a diving wave. */
+        FEATHER_VOLLEY,
+        /** Two converging wingtip missiles, steered by bank at release. */
+        WIND_NEEDLES,
+        /** A vortex following a drawn tail path, or a short frontal sweep on a tap. */
+        WIND_TRAIL,
+        /** A descending wing strike, or a recoil on foot, with an expanding thermal front. */
+        DIVING_WAVE,
         /** A non-burning bubble volley launched on the hit tick. */
         BUBBLES,
         /** Collision-safe forward movement and swept contact along the authored horn. */
@@ -118,7 +127,9 @@ public record DigimonAttack(
         /** Withdrawn into the shell, spun up while held and let go: the spinning shell strikes what it runs into ({@link SpinAttacks}). */
         SPIN,
         /** Casts forms of other families by reach and the air, behind a drawn weapon's stance or a filled gauge ({@link CompoundAttacks}). */
-        COMPOUND
+        COMPOUND,
+        /** A stance that turns the first close blow thrown at it into an answer of its own ({@link CounterAttacks}). */
+        COUNTER
     }
 
     /** Clip name for this attack, e.g. {@code claw} or {@code claw_mirrored}. */
@@ -127,15 +138,23 @@ public record DigimonAttack(
     }
 
     public boolean isRanged() {
-        return kind == Kind.FIREBALL || kind == Kind.BUBBLES
+        return kind == Kind.SPIRAL_FLAME || windCast() || kind == Kind.FEATHER_VOLLEY || kind == Kind.FIREBALL || kind == Kind.BUBBLES
                 || kind == Kind.FLAME_STREAM || kind == Kind.FROST_STREAM || kind == Kind.WATER_WAVE || kind == Kind.GROUND_WAVE || kind == Kind.BOX_BURST || kind == Kind.KINETIC_SHOT
                 || kind == Kind.RETURNING_THROW || kind == Kind.CHARGED_THROW
                 // a compound reaches as far as its furthest form: a sword's with a shot beside it is ranged
                 || kind == Kind.COMPOUND && CompoundAttacks.ranged(id);
     }
 
+    public boolean fledglingCast() { return kind == Kind.SPIRAL_FLAME || kind == Kind.WING_SLAP; }
+
+    public boolean windCast() { return kind == Kind.WIND_NEEDLES || kind == Kind.WIND_TRAIL; }
+
+    public boolean featherCast() {
+        return kind == Kind.FEATHER_VOLLEY || kind == Kind.DIVING_WAVE;
+    }
+
     /** Whole-body attacks hold a common visual and physical facing. */
     public boolean locksBodyFacing() {
-        return kind == Kind.BUBBLES || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
+        return fledglingCast() || featherCast() || kind == Kind.BUBBLES || kind == Kind.COUNTER || kind == Kind.CONSTRICTION || kind == Kind.FIREBALL || motion != null;
     }
 }

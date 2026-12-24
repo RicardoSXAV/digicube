@@ -14,6 +14,20 @@ layer. Like vanilla particles, a glow under a water surface is then hidden from 
 `entityTranslucent` effects are left before the water on purpose, so submerged fish and bubbles still show
 through it.
 
+## Sprites in their own colours
+
+Full brightness still shades downward faces on translucent `attack_effects` models. Set `"unshaded": true`
+beside `effect` to keep painted colours (`TectonicWaveRenderer` uses vanilla's `breezeWind`).
+`"face_camera": ["note"]` turns parts named with that prefix around the vertical to face the camera.
+Lay each sprite across x facing +x. Its clip can rock it with `xRot` but must leave yaw to the camera.
+
+For the partner under the crosshair, `MixinIdleSprites` runs `IdleSprites` as the prepared frame closes,
+after the filter runs. During an idle sprite's visibility window it draws the opaque pixels over the blue
+outline with the world's depth test.
+
+`flower.attack_effects` overrides the same keys for the flower clip on its own clock.
+See [gauge clips](compound-attacks.md#open-gauges) for beat changes.
+
 ## Shader packs
 
 A shader pack (Iris) draws the level with a program of its own for each of vanilla's pipelines and skips a pipeline
@@ -95,11 +109,23 @@ and the table to this on every such breath (Shellmon's, Garurumon's).
 
 ## Bodies of fire
 
-`glow` in `ground_models.json` draws a body full-bright (`DigimonRenderer` sets its light), so a creature made of fire
-(Meramon) is its own light at night and in caves, and so are the flames its clips show as membranes. `glow_parts` (part
-names, each with all it carries) lights those alone: the renderer's layer draws them full-bright in a pass of their own
-with the body's render type (opaque, depth-written: water keeps off them) and the body's pass leaves them out
-(`NativeGroundModel.submitGlow`; Leomon's fist aura and sword streaks; `:fabric:nativeGlowPartsTest`).
+`glow` in `ground_models.json` draws a body full-bright (`DigimonRenderer`, Meramon).
+`glow_parts` gives only the named subtrees that light. `NativeGroundModel.submitGlow` submits
+them separately with the body's opaque depth-writing render type, overlay, tint and outline.
+The body pass skips them. See Leomon's fist aura and blade in `:fabric:nativeGlowPartsTest`.
+
+`block_light` lights nearby terrain. `BodyLights` tracks four sources. `body_light.vsh` blends
+local cover maps and moves the light each frame. With Sodium, Iris or extra sources,
+`MovingBlockLight` uses vanilla propagation. See `body_light_checks`.
+
+## Animated surfaces
+
+A native mesh can set `texture_cycle`. Above pixel row `top` the texture stays fixed. Below it,
+`columns` by `rows` equal tiles play left to right and then down, each held for `ticks` game ticks
+(default 1, maximum 256 tiles). Each animated face must fit in one tile. Its original UVs select
+its starting tile. `SurfaceAnimation` binds the polygon variants once on the client and selects
+them by age and body seed, independently of clips. Lighting, cutout and depth stay with the body.
+See [Birdramon](species/birdramon.md) and `:fabric:nativeBirdramonTest`.
 
 ## Burning bodies
 
@@ -145,8 +171,9 @@ effects and sounds; see [authored-attacks.md](authored-attacks.md#strike-particl
 
 `expressions` in `ground_models.json` swaps a body's texture for a window of a clip's ticks (`clip`, `from`, `until`,
 `texture`, a name under `textures/entity/digimon`): an attack's clip on the attack's clock (Bukamon's cheeks as it blows
-bubbles), or `idle` on the idle's own clock while no attack plays, even under the gait (Elecmon's blinks;
-`NativeGroundModel.texture`).
+bubbles), or `idle` on the idle's own clock while no attack plays, even under the gait (a blink painted on a second
+atlas; `NativeGroundModel.texture`). A body with eyelid parts blinks in its clips instead
+([species/elecmon.md](species/elecmon.md#body-and-rig)).
 
 ## Mouths
 

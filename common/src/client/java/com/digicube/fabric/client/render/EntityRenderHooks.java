@@ -20,6 +20,9 @@ public final class EntityRenderHooks {
 
     /** Extracts living marks, body effects, outlines and the animated rider seat. */
     public static void extract(Entity entity, EntityRenderState state, float partialTick) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player
+                && state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar)
+            GlideVisuals.extract(player, avatar, partialTick);
         CombatMarkBadges.MARKS.set(state, !Minecraft.getInstance().gui.hud.isHidden()
                 && entity instanceof LivingEntity living ? CombatMarkBadges.read(living, partialTick) : null);
         // Deadly Shade's ink stains the body it hit (MixinLivingEntityRenderer draws it darker while the mark lasts).

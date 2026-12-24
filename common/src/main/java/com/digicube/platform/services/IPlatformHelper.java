@@ -102,4 +102,8 @@ public interface IPlatformHelper {
      * mod may not add it to a class it does not own.
      */
     CombatMarkStore combatMarks();
+
+    /** Transient catch shared with the falling player and observers. Null releases both arms. */
+    com.digicube.party.PartyGlide.Catch glide(net.minecraft.world.entity.player.Player player);
+    void setGlide(ServerPlayer player, com.digicube.party.PartyGlide.Catch grip);
 }

@@ -53,6 +53,7 @@ public class DigiCubeFabricClient implements ClientModInitializer {
         FabricPanelClients.initDev();
         var aerialMount = new AerialMountClient();
         ClientTickEvents.START_CLIENT_TICK.register(aerialMount::tick);
+        ClientTickEvents.START_CLIENT_TICK.register(com.digicube.fabric.client.render.GlideVisuals::tick);
         FabricHud.after(com.digicube.client.HudPlacements.Anchor.HOTBAR, Constants.id("aerial_mount"), aerialMount::draw);
         ClientTickEvents.END_CLIENT_TICK.register(FlightFeel::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FlightFeel.clear(client));

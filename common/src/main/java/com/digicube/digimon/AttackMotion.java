@@ -42,9 +42,13 @@ public record AttackMotion(List<Frame> frames, int samplesPerTick, double minimu
      * @param hornTip end of the horn contact segment
      * @param headPitch authored downward head pitch in degrees
      * @param aimWeight blend weight for the extra target aim
+     * @param side cumulative sideways root travel in blocks, + to the body's left (a step round the target)
      */
     public record Frame(double travel, Vec3 head, Vec3 mouth, Vec3 hornBase, Vec3 hornTip,
-                        float headPitch, float aimWeight) {
+                        float headPitch, float aimWeight, double side) {
+        public Frame(double travel, Vec3 head, Vec3 mouth, Vec3 hornBase, Vec3 hornTip, float headPitch, float aimWeight) {
+            this(travel, head, mouth, hornBase, hornTip, headPitch, aimWeight, 0);
+        }
         /**
          * Apply the same extra head pitch used by the client model, around its actual pivot.
          * @param pitch extra downward aim in degrees
@@ -71,7 +75,7 @@ public record AttackMotion(List<Frame> frames, int samplesPerTick, double minimu
         return new Frame(a.travel + (b.travel - a.travel) * f, a.head.lerp(b.head, f),
                 a.mouth.lerp(b.mouth, f), a.hornBase.lerp(b.hornBase, f), a.hornTip.lerp(b.hornTip, f),
                 (float) (a.headPitch + (b.headPitch - a.headPitch) * f),
-                (float) (a.aimWeight + (b.aimWeight - a.aimWeight) * f));
+                (float) (a.aimWeight + (b.aimWeight - a.aimWeight) * f), a.side + (b.side - a.side) * f);
     }
 
     /**
@@ -104,7 +108,7 @@ public record AttackMotion(List<Frame> frames, int samplesPerTick, double minimu
                 frames.add(new Frame(f.get("travel").getAsDouble(), vector(f.getAsJsonArray("head")),
                         vector(f.getAsJsonArray("mouth")), vector(f.getAsJsonArray("horn_base")),
                         vector(f.getAsJsonArray("horn_tip")), f.get("head_pitch").getAsFloat(),
-                        f.get("aim_weight").getAsFloat()));
+                        f.get("aim_weight").getAsFloat(), GsonHelper.getAsDouble(f, "side", 0)));
             }
             return new AttackMotion(frames, json.get("samples_per_tick").getAsInt(), json.get("minimum_range").getAsDouble(),
                     json.get("active_from").getAsInt(), json.get("active_until").getAsInt(),

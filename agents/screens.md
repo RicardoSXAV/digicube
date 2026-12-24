@@ -40,7 +40,8 @@ is open and nothing is recorded less for it. The developer panel's ANALYZER RECO
 record. Check with `DIGICUBE_SCENARIO=analyzer_checks` (`[analyzer-checks] RESULT n of n checks passed`);
 `:fabric:digiviceTest` pins the guide and the runs.
 
-**SCAN** (`ScanPage`) is the scan of [domain.md](domain.md#the-scan-and-the-digitama): four bays, each a family's
+**SCAN** (`ScanPage`) is the scan of [domain.md](domain.md#the-scan-and-the-digitama): five bays in view, the
+row sliding with the selection when there are more (`ScanPage.first`), each a family's
 Digitama drawn as its bar (`DigitamaArt`: the item sprite `textures/item/digitama/<first form>.png` in its colours from
 the bottom up, ink above, data glinting on the line, amber once ready), its percentage and state; below, the selected
 family's forms (a click opens their entry), its habitat line (`SpawnHabitat`: regions in the colour of their danger,
@@ -102,7 +103,7 @@ look. The rules (layout, readiness, blocking, news, sentences) are `EvolutionTre
 `:fabric:digiviceTest` pins them.
 
 `AnalyzerScenes` captures the Analyzer through the held Digivice, server snapshots and vanilla window input:
-known, unseen and NEW entries, a 3D preview, each mark at stated ticks, and all four scan bays plus conversion.
+known, unseen and NEW entries, a 3D preview, each mark at stated ticks, and all the scan bays plus conversion.
 Every image opens a fresh screen and counts its ticks before vanilla advances it. Clicks extract the actual screen
 at their fixed age to populate its immediate hit list; the 3D switch also constructs its preview before the next
 tick, so render cadence cannot change the preview age. The final scene restores the original record, scan bars and

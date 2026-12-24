@@ -37,6 +37,8 @@ public final class DevClient extends DevSession {
 
     /** Receives the server readout and reply on the client thread. */
     public void receive(DevStatePayload payload) {
+        var viewed = payload.state().getCompound(com.digicube.dev.ClipViewer.CLIP).orElse(null);
+        if (viewed != null) { ClipView.receive(viewed); return; }
         battle = payload.state().getCompound(BattleTest.BATTLE).orElse(null);
         battleAge = 0;
         if (!payload.reply().isEmpty()) {
