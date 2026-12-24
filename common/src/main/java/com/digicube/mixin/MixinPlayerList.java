@@ -21,12 +21,16 @@ import java.util.List;
 public abstract class MixinPlayerList {
     @Shadow public abstract List<ServerPlayer> getPlayers();
     @Shadow public abstract MinecraftServer getServer();
+    @Shadow protected abstract void save(ServerPlayer player);
 
     @Inject(method = "removeAll", at = @At("HEAD"))
     private void digicube$stopping(CallbackInfo info) {
         for (ServerPlayer player : List.copyOf(getPlayers())) {
+            boolean riding = player.isPassenger();
             PartyNetworking.disconnect(player);
             StarterFlow.disconnect(getServer(), player);
+            // Saved in the saddle a moment ago; without its mount the player would come back in mid-air.
+            if (riding && !player.isPassenger()) save(player);
         }
     }
 }

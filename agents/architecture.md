@@ -115,8 +115,9 @@ of `PlayerList.remove`. Bind nothing to `ServerPlayConnectionEvents.DISCONNECT`:
 thread, where a partner discarded breaks the walk over the tracked entities (`ChunkMap.tick`) and crashes the server.
 `server.execute` is no way out: a stopped server runs the task on the calling thread, and two at once break the count of
 running tasks its last save waits on, so it never ends. A stopping server removes nobody whose line is still open, so
-`MixinPlayerList` takes the partners in as it says goodbye, after the players are saved and before the worlds are.
-`leave_checks` pins this.
+`MixinPlayerList` takes the partners in as it says goodbye, after the players are saved and before the worlds are, and
+saves a rider again. A rider is always saved off the mount, on the ground below or at the water's surface
+(`PartyManager.disconnect`): the mount is not there when the player is back. `leave_checks` pins this.
 
 ### Shared client code
 
