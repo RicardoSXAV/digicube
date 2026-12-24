@@ -75,8 +75,9 @@ the camera orientation, and `RecallFlight.handMatrix`'s view-space squeeze makes
 identically.
 
 `RecallJourney.arriveAt` is when the device lands: the server cooldown ends there, and until then the device
-is hidden from every slot drawing and the item-name banner (`MixinGuiGraphicsExtractor`, `MixinHud`). Custody
-is already safe in inventory; source chunks are never loaded for visuals.
+is hidden from every slot drawing and the item-name banner (`MixinGuiGraphicsExtractor`, `MixinHud`; on NeoForge
+the banner's layer, [porting.md](porting.md#adding-neoforge)). Custody is already safe in inventory; source chunks
+are never loaded for visuals.
 
 Verify `recall_checks` (lost and stored devices, creative-tab replacement, partners without the device),
 `recall_checks_reload`, and `fabric:recallReview` (flight/packet/projection checks, the view from outside;

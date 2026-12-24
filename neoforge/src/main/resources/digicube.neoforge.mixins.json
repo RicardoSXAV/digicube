@@ -4,14 +4,27 @@
   "package": "com.digicube.neoforge.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "MixinServerGamePacketListenerImplUse",
+    "MixinServerPlayerGameModeUse",
     "GameRuleCommandAccessor",
+    "MixinConnectionDisconnect",
+    "MixinPlayerListJoin",
     "MixinGameRule",
+    "MixinServerLevelEntityCallbacks",
     "MixinGameRuleCommandVisitor",
-    "MixinGameRuleUpdate"
+    "MixinLivingEntityDeath",
+    "MixinServerPlayerDeath",
+    "MixinGameRuleUpdate",
+    "MixinEntityAttachmentTransfer",
+    "MixinPlayerListAttachmentTransfer"
   ],
   "client": [
+    "client.MixinMinecraftUse",
+    "client.MixinMultiPlayerGameModeUse",
     "client.GameRuleListAccessor",
     "client.MixinGameRuleListVisitor",
+    "client.MixinGuiScreenTick",
+    "client.MixinScreenInit",
     "MixinLevelExtractor",
     "MixinLevelRenderer",
     "MixinMinecraftTicks",
