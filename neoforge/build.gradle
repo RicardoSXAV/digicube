@@ -5,6 +5,9 @@ plugins {
 
 def unattendedClient = providers.environmentVariable('DIGICUBE_CLIENT_SCENARIO')
         .map { !it.isBlank() }.getOrElse(false)
+// The scenario whose images are compared with Fabric's pixel by pixel (ClientScenes reads the same value).
+def sceneCapture = providers.environmentVariable('DIGICUBE_CLIENT_SCENARIO').map { it == 'scenes' }.getOrElse(false)
+def sceneAtlasMod = 'digicube_scene_atlas'
 def scenarioDirectory = layout.projectDirectory.dir('runs/client-scenarios')
 def scenarioConfig = scenarioDirectory.file('config/fml.toml').asFile
 def scenarioConfigText = 'earlyWindowControl = false\n'
@@ -29,6 +32,12 @@ def verifyClientScenarioConfig = tasks.register('verifyClientScenarioConfig') {
     dependsOn prepareClientScenarioConfig
     onlyIf { unattendedClient }
     doLast { verifyScenarioConfig() }
+}
+
+sourceSets {
+    // Resources only: a development mod that hides the sprites NeoForge adds to the block atlas, so the scene capture
+    // lays the atlas out as Fabric does. An ordinary game keeps them, and the jar holds none of this.
+    sceneAtlas
 }
 
 neoForge {
@@ -59,7 +68,13 @@ neoForge {
         "${mod_id}" {
             sourceSet sourceSets.main
         }
+        "${sceneAtlasMod}" {
+            sourceSet sourceSets.sceneAtlas
+        }
     }
+    // Named for each run: left alone, a run loads every mod listed above.
+    runs.named('client') { loadedMods = [mods.getByName(mod_id)] + (sceneCapture ? [mods.getByName(sceneAtlasMod)] : []) }
+    runs.named('server') { loadedMods = [mods.getByName(mod_id)] }
 
     // Plain Minecraft, client classes and resources, for the client tests below.
     additionalMinecraftArtifacts.put('vanillaDeobfuscated',
@@ -102,6 +117,32 @@ def clientScenarioLaunchTest = tasks.register('clientScenarioLaunchTest') {
     }
 }
 tasks.named('check') { dependsOn clientScenarioLaunchTest }
+
+def sceneAtlasTest = tasks.register('sceneAtlasTest') {
+    description = 'Check that the scene capture alone loads the atlas mod and that the jar holds none of it.'
+    def modJar = tasks.named('jar')
+    dependsOn modJar
+    doLast {
+        def loaded = { neoForge.runs.getByName(it).loadedMods.get()*.name.toSet() }
+        assert loaded('client') == (sceneCapture ? [mod_id, sceneAtlasMod] : [mod_id]).toSet()
+        assert loaded('server') == [mod_id].toSet()
+        // A run that names no mods loads every one, the atlas mod with them.
+        neoForge.runs.each { run ->
+            assert !loaded(run.name).contains(sceneAtlasMod) || sceneCapture && run.name == 'client':
+                    "The run '${run.name}' loads ${sceneAtlasMod}: name its loadedMods as the other runs do"
+        }
+        def hidden = new groovy.json.JsonSlurper().parse(sourceSets.sceneAtlas.resources.matching { include 'pack.mcmeta' }.singleFile)
+        assert hidden.filter.block.size() == 3
+        new java.util.zip.ZipFile(modJar.get().archiveFile.get().asFile).withCloseable { jar ->
+            assert new groovy.json.JsonSlurper().parse(jar.getInputStream(jar.getEntry('pack.mcmeta'))).filter == null
+            jar.entries().toList().findAll { it.name ==~ /.*\.(toml|mcmeta)/ }.each { entry ->
+                assert !jar.getInputStream(entry).getText('UTF-8').contains(sceneAtlasMod): entry.name
+            }
+        }
+        logger.lifecycle('[scene-atlas] PASS client={} server={} jar without it', loaded('client'), loaded('server'))
+    }
+}
+tasks.named('check') { dependsOn sceneAtlasTest }
 
 // The client regression tests of fabric/src/nativeTest, compiled here against this module's classes and run as plain
 // programs (no window, no FML): the same tasks, main classes, working directories and evidence properties as in
