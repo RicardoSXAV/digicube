@@ -6,10 +6,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.connection.ConnectionType;
-import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /**
@@ -20,23 +18,18 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
  * since DigiCube's channels are optional ({@link NetworkingBinding}: required ones would also keep a client with
  * DigiCube out of servers without it). So the server looks, during configuration and before the player is placed in
  * the world, for what only a NeoForge client with DigiCube has: a negotiated DigiCube channel.
+ * {@code MixinServerConfigurationClientCheck} asks at the right moment and closes the connection.
  */
 public final class ClientModCheck {
 
     private ClientModCheck() {}
 
-    public static void init(IEventBus modBus) {
-        modBus.addListener(RegisterConfigurationTasksEvent.class, ClientModCheck::check);
-    }
-
-    /** The event comes after the negotiation and before any configuration task starts, so nothing is sent first. */
-    private static void check(RegisterConfigurationTasksEvent event) {
-        ServerConfigurationPacketListener listener = event.getListener();
+    /** What a client that is turned away reads, or null for one that may enter; to be asked after the negotiation. */
+    public static Component refusal(ServerConfigurationPacketListener listener) {
         Connection connection = listener.getConnection();
         ConnectionType type = listener.getConnectionType();
-        if (refuses(connection.isMemoryConnection(), type, hasDigiCube(connection))) {
-            listener.disconnect(message(type, version("neoforge"), version(Constants.MOD_ID)));
-        }
+        return refuses(connection.isMemoryConnection(), type, hasDigiCube(connection))
+                ? message(type, version("neoforge"), version(Constants.MOD_ID)) : null;
     }
 
     /**
