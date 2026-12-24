@@ -388,9 +388,17 @@ public final class PartyManager {
         return true;
     }
 
+    /** Takes a leaving player's party in. A partner that fails is reported and left where it stands. */
     public static void disconnect(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.level().getServer());
-        for (PartyMember member : data.roster().party(player.getUUID())) recall(data, member);
+        for (PartyMember member : data.roster().party(player.getUUID())) {
+            try {
+                recall(data, member);
+            } catch (RuntimeException error) {
+                // The other partners, the player and, on a stopping server, the worlds are still to be saved.
+                Constants.LOG.error("{} could not be taken in as {} left", member.species(), player.getGameProfile().name(), error);
+            }
+        }
         data.forgetSession(player.getUUID());
     }
 
