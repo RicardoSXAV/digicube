@@ -1,8 +1,8 @@
 # Releasing: version numbers, tags and the release jar
 
 Read this before cutting a release: which number it takes, what each kind of release may hold, the tag that marks
-it with its changelog, what is checked on each loader, and how the Fabric and NeoForge jars reach CurseForge. Also before opening, closing or starting
-an issue: its milestone is its release line and its label its status.
+it with its changelog, what is checked on each loader, and how the Fabric and NeoForge jars reach CurseForge. Also
+before opening, closing or starting an issue: its milestone is its release line and its label its status.
 
 ## Version numbers
 
@@ -67,9 +67,8 @@ goes out while a check of either fails. On the commit to tag:
 | Client `scenes` and `marks`, when rendering, a screen or the HUD changed | `:fabric:runClient` | `:neoforge:runClient` |
 
 Fabric is the reference. A difference between its dump and the last release's is a change the release meant to make;
-a difference between the two loaders' dumps is a fault of the NeoForge module, unless
-[porting.md](porting.md#adding-neoforge) names it. A scenario gives the same verdict on both loaders, with the same
-exception.
+a difference between the two loaders, in a dump, a verdict or an image, is a fault of the NeoForge module unless
+[build-and-run.md](build-and-run.md) names it.
 
 A scenario runs on NeoForge as on Fabric, with the module's name changed:
 
@@ -81,10 +80,9 @@ $env:DIGICUBE_SCENARIO='dump'; .\gradlew.bat :neoforge:runServer --console=plain
 $env:DIGICUBE_CLIENT_SCENARIO='dump'; .\gradlew.bat :neoforge:runClient --console=plain
 ```
 
-Set only one of the two variables at a time. The verdict lines are the same. The files are the module's own: a server
-run writes to `neoforge/runs/server/` (`digicube_dump.json`, `logs/latest.log`; its `eula.txt` is accepted once, as
-Fabric's), a client scenario to `neoforge/runs/client-scenarios/` ([build-and-run.md](build-and-run.md)). Compare the
-two loaders' `digicube_dump.json`, and their `digicube_client_dump.json`, as text.
+Set only one of the two variables at a time. The verdict lines are the same, and each module writes to its own run
+folder ([build-and-run.md](build-and-run.md#run-folders)). Compare the two loaders' `digicube_dump.json`, and their
+`digicube_client_dump.json`, as text.
 
 ## The changelog
 
@@ -125,9 +123,9 @@ one. CurseForge reviews each file before players can download it.
   `build/publishMods`.
 - **A failed run.** A run that fails before its upload sent nothing: fix the cause and use Re-run jobs on the run's
   page. A tag that fails its own checks (no changelog, the wrong version) stays as it is, and the release takes the
-  next number. Re-running a run that uploaded a file uploads it a second time: when the Fabric
-  upload went through and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand, with the settings
-  in the table above, from `./gradlew build` on the tag's commit.
+  next number. Re-running a run that uploaded a file uploads it a second time: when the Fabric upload went through
+  and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand, with the settings in the table above,
+  from `./gradlew build` on the tag's commit.
 - `v0.1.0` and `v0.1.1` were uploaded by hand: their commits have no release workflow, so their tags never run one.
   Neither would a hotfix branched from them: its jar is uploaded by hand.
 - Modrinth is not wired yet. The plugin publishes there too, from a `modrinth` entry per loader beside the
