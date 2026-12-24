@@ -65,8 +65,12 @@ The layout already anticipates this, so no rewrite is required:
    constructor, before `DigiCube.init()`, the client one too (on Fabric, `onInitializeClient` follows
    `onInitialize`): a binding that reads the `DC*` registries or the species subscribes to its NeoForge event
    and reads them there, never in `init`. `DigiCubeNeoForgeClient` owns the one `PartyClient` and hands it to
-   each binding that uses it. Key mappings register in `RegisterKeyMappingsEvent`, which `Options` posts
-   while it is built, just before it loads the saved bindings.
+   each binding that uses it. Its `prepare` makes the shared client code's preparation calls that need no Fabric
+   API (the render pipelines, the recall and Digitama hooks, the developer panel), in `DigiCubeFabricClient`'s
+   order, in `RegisterRenderPipelinesEvent`: on the render thread, after the registries, before the first resource
+   reload compiles the pipelines. A call like these added to the Fabric client goes there too; the client dump
+   (`DIGICUBE_CLIENT_SCENARIO=dump`) lists the pipelines both loaders register. Key mappings register in
+   `RegisterKeyMappingsEvent`, which `Options` posts while it is built, just before it loads the saved bindings.
    `EventClientPlayerBinding`'s pre-attack check runs from the client mixin `MixinMinecraftPreAttack` at Fabric's
    points: asked before `handleKeybinds`' first `isUsingItem` check while the attack key is held or has presses
    waiting, answered at the heads of `startAttack` (false) and `continueAttack` (which stops the block break).
