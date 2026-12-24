@@ -40,7 +40,7 @@ Pepper Breath leaves from the middle of the mouth's front, halfway between the u
 (on `jaw`), so the muzzle opens with the jaw (`attack_motion/pepper_breath_muzzle.json`); `pepper_breath_fx`'s
 `mouth_charge` grows the ember there, between the lips, from tick 6.5 to the release at 12.
 
-Check with `DIGICUBE_SCENARIO=agumon_checks` (`[agumon-checks] RESULT PASS`: balls landed per movement kind,
+Check with `DIGICUBE_SCENARIO=agumon_checks` (`[agumon-checks] RESULT PASS`: balls landed per movement kind (70 at a hopper),
 facing error, leaps landed from 1.2 to 3.6 blocks, no blow before the landing, the Burn a ball leaves and
 water putting it out) and `gait_checks:agumon` (every AI pace planted under its cap) and `locomotion_checks` (wild and partner, as a client sees
 them: no sidesteps, no stepping on the spot, no small turns, a steady head). `:fabric:nativeAgumonTest` pins
