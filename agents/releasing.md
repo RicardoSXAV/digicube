@@ -101,8 +101,9 @@ cut from a branch off the release's tag, in a worktree of its own
 
 - `mod_name`, `description` and `mod_author` in `gradle.properties` fill the mod's entry in the in-game mod list.
   `fabric/src/main/resources/fabric.mod.json` has no `contact` block: a link there must name no person (golden
-  rule 1), so a repository URL under a personal account cannot go in. The same goes for the URL keys of
-  `neoforge/src/main/resources/META-INF/neoforge.mods.toml`, filled from the same properties.
+  rule 1), so a repository URL under a personal account cannot go in.
+  `neoforge/src/main/resources/META-INF/neoforge.mods.toml` has no URL key for the same reason; its other fields come
+  from the same properties.
 - The icon is `common/src/main/resources/digicube.png`: square, a power of two on each side.
 - Players need Fabric Loader at `fabric_loader_version` or newer and Fabric API: the `depends` block of
   `fabric.mod.json`, filled from `gradle.properties` at build time. On NeoForge they need `neoforge_version` or newer

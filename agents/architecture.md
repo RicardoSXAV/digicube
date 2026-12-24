@@ -71,7 +71,7 @@ digicube/
 `buildSrc/src/main/groovy/multiloader-loader.gradle` feeds `common`'s *source files*
 (`commonJava` from `src/main`, `commonClientJava` from `src/client`) into each loader
 module's compile task, so the jar in its `build/libs/` (`digicube-<loader>-26.2-<version>.jar`)
-stands alone. That is why there is no "common jar" to ship.
+stands alone.
 
 ## The module boundary — the most important rule
 
@@ -91,8 +91,7 @@ contains the implementation's fully-qualified class name. **If you add a new ser
 interface you must add a matching file in both**, or the mod crashes on startup with
 "No implementation found for service".
 
-Do not create a service for a one-off. Services are for capabilities that genuinely
-differ per loader.
+Create a service only for a capability that genuinely differs per loader.
 
 For development scenarios, `IPlatformHelper.ridingStandInPlayer` and `mortalStandInPlayer` retain the loader's
 specialized passenger and damage behavior for battle and death checks. `beforeItemUse` invokes the loader's actual
@@ -167,8 +166,7 @@ pins this ([checks.md](checks.md#client-marks)). Fabric's `FabricCombatMarkStore
 body itself and to every client tracking it, and, with no persistence codec, never saves it. Fabric also copies a
 body's attachments to the body a dimension change makes (and a player's to the body it gets leaving the End, not after
 a death): clients there see the old marks until the tracker's next send, a tick at most; the server reads its own
-copy, which starts empty. NeoForge's store sits at the same seam and copies the readouts at the same moments
-([porting.md](porting.md#adding-neoforge)).
+copy, which starts empty. NeoForge's store does the same ([porting.md](porting.md#adding-neoforge)).
 
 A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
@@ -185,13 +183,12 @@ unmarked control and transient pairing case are pinned by `mark_tracker_checks` 
 | `sounds/`, `sounds.json` | `species/` (DigiCube's own species files) |
 
 A dedicated server never reads `assets/`. A resource pack never reads `data/`.
-Putting a file in the wrong tree means it is silently ignored — with no error message.
+A file in the wrong tree is silently ignored.
 
 ## Client / server side safety
 
 Minecraft runs as two logical sides. A dedicated server jar does not contain
-`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`,
-the single most common way to crash a modded server.
+`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`.
 
 Rules:
 
@@ -202,7 +199,7 @@ Rules:
   config: `MixinMinecraft` runs the dump and the scenes runner (`ClientScenes`) from there.
 - The shared client code in `common/src/client` ships in the jar a dedicated server loads,
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
-  another client class. Nothing on the server's path names one of its classes.
+  another client class.
 - Client-only registration — renderers, screens, key binds, model layers — goes in the loaders' client entry
   points, `DigiCubeFabricClient` and `DigiCubeNeoForgeClient` (its `client/bind/` classes). Which model layers, entity
   renderers and particle providers exist is shared code: the ordered lists of `ClientRegistrations` and each
@@ -211,6 +208,6 @@ Rules:
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**
   side and is synced to clients. Never decide gameplay outcomes on the client.
 - Check `level.isClientSide()` before spawning particles or sounds locally, and before
-  running server-authoritative logic. Get this backwards and things de-sync.
+  running server-authoritative logic.
 - Test every feature with **`:fabric:runServer`** and `:neoforge:runServer`, not just the client. For
   anything a Digimon does in a fight, that means the headless scenarios in [testing.md](testing.md).

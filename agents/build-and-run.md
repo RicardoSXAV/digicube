@@ -45,6 +45,11 @@ before calling anything done. `runClient` and `runServer` launch Minecraft with 
 loader of the module named. Name the module: a bare `runClient` starts one game per loader.
 `--refresh-dependencies` is needed after changing versions in `gradle.properties`.
 
+`--args="..."` passes arguments to the game on Fabric only. On NeoForge it replaces the launch arguments, main class
+included, and the game does not start: add them to the run's `programArguments` in `neoforge/build.gradle`, and take
+them out again, since `:neoforge:clientScenarioLaunchTest`, part of `build`, allows the client `--username Dev` alone
+and the server none.
+
 The first `build` downloads and decompiles Minecraft and takes **10–30 minutes**.
 A new `neoforge_version` makes the next one prepare Minecraft again for that module.
 Later builds take seconds. Each loader's jar lands in its own `build/libs/`
@@ -64,13 +69,17 @@ $env:DIGICUBE_SCENARIO='dump'; .\gradlew.bat :neoforge:runServer --console=plain
 
 Fabric's result on the same commit is the reference NeoForge's is compared with. The differences to expect are
 [below](#where-neoforge-differs-from-fabric); what its stand-in players do differently is in
-[porting.md](porting.md#adding-neoforge). One opt-in observation holds on Fabric only: `DIGICUBE_HOOK_DIAGNOSTICS`
-calls the item-name method that NeoForge's `Hud` does not draw through, so it stops at its `hud/hidden` case there.
+[porting.md](porting.md#adding-neoforge). `DIGICUBE_HOOK_DIAGNOSTICS` cannot pass on NeoForge: its `hud/hidden` case
+calls the item-name method that NeoForge's `Hud` does not draw through. The other opt-in observations of `scenes` have
+no known result there.
 
 ## Where NeoForge differs from Fabric
 
 Both loaders play the same game. A difference that is not listed here is a fault of the `neoforge/` module.
 
+- **Who may join.** A NeoForge server refuses, before the world, every client that is not NeoForge's with DigiCube, a
+  Fabric client with DigiCube included (`ClientModCheck`): NeoForge synchronises its registries only with its own
+  clients.
 - **A rider's aim.** NeoForge seats the rider again as each packet of the mount's movement arrives
   (`resyncPlayerWithVehicle`), so `DigimonEntity.riderAim` starts from where the rider is. On Fabric it starts from the
   seat of a tick earlier: at Birdramon's top speed (1.96 blocks a tick), aiming 30 degrees off the flight, about a block
