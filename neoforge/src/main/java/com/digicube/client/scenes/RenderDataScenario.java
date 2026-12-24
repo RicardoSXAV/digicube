@@ -7,10 +7,14 @@ import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.render.BurnedVisuals;
 import com.digicube.fabric.client.render.CombatMarkBadges;
 import com.digicube.fabric.client.render.DigimonRenderer;
+import com.digicube.fabric.client.render.GlideVisuals;
 import com.digicube.fabric.client.render.InkedVisuals;
 import com.digicube.fabric.client.render.RiderVisuals;
 import com.digicube.fabric.client.render.ShockCrackle;
 import com.digicube.fabric.client.render.ShockedBodies;
+import com.digicube.party.PartyGlide;
+import com.digicube.party.PartyManager;
+import com.digicube.party.PartyMember;
 import com.digicube.party.PartySavedData;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.Services;
@@ -37,6 +41,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -56,6 +61,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -64,14 +71,16 @@ import java.util.function.Consumer;
  * on render states ({@link RenderDataKey}) is still on them when they are drawn. NeoForge clears its own render data
  * after an entity's extraction, so a key kept there would be gone, with nothing logged: no emblem, no ink, no flames.
  *
- * <p>In the scenes world ({@link SceneWorld}) it stages a cow Burned, Inked and shocked, an unmarked cow beside it, and
- * the tamer riding a Greymon seen from behind. Each time one of them is drawn ({@link RenderLivingEvent.Post}) its state
- * must carry exactly what its own body shows now, key by key, so nothing is lost on the way and nothing comes from
- * another body or an earlier frame, and must still carry it once the frame is drawn (the models are posed after the
- * submits); the marked cow's must be empty again once its marks end. No other body may be drawn in the level. A state
- * given to a second body must keep nothing of the first. A level state's data must last from its extraction to its
- * submits and be gone at the next extraction, and its emblem rows must be those of the marked bodies drawn. Each case
- * logs {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
+ * <p>In the scenes world ({@link SceneWorld}) it stages a cow Burned, Inked and shocked, an unmarked cow beside it, the
+ * tamer falling with the jump key held until a Biyomon of theirs takes their hand (the grip the server keeps reaches
+ * this client, {@link PartyGlide}), and the tamer riding a Greymon seen from behind. Each time one of them is drawn
+ * ({@link RenderLivingEvent.Post}) its state must carry exactly what its own body shows now, key by key, so nothing is
+ * lost on the way and nothing comes from another body or an earlier frame, and must still carry it once the frame is
+ * drawn (the models are posed after the submits); the marked cow's must be empty again once its marks end, and the
+ * tamer's once the glide does. No other body may be drawn in the level. A state given to a second body must keep
+ * nothing of the first. A level state's data must last from its extraction to its submits and be gone at the next
+ * extraction, and its emblem rows must be those of the marked bodies drawn. Each case logs
+ * {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
  * {@code [client-scenario] PASS|FAIL render_data cases=<n> failed=<n>} and quits. The frames to look at are saved in
  * {@code render_data/} of the run's folder.
  */
@@ -87,6 +96,8 @@ public final class RenderDataScenario {
     private static final int ARRIVE_TICKS = 20, MARK_TICKS = 80, CLEAR_TICKS = 20, RIDE_TICKS = 40;
     /** Ticks a mark's flames, or a moved camera, get before the frame is saved, and the blocks the last one is seen from. */
     private static final int SETTLE_TICKS = 10, SIDE = 5;
+    /** Blocks the tamer falls from, and the ticks they then hang from the Biyomon: over half the way is still below them. */
+    private static final int DROP = 40, GLIDE_TICKS = 40;
     /** Where the cows stand, in view past the mount. */
     private static final double MARKED_X = 5.5, CONTROL_X = -4.5, COW_Z = 10.5;
     /** Mismatches a body's verdict names. */
@@ -101,7 +112,8 @@ public final class RenderDataScenario {
     private boolean over;
     /** The client settings as the run found them, or null for none; put back at its end. */
     private byte[] settingsBefore;
-    private final Body marked = new Body("marked_cow"), control = new Body("control_cow"), mount = new Body("mount"), rider = new Body("rider");
+    private final Body marked = new Body("marked_cow"), control = new Body("control_cow"), glider = new Body("glider"),
+            bird = new Body("bird"), mount = new Body("mount"), rider = new Body("rider");
     /** The level state's own slot: the number of the frame that filled it. */
     private final RenderDataKey<Integer> frameKey = ClientServices.PLATFORM.renderDataKey();
     private int frame, levelKept, levelLost, levelStale, rowsKept, rowsWrong, strays;
@@ -124,10 +136,10 @@ public final class RenderDataScenario {
     /** One body, and what its drawn states carried. */
     private static final class Body {
         private final String name;
-        /** Set on the server's thread, before the body is added. */
-        private volatile int id = -1;
-        /** Frames, by what they carried; {@code cleared} are the clean ones after a marked one. */
-        private int frames, wrong, marks, ink, burn, shock, pose, yaw, lean, clean, cleared;
+        /** Set on the server's thread, before the body is added; null while there is none. The glider becomes the rider. */
+        private volatile UUID id;
+        /** Frames, by what they carried; {@code cleared} are the clean ones after a marked or a gliding one. */
+        private int frames, wrong, marks, ink, burn, shock, glide, pose, yaw, lean, clean, cleared;
         private final List<String> named = new ArrayList<>();
 
         private Body(String name) {
@@ -141,8 +153,8 @@ public final class RenderDataScenario {
         }
 
         private String counts() {
-            return frames + " frames, marks " + marks + ", ink " + ink + ", burn " + burn + ", shock " + shock + ", pose "
-                    + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", cleared " + cleared
+            return frames + " frames, marks " + marks + ", ink " + ink + ", burn " + burn + ", shock " + shock + ", glide " + glide
+                    + ", pose " + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", cleared " + cleared
                     + ", wrong " + wrong + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
         }
     }
@@ -190,7 +202,7 @@ public final class RenderDataScenario {
         add("letting the flames grow", WAIT_LIMIT, wait(SETTLE_TICKS));
         add("saving the marked cow", WAIT_LIMIT, picture("marked_cow"));
         add("shocking the cow", WAIT_LIMIT, minecraft -> {
-            shock(minecraft, marked.id);
+            shock(minecraft, minecraft.level.getEntity(marked.id).getId());
             return true;
         });
         add("seeing the shock", ShockCrackle.TICKS, minecraft -> marked.shock > 0);
@@ -204,14 +216,42 @@ public final class RenderDataScenario {
         add("saving the cow after its marks", WAIT_LIMIT, picture("cow_after"));
         add("the cows' verdicts", WAIT_LIMIT, minecraft -> {
             verdict(marked, marked.marks > 0 && marked.ink > 0 && marked.burn > 0 && marked.shock > 0 && marked.cleared > 0
-                    && marked.pose + marked.yaw + marked.lean == 0);
+                    && marked.glide + marked.pose + marked.yaw + marked.lean == 0);
             verdict(control, control.clean > 0 && control.clean == control.frames);
+            return true;
+        });
+        add("dropping the tamer", WAIT_LIMIT, onServer(this::drop));
+        add("hanging from the Biyomon", WAIT_LIMIT, minecraft -> {
+            glider.id = minecraft.player.getUUID();
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            minecraft.options.keyJump.setDown(true);
+            PartyGlide.Catch grip = Services.PLATFORM.glide(minecraft.player);
+            return grip != null && grip.age(minecraft.player, 0) >= grip.approach() + GLIDE_TICKS;
+        });
+        add("saving the glider", WAIT_LIMIT, picture("glider"));
+        // In the air, so the Biyomon is still beside the tamer when it is drawn as itself again.
+        add("letting go", WAIT_LIMIT, minecraft -> {
+            minecraft.options.keyJump.setDown(false);
+            return glider.cleared > 0 && bird.clean > 0;
+        });
+        add("setting the tamer down", WAIT_LIMIT, onServer(RenderDataScenario::land));
+        add("storing the Biyomon", WAIT_LIMIT, onServer(server -> {
+            String refused = PartyManager.recall(StagedTamer.tamer(server), bird.id);
+            if (!refused.isEmpty()) throw new IllegalStateException("the Biyomon stayed out: " + refused);
+        }));
+        add("the glide's verdicts", WAIT_LIMIT, minecraft -> {
+            if (minecraft.level.getEntity(bird.id) != null) return false;
+            minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            glider.id = null;
+            verdict(glider, glider.glide > 0 && glider.cleared > 0 && glider.glide + glider.clean == glider.frames);
+            // While it takes the tamer's hand and carries them GlideVisuals draws it, and none of those frames is counted.
+            verdict(bird, bird.clean > 0 && bird.clean == bird.frames);
             return true;
         });
         add("riding a Greymon", WAIT_LIMIT, onServer(this::ride));
         add("turning the camera on the tamer", WAIT_LIMIT, minecraft -> {
             if (!(minecraft.player.getVehicle() instanceof DigimonEntity)) return false;
-            rider.id = minecraft.player.getId();
+            rider.id = minecraft.player.getUUID();
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             return true;
         });
@@ -265,8 +305,8 @@ public final class RenderDataScenario {
         Minecraft minecraft = Minecraft.getInstance();
         if (over || !inLevel || minecraft.level == null) return;
         if (CombatMarkBadges.MARKS.get(state) != null) drawnMarks.add(CombatMarkBadges.MARKS.get(state));
-        for (Body body : List.of(marked, control, mount, rider)) {
-            if (minecraft.level.getEntity(body.id) instanceof LivingEntity living && is(state, living)) {
+        for (Body body : List.of(marked, control, glider, bird, mount, rider)) {
+            if (body.id != null && minecraft.level.getEntity(body.id) instanceof LivingEntity living && is(state, living)) {
                 compare(body, living, state);
                 drawn.add(new Drawn(body, state, slots(state)));
                 return;
@@ -278,7 +318,8 @@ public final class RenderDataScenario {
     /** Every slot DigiCube has on an entity's state. */
     private static List<Object> slots(EntityRenderState state) {
         return Arrays.asList(CombatMarkBadges.MARKS.get(state), InkedVisuals.INK.get(state), BurnedVisuals.BURNING.get(state),
-                ShockedBodies.SHOCKED.get(state), RiderVisuals.POSE.get(state), RiderVisuals.YAW.get(state), RiderVisuals.LEAN.get(state));
+                ShockedBodies.SHOCKED.get(state), glide(state), RiderVisuals.POSE.get(state), RiderVisuals.YAW.get(state),
+                RiderVisuals.LEAN.get(state));
     }
 
     /** The state names no entity: its type and place do, the bodies standing apart. */
@@ -292,6 +333,7 @@ public final class RenderDataScenario {
         Float ink = InkedVisuals.INK.get(state);
         var burning = BurnedVisuals.BURNING.get(state);
         var shocked = ShockedBodies.SHOCKED.get(state);
+        Object glide = glide(state);
         var pose = RiderVisuals.POSE.get(state);
         Float yaw = RiderVisuals.YAW.get(state);
         float[] lean = RiderVisuals.LEAN.get(state);
@@ -301,6 +343,7 @@ public final class RenderDataScenario {
         body.expect("burn", burning == null ? 0F : burning.burn(), burn);
         body.expect("burning body", burning == null ? null : burning.seed(), burn <= 0 ? null : living.getId());
         body.expect("shock", shocked, ShockedBodies.shocked(living, state.partialTick));
+        body.expect("glide", glide, shownGlide(living, state.partialTick));
         var seat = living.getVehicle() instanceof DigimonEntity mount
                 && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mount) instanceof DigimonRenderer renderer
                 ? renderer.riderVisual(mount, state.partialTick) : null;
@@ -312,13 +355,14 @@ public final class RenderDataScenario {
         if (ink != null && ink > 0) body.ink++;
         if (burning != null) body.burn++;
         if (shocked != null) body.shock++;
+        if (glide != null) body.glide++;
         if (pose != null) body.pose++;
         if (yaw != null) body.yaw++;
         if (lean != null) body.lean++;
-        if (marks == null && ink != null && ink == 0 && burning == null && shocked == null && pose == null && yaw == null
-                && lean == null) {
+        if (marks == null && ink != null && ink == 0 && burning == null && shocked == null && glide == null
+                && pose == null && yaw == null && lean == null) {
             body.clean++;
-            if (body.marks > 0) body.cleared++;
+            if (body.marks + body.glide > 0) body.cleared++;
         }
     }
 
@@ -353,8 +397,31 @@ public final class RenderDataScenario {
         cow.snapTo(x, SceneWorld.Y, COW_Z, 180, 0);
         cow.setNoAi(true);
         cow.setInvulnerable(true);
-        body.id = cow.getId();
+        body.id = cow.getUUID();
         level.addFreshEntity(cow);
+    }
+
+    /**
+     * Server thread: the tamer in the air over the camera's spot with a Digivice, and a Biyomon in their party. It finds
+     * no ground to come out on, so it waits in its slot until their fall calls it.
+     */
+    private void drop(MinecraftServer server) {
+        ServerPlayer tamer = StagedTamer.tamer(server);
+        Digivices.replace(tamer, new ItemStack(DCItems.DIGIVICE));
+        DigimonEntity biyomon = DCEntityTypes.DIGIMON.create(server.overworld(), EntitySpawnReason.COMMAND);
+        if (biyomon == null) throw new IllegalStateException("no Biyomon");
+        biyomon.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("piyomon")), 10);
+        tamer.teleportTo(server.overworld(), SceneWorld.X, SceneWorld.Y + DROP, SceneWorld.Z, Set.of(), SceneWorld.YAW, SceneWorld.PITCH, true);
+        PartyMember member = PartyManager.give(tamer, biyomon);
+        bird.id = member.id();
+        if (!member.active()) throw new IllegalStateException("the Biyomon got no party slot");
+    }
+
+    /** Server thread: the tamer back on the camera's spot, unhurt. */
+    private static void land(MinecraftServer server) {
+        ServerPlayer tamer = StagedTamer.tamer(server);
+        tamer.teleportTo(server.overworld(), SceneWorld.X, SceneWorld.Y, SceneWorld.Z, Set.of(), SceneWorld.YAW, SceneWorld.PITCH, true);
+        tamer.resetFallDistance();
     }
 
     /**
@@ -371,7 +438,7 @@ public final class RenderDataScenario {
         greymon.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("greymon")), 20);
         greymon.setOwner(tamer);
         greymon.snapTo(SceneWorld.X, SceneWorld.Y, SceneWorld.Z, SceneWorld.YAW, 0);
-        mount.id = greymon.getId();
+        mount.id = greymon.getUUID();
         server.overworld().addFreshEntity(greymon);
         if (!greymon.giveRide(tamer)) throw new IllegalStateException("the Greymon gave no ride");
     }
@@ -388,6 +455,31 @@ public final class RenderDataScenario {
             ((Map<Integer, Long>) since.get(null)).put(id, minecraft.level.getGameTime());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("ShockedBodies no longer keeps SINCE", failure);
+        }
+    }
+
+    /** The glide on {@code state}, which {@link GlideVisuals} keeps to itself, so this reads it there. */
+    @SuppressWarnings("unchecked")
+    private static Object glide(EntityRenderState state) {
+        try {
+            var field = GlideVisuals.class.getDeclaredField("FRAME");
+            field.setAccessible(true);
+            return ((RenderDataKey<Object>) field.get(null)).get(state);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("GlideVisuals no longer keeps FRAME", failure);
+        }
+    }
+
+    /** The glide {@code living}'s own grip gives now; null for a body that holds no partner. */
+    private static Object shownGlide(LivingEntity living, float partialTick) {
+        PartyGlide.Catch grip = living instanceof Player player ? Services.PLATFORM.glide(player) : null;
+        if (grip == null) return null;
+        try {
+            var read = GlideVisuals.class.getDeclaredMethod("frame", PartyGlide.Catch.class, float.class);
+            read.setAccessible(true);
+            return read.invoke(null, grip, grip.age((Player) living, partialTick));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("GlideVisuals no longer reads a frame from a grip", failure);
         }
     }
 

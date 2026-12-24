@@ -5,7 +5,7 @@ plugins {
 
 def unattendedClient = providers.environmentVariable('DIGICUBE_CLIENT_SCENARIO')
         .map { !it.isBlank() }.getOrElse(false)
-// The one scenario that draws images (ClientScenes compares the same value).
+// The scenario whose images are compared with Fabric's pixel by pixel (ClientScenes reads the same value).
 def sceneCapture = providers.environmentVariable('DIGICUBE_CLIENT_SCENARIO').map { it == 'scenes' }.getOrElse(false)
 def sceneAtlasMod = 'digicube_scene_atlas'
 def scenarioDirectory = layout.projectDirectory.dir('runs/client-scenarios')
@@ -126,6 +126,11 @@ def sceneAtlasTest = tasks.register('sceneAtlasTest') {
         def loaded = { neoForge.runs.getByName(it).loadedMods.get()*.name.toSet() }
         assert loaded('client') == (sceneCapture ? [mod_id, sceneAtlasMod] : [mod_id]).toSet()
         assert loaded('server') == [mod_id].toSet()
+        // A run that names no mods loads every one, the atlas mod with them.
+        neoForge.runs.each { run ->
+            assert !loaded(run.name).contains(sceneAtlasMod) || sceneCapture && run.name == 'client':
+                    "The run '${run.name}' loads ${sceneAtlasMod}: name its loadedMods as the other runs do"
+        }
         def hidden = new groovy.json.JsonSlurper().parse(sourceSets.sceneAtlas.resources.matching { include 'pack.mcmeta' }.singleFile)
         assert hidden.filter.block.size() == 3
         new java.util.zip.ZipFile(modJar.get().archiveFile.get().asFile).withCloseable { jar ->

@@ -11,7 +11,8 @@ import java.util.Map;
 
 /**
  * Gives every entity render state a map of DigiCube's own ({@link EntityRenderData}), made when something is first
- * kept: most bodies carry nothing. The renderer makes a new state for each body each frame, so nothing clears it.
+ * kept: every living body keeps at least how inked it is ({@code InkedVisuals}, 0 without the mark), most others keep
+ * nothing. The renderer makes a new state for each body each frame, so nothing clears it.
  */
 @Mixin(EntityRenderState.class)
 public abstract class MixinEntityRenderState implements EntityRenderData {
