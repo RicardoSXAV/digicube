@@ -57,3 +57,13 @@ and prerequisite graph without starting Minecraft. Run it with the scenario vari
 absent, empty, whitespace, `dump` and `scenes` to cover both paths.
 `:neoforge:verifyClientScenarioConfig` generates and verifies the unattended configuration
 without starting Minecraft; it does nothing when the scenario variable is blank.
+
+The scene capture (`DIGICUBE_CLIENT_SCENARIO=scenes`) on NeoForge also loads `digicube_scene_atlas`, a development
+mod with no code (`neoforge/src/sceneAtlas`). NeoForge adds three sprites to the block atlas (`block/milk_still`,
+`block/milk_flowing`, `neoforge:white`), and they move nearly every other sprite: the same texels from another place
+round differently on the GPU, 1 of 255 on scattered grass pixels. The mod's `pack.mcmeta` filter hides the three, so
+the images are compared with Fabric's pixel by pixel, with no tolerance. Its patterns are anchored because a filter
+matches any part of a path. It logs two warnings that `neoforge:textures/white.png` is missing. No other run loads
+it and the jar holds none of it: an ordinary game keeps the sprites, which NeoForge's milk and other mods use.
+`:neoforge:sceneAtlasTest`, included in `build`, checks the mods each run loads and the jar; run it with `scenes`
+and without. A NeoForge update that adds a block sprite shows up as differing grass pixels: hide it there too.
