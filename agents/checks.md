@@ -103,6 +103,9 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 NeoForge's client tests and render data check are in [build-and-run.md](build-and-run.md#the-client-tests-on-neoforge).
 
+`:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients a NeoForge server refuses for lacking
+DigiCube (`ClientModCheck`) and that the message reads in English on a client without its translation.
+
 ## Client marks
 
 **Client marks** (`MarksScenario`, run from `MixinMinecraft`): `DIGICUBE_CLIENT_SCENARIO=marks` on `:fabric:runClient`
