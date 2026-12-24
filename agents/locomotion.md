@@ -181,11 +181,10 @@ the body looks while it walks a path is `locomotion.travel_facing` (`TravelFacin
 steps go forward, back or aside at it; otherwise at a navigation modifier of `side_on_from` or more (its run,
 a panic, the attack goal's pursuit) it turns side-on to its travel, whichever flank is nearer, and scuttles;
 slower it walks facing its travel. Vanilla's input is split in the body's frame, so the pace is unchanged and
-the directional gait plays the lattices; the control clears the sideways input itself (vanilla never does).
+the directional gait plays the lattices.
 
 ## Wide bodies and pathing
 
 Keep a big body's width off exactly 2.0: vanilla steers to path node + `(int)(width + 1) / 2`, which jumps
-half a block there, and the facing walk then circles a spot it never reaches (Mojyamon is 1.95). A node counts as
-reached at its block's centre or at that steering point (`SteeringArrival`), on every loader: NeoForge's patched vanilla
-measures only from the steering point, so the centre is checked in shared code.
+half a block there, and the facing walk circles a spot it never reaches (Mojyamon is 1.95). A node is
+reached at that point or its block's centre (`SteeringArrival`, on any loader).
