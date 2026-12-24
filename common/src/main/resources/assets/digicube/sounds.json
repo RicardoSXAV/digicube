@@ -443,5 +443,149 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "wind_draw": {
+    "subtitle": "subtitles.digicube.wind_draw",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/wind_draw",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "wind_snap": {
+    "subtitle": "subtitles.digicube.wind_snap",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/wind_snap",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "storm_call": {
+    "subtitle": "subtitles.digicube.storm_call",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/storm_call",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "storm_break": {
+    "subtitle": "subtitles.digicube.storm_break",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/storm_break",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "storm_roll": {
+    "subtitle": "subtitles.digicube.storm_roll",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/storm_roll",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "storm_rise": {
+    "subtitle": "subtitles.digicube.storm_rise",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/storm_rise",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "storm_fade": {
+    "subtitle": "subtitles.digicube.storm_fade",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/storm_fade",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "soar_beat": {
+    "subtitle": "subtitles.digicube.soar_beat",
+    "sounds": [
+      {
+        "name": "digicube:airdramon/soar_beat",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spiral_draw": {
+    "subtitle": "subtitles.digicube.spiral_draw",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/spiral_draw",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "spiral_fire": {
+    "subtitle": "subtitles.digicube.spiral_fire",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/spiral_fire",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "spiral_bloom": {
+    "subtitle": "subtitles.digicube.spiral_bloom",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/spiral_bloom",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "wing_hop": {
+    "subtitle": "subtitles.digicube.wing_hop",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/wing_hop",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "wing_cut": {
+    "subtitle": "subtitles.digicube.wing_cut",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/wing_cut",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "wing_cut_left": {
+    "subtitle": "subtitles.digicube.wing_cut",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/wing_cut_left",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "wing_slap": {
+    "subtitle": "subtitles.digicube.wing_slap",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/wing_slap",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "wing_settle": {
+    "subtitle": "subtitles.digicube.wing_settle",
+    "sounds": [
+      {
+        "name": "digicube:piyomon/wing_settle",
+        "attenuation_distance": 14
+      }
+    ]
   }
 }

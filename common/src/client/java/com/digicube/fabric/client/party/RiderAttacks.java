@@ -70,7 +70,6 @@ public final class RiderAttacks {
         }
     }
 
-    /** A slot in the panel style: dark outline, then a blue rim lit from the top left, around a dark well. */
     private static void frame(GuiGraphicsExtractor g, int x, int y) {
         g.fill(x, y, x + HUD_FRAME, y + HUD_FRAME, DigiTheme.VOID);
         DigiPanels.bevel(g, x + 1, y + 1, HUD_FRAME - 2, HUD_FRAME - 2, 0, DigiTheme.EDGE_LIGHT, DigiTheme.EDGE_DIM);
@@ -107,6 +106,20 @@ public final class RiderAttacks {
         float rush = spec != null && spec.aim() == com.digicube.digimon.RiderAttack.Aim.RUSH ? mount.rushBuild(partial) : -1;
         // A spin fills its tile round the clock as it spins up in the shell, and burns once it is spun up all the way.
         if (spec != null && spec.aim() == com.digicube.digimon.RiderAttack.Aim.SPIN) rush = mount.spinCharge();
+        if (attack.windCast()) {
+            var cast = mount.windFrame();
+            if (attack.kind()==DigimonAttack.Kind.WIND_TRAIL && cast!=null && cast.pose().draw()>=0) {
+                float t = cast.pose().draw()+partial;
+                float fill = Math.clamp(t/com.digicube.entity.WindCombat.DRAW,0,1);
+                g.fill(x,y+size-3,x+size,y+size,DigiTheme.VOID);
+                int mint = t < com.digicube.entity.WindCombat.STREAM ? 0xff96b2c4 : 0xff7fffd4;
+                g.fill(x,y+size-2,x+Math.round(size*fill),y+size,mint);
+                g.outline(x,y,size,size,DigiTheme.withAlpha(mint,alpha));
+                return;
+            }
+            double cost = mount.getLocomotion().flight().costs().attack() * (attack.kind()==DigimonAttack.Kind.WIND_TRAIL ? 2.5 : 1);
+            if (mount.getFlightFuel()<cost) done = 0;
+        }
         if (rush >= 0) {
             if (rush < 1) dullSweep(g, off, x, y, size, rush, color);
             else rushRim(g, x, y, size, mount.tickCount + partial, alpha);

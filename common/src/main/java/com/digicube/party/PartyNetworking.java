@@ -74,8 +74,9 @@ public final class PartyNetworking {
             if (player.isAlive() && !player.isSpectator() && player.getVehicle() instanceof com.digicube.entity.DigimonEntity mount) mount.startRiderAttack(player, payload.value());
             return;
         }
-        if (payload.action() == PartyActionPayload.RIDER_RELEASE) {
-            if (player.getVehicle() instanceof com.digicube.entity.DigimonEntity mount) mount.stopRiderAttack(player);
+        if (payload.action() == PartyActionPayload.RIDER_RELEASE || payload.action() == PartyActionPayload.RIDER_TAP) {
+            if (player.getVehicle() instanceof com.digicube.entity.DigimonEntity mount)
+                mount.stopRiderAttack(player,payload.action()==PartyActionPayload.RIDER_TAP);
             return;
         }
         if (payload.action() == PartyActionPayload.JET_PULSE) {

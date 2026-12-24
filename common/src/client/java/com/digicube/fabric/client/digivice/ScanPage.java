@@ -32,14 +32,15 @@ import static com.digicube.fabric.client.digivice.DigiviceScreen.CONTENT_X;
 import static com.digicube.fabric.client.gui.DigiTheme.withAlpha;
 
 /**
- * The Analyzer's SCAN page: one Digitama per family, side by side, each egg its own bar, and the selected family
+ * The Analyzer's SCAN page: one Digitama per family, side by side, each egg its own bar ({@link #BAYS} in view, the row
+ * sliding with the selection when there are more), and the selected family
  * below: its forms (each defeat of any of them fills this egg), where it lives and how dangerous each place is, the
  * data, the defeats left at the tamer's recent pace, and CONVERT, open whenever the bar holds a Digitama's worth and the
  * inventory has a free slot. The new Digitama sinks through its pedestal into the tamer's inventory; used from there, it
  * goes to the island, where the Digispace shows it hatching.
  */
 final class ScanPage {
-    static final int BAY_WIDTH = 94, BAY_HEIGHT = 84, BAY_STEP = 98, PANEL_HEIGHT = 71, EGG_SCALE = 3, THUMB = 18;
+    static final int BAYS = 5, BAY_WIDTH = 75, BAY_HEIGHT = 84, BAY_STEP = 78, PANEL_HEIGHT = 71, EGG_SCALE = 3, THUMB = 18;
     /** Ticks the data takes to pour into a converted egg, before it leaves for the inventory. */
     private static final int POUR_TICKS = 24, CONVERT_TIMEOUT = 80;
     /** Ticks the converted egg takes to sink through its pedestal, and a refusal stays on the panel's sentence. */
@@ -167,13 +168,18 @@ final class ScanPage {
         g.text(font, DigiviceScreen.upper(Component.translatable("gui.digicube.scan.rule")), CONTENT_X + 12, top + 1, DigiTheme.WHITE, false);
         g.fill(CONTENT_X, top + 11, CONTENT_X + CONTENT_WIDTH, top + 12, DigiTheme.EDGE_DIM);
         List<Identifier> families = DigimonFamilies.all();
-        for (int i = 0; i < families.size() && i < 4; i++) bay(g, font, families.get(i), CONTENT_X + 1 + i * BAY_STEP, top + 15);
+        int first = first(families.indexOf(family), families.size()), shown = Math.min(BAYS, families.size());
+        int left = CONTENT_X + (CONTENT_WIDTH - (shown - 1) * BAY_STEP - BAY_WIDTH) / 2;
+        for (int i = 0; i < shown; i++) bay(g, font, families.get(first + i), left + i * BAY_STEP, top + 15);
         if (family != null) panel(g, font, family, CONTENT_X, top + 19 + BAY_HEIGHT, CONTENT_WIDTH, PANEL_HEIGHT);
         if (tip != null) {
             int tw = DigiviceKit.tagWidth(font, tip);
             DigiviceKit.tag(g, font, tip, Math.clamp(tipX - tw / 2, CONTENT_X, CONTENT_X + CONTENT_WIDTH - tw), tipY - 13, DigiTheme.EDGE, DigiTheme.WHITE);
         }
     }
+
+    /** The first of {@code size} families in view with the one at {@code selected} selected: it keeps the middle bay until either end shows. */
+    static int first(int selected, int size) { return Math.clamp(selected - BAYS / 2, 0, Math.max(0, size - BAYS)); }
 
     private String name(Identifier species) {
         DigimonSpecies sheet = DigimonSpeciesRegistry.get(species).orElse(null);

@@ -1,0 +1,113 @@
+{
+  "stage": "adult",
+  "attribute": "vaccine",
+  "base_health": 38,
+  "base_attack": 15,
+  "base_defence": 10,
+  "base_speed": 0.205,
+  "attacks": ["meteor_wing", "fire_flap"],
+  "evolutions": [],
+  "tactics": {
+    "dodge_chance": 0.66,
+    "reaction_ticks": 5,
+    "hold_range": [3.5, 6.5],
+    "lead_ticks": 5,
+    "strafe": true
+  },
+  "locomotion": {
+    "follow_start_distance": 6,
+    "follow_stop_distance": 3,
+    "walk_speed": 1.0,
+    "run_speed": 1.5,
+    "ground_gait": {
+      "cycle_ticks": 20,
+      "stride": 4.6,
+      "run_cycle_ticks": 15,
+      "run_stride": 7.3,
+      "back_stride": 3,
+      "side_stride": 1.85,
+      "max_playback_rate": 2.1,
+      "pivot_reach": 0.33,
+      "pivot_stride": 1.1,
+      "pivot_cadence": 1.7,
+      "cadence_rise": 0.35,
+      "footfalls": true
+    },
+    "flight": {
+      "speed": 0.62,
+      "sortie": {
+        "height": 3.4,
+        "range": [3.8, 6.7],
+        "reserve": 0.25,
+        "linger": 38,
+        "hold": true
+      },
+      "capacity_ticks": 2400,
+      "recharge_ticks": 480,
+      "rest_ticks": 24,
+      "restart_fraction": 0.12,
+      "landing_reserve_ticks": 110,
+      "minimum_flight_ticks": 62,
+      "start_distance": 15,
+      "stop_distance": 5,
+      "cruise_height": 3.6,
+      "clearance_width": 2.4,
+      "clearance_height": 4.4,
+      "lift_tick": 6,
+      "takeoff_ticks": 20,
+      "landing_ticks": 19,
+      "loop_ticks": 20,
+      "costs": {
+        "boost": 2.05,
+        "climb": 1.45,
+        "glide": 0.22,
+        "roll": 44,
+        "takeoff": 25
+      }
+    }
+  },
+  "body": {
+    "model_scale": 0.4,
+    "width": 1.6,
+    "height": 3.0,
+    "eye_height": 2.65,
+    "mount": {
+      "seat": [0, 2.45, -0.01],
+      "step_height": 1,
+      "turn_rate": 7,
+      "turn_to_travel": true,
+      "sprint": 1.42,
+      "sprint_build": 16,
+      "camera_distance": 11,
+      "rider_attacks": [
+        { "attack": "meteor_wing", "aim": "shot", "input": "tap", "cone": 0 },
+        { "attack": "fire_flap", "aim": "shot", "input": "tap", "cone": 0 }
+      ],
+      "flight": {
+        "feathered": true,
+        "cruise_speed": 0.72,
+        "acceleration": 0.042,
+        "braking": 0.105,
+        "climb_speed": 0.48,
+        "descend_speed": 0.43,
+        "turn_degrees": 9,
+        "takeoff_ticks": 20,
+        "lift_tick": 6,
+        "landing_ticks": 19,
+        "wing_loop_ticks": 20,
+        "agility": {
+          "boost": 1.58,
+          "strafe": 0.66,
+          "gravity": 0.061,
+          "drag": 0.032,
+          "max_speed": 1.96,
+          "fast_turn": 0.42,
+          "bank": 58,
+          "roll_speed": 0.64,
+          "roll_ticks": 16,
+          "hard_landing": 0.75
+        }
+      }
+    }
+  }
+}

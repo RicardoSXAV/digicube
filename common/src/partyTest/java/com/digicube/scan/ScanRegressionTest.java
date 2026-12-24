@@ -27,7 +27,8 @@ import java.util.UUID;
 /** Pins the scan without a game: the bar's rules, the pace, the families, the data split, the habitat line, saving and the packets. */
 public final class ScanRegressionTest {
     private static final Identifier KOROMON = Constants.id("koromon"), TSUNOMON = Constants.id("tsunomon"),
-            BUKAMON = Constants.id("pukamon"), MOTIMON = Constants.id("mochimon");
+            BUKAMON = Constants.id("pukamon"), MOTIMON = Constants.id("mochimon"),
+            YOKOMON = Constants.id("pyocomon");
     private static int checks;
 
     private ScanRegressionTest() {}
@@ -100,13 +101,18 @@ public final class ScanRegressionTest {
     }
 
     private static void checkFamilies() {
-        check(DigimonFamilies.all().equals(List.of(KOROMON, TSUNOMON, BUKAMON, MOTIMON)), "four families, Koromon's, Tsunomon's, Bukamon's and Motimon's");
+        check(DigimonFamilies.all().equals(List.of(KOROMON, TSUNOMON, BUKAMON, MOTIMON, YOKOMON)), "five families, Koromon's, Tsunomon's, Bukamon's, Motimon's and Yokomon's");
+        check(DigimonFamilies.members(YOKOMON).equals(List.of(YOKOMON, Constants.id("muchomon"), Constants.id("airdramon"),
+                Constants.id("piyomon"), Constants.id("birdramon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("airdramon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("piyomon")))
+                && YOKOMON.equals(DigimonFamilies.of(Constants.id("birdramon"))), "both bird lines share the Yokomon scan");
         check(DigimonFamilies.of(Constants.id("greymon")).equals(KOROMON) && DigimonFamilies.of(Constants.id("darktyrannomon")).equals(TSUNOMON)
                 && DigimonFamilies.of(Constants.id("shellmon")).equals(BUKAMON) && DigimonFamilies.of(Constants.id("digmon")).equals(MOTIMON)
                 && DigimonFamilies.of(KOROMON).equals(KOROMON), "every form belongs to its first form's family");
         int members = 0;
         for (Identifier family : DigimonFamilies.all()) members += DigimonFamilies.members(family).size();
-        check(members == DigimonSpeciesRegistry.size(), "the families hold every species once");
+        check(members == DigimonSpeciesRegistry.size(), "every form belongs to a scan family");
         check(DigimonFamilies.members(KOROMON).size() == 7 && DigimonFamilies.members(TSUNOMON).size() == 7
                 && DigimonFamilies.members(KOROMON).getFirst().equals(KOROMON), "seven Koromon forms, seven Tsunomon forms, the first form first");
         check(DigimonFamilies.index(BUKAMON) == 2 && DigimonFamilies.index(Constants.id("agumon")) == -1, "a family's index; a Rookie is no family");
@@ -140,8 +146,9 @@ public final class ScanRegressionTest {
         check(badlands.minLevel() == 5 && badlands.maxLevel() == 22, "badlands: Koromon 5-10 up to Greymon and Meramon at 22");
         for (Identifier family : DigimonFamilies.all()) {
             List<SpawnHabitat.Place> places = SpawnHabitat.of(tables, DigimonFamilies.members(family));
-            check(places.stream().anyMatch(p -> p.region().danger() == SpawnDanger.CALM)
-                    && places.stream().anyMatch(p -> p.region().danger() == SpawnDanger.DANGEROUS), family + " lives in calm and in dangerous land");
+            check(places.stream().anyMatch(p -> p.region().danger() == SpawnDanger.CALM), family + " lives in calm land");
+            check(DigimonFamilies.members(family).size() == 1 || places.stream().anyMatch(p -> p.region().danger() == SpawnDanger.DANGEROUS),
+                    family + "'s later forms live in dangerous land too");
         }
     }
 

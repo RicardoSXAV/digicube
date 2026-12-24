@@ -8,6 +8,7 @@ import com.digicube.digivice.DigiviceLocatorPayload;
 import com.digicube.digivice.DigiviceRecallPayload;
 import com.digicube.digivice.DigiviceRemovedPayload;
 import com.digicube.entity.ai.AerialInputPayload;
+import com.digicube.entity.WindFrame;
 import com.digicube.mode.DigiCubeModePayload;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyHealthPayload;
@@ -46,6 +47,7 @@ public final class DCPayloads {
             entry(DigitamaUsePayload.TYPE, DigitamaUsePayload.STREAM_CODEC),
             entry(StarterOfferPayload.TYPE, StarterOfferPayload.STREAM_CODEC),
             entry(StarterResultPayload.TYPE, StarterResultPayload.STREAM_CODEC),
+            entry(WindFrame.TYPE, WindFrame.CODEC),
             entry(DevStatePayload.TYPE, DevStatePayload.STREAM_CODEC));
 
     /** Sent by the client to the server. */

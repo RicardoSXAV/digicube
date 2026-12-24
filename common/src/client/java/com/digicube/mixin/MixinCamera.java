@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * The camera answers a fighting mount's impacts (shudder, brief widening), and
  * on an agile flyer the flight itself (FlightFeel): it tilts into the body's banks and swings through a roll, widens
- * with the speed and shudders at the dive's top speeds.
+ * with the speed and shudders at the dive's top speeds. A development film ({@code FlightFilm}) stands it where its shot
+ * wants it.
  */
 @Mixin(Camera.class)
 public abstract class MixinCamera {
@@ -32,9 +33,18 @@ public abstract class MixinCamera {
     @Shadow @Final private static Vector3fc UP;
     @Shadow @Final private static Vector3fc LEFT;
     @Shadow protected abstract void setRotation(float yRot, float xRot);
+    @Shadow protected abstract void setPosition(double x, double y, double z);
+    @Shadow private boolean detached;
 
     @Inject(method="alignWithEntity(F)V",at=@At("TAIL"))
     private void digicube$impactShake(float partialTick,CallbackInfo ci) {
+        double[] film=com.digicube.client.scenes.FlightFilm.camera;
+        if (film!=null) {
+            setRotation((float)film[3],(float)film[4]);
+            setPosition(film[0],film[1],film[2]);
+            detached=true;
+            return;
+        }
         float[] kick=RiderControls.cameraKick(partialTick);
         if (kick!=null && (kick[0]!=0 || kick[1]!=0)) setRotation(yRot+kick[0],xRot+kick[1]);
         float[] shake=FlightFeel.shake(partialTick);

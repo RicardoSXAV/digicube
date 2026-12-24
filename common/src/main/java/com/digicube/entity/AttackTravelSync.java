@@ -62,7 +62,8 @@ public final class AttackTravelSync {
             return WINDOWS.computeIfAbsent(motion, m -> {
                 int ticks = (m.frames().size() - 1) / m.samplesPerTick(), from = -1, until = -1;
                 for (int tick = 0; tick < ticks; tick++) {
-                    if (m.sample(tick + 1).travel() - m.sample(tick).travel() <= MOVING) continue;
+                    if (m.sample(tick + 1).travel() - m.sample(tick).travel() <= MOVING
+                            && Math.abs(m.sample(tick + 1).side() - m.sample(tick).side()) <= MOVING) continue;
                     if (from < 0) from = tick + 1;
                     until = tick + 1;
                 }

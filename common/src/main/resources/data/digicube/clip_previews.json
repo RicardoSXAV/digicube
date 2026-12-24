@@ -1,0 +1,16 @@
+{
+  "birdramon": {
+    "idle": 160,
+    "face_blink": 64,
+    "face_curious": 64,
+    "face_alert": 64,
+    "face_focus": 64,
+    "face_glare": 64,
+    "face_warning": 64,
+    "face_call": 64,
+    "face_guard": 64,
+    "face_pain": 64,
+    "face_spent": 64,
+    "face_content": 64
+  }
+}

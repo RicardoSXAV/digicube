@@ -1,0 +1,79 @@
+{
+  "stage": "child",
+  "attribute": "vaccine",
+  "base_health": 20,
+  "base_attack": 5,
+  "base_defence": 4,
+  "base_speed": 0.235,
+  "attacks": [
+    "spiral_twister",
+    "piyorin_attack"
+  ],
+  "evolutions": [
+    {
+      "target": "digicube:birdramon",
+      "min_level": 20,
+      "raising": {
+        "foe": "virus",
+        "place": "hot"
+      }
+    }
+  ],
+  "body": {
+    "model_scale": 0.375,
+    "width": 0.78,
+    "height": 1.14,
+    "eye_height": 0.93,
+    "head_turn": 47
+  },
+  "locomotion": {
+    "follow_start_distance": 4.75,
+    "follow_stop_distance": 2.6,
+    "walk_speed": 1.15,
+    "run_speed": 1.3,
+    "stroll_pace": 0.04,
+    "ground_gait": {
+      "cycle_ticks": 12,
+      "stride": 1.1875,
+      "back_stride": 0.9375,
+      "side_stride": 0.625,
+      "run_cycle_ticks": 6,
+      "run_stride": 2.1875,
+      "max_playback_rate": 4,
+      "run_from": 0.056,
+      "run_until": 0.048,
+      "pivot_reach": 0.1135,
+      "pivot_stride": 0.4015,
+      "pivot_cadence": 1.0,
+      "pivot_walk": true,
+      "run_lattice": true,
+      "cadence_rise": 0.4
+    },
+    "flight": {
+      "speed": 0.38,
+      "capacity_ticks": 120,
+      "recharge_ticks": 250,
+      "rest_ticks": 80,
+      "restart_fraction": 0.9,
+      "landing_reserve_ticks": 88,
+      "minimum_flight_ticks": 6,
+      "start_distance": 9.0,
+      "stop_distance": 3.5,
+      "cruise_height": 1.05,
+      "clearance_width": 1.5,
+      "clearance_height": 1.48,
+      "lift_tick": 2,
+      "takeoff_ticks": 6,
+      "landing_ticks": 4,
+      "loop_ticks": 7,
+      "quick_landing": true
+    },
+    "party_glide": true,
+    "soft_wingbeats": true
+  },
+  "tactics": {
+    "reaction_ticks": 4,
+    "lead_ticks": 6,
+    "dodge_chance": 0.43
+  }
+}

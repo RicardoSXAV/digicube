@@ -159,7 +159,8 @@ pins this ([checks.md](checks.md#client-marks)). Fabric's `FabricCombatMarkStore
 body itself and to every client tracking it, and, with no persistence codec, never saves it. Fabric also copies a
 body's attachments to the body a dimension change makes (and a player's to the body it gets leaving the End, not after
 a death): clients there see the old marks until the tracker's next send, a tick at most; the server reads its own
-copy, which starts empty. NeoForge's store belongs at the same seam, setting a value only when it changed.
+copy, which starts empty. NeoForge's store sits at the same seam and copies the readouts at the same moments
+([porting.md](porting.md#adding-neoforge)).
 
 A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:

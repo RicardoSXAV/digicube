@@ -61,6 +61,10 @@ public final class DCEntityTypes {
             EntityType.Builder.<com.digicube.entity.KineticProjectileEntity>of(com.digicube.entity.KineticProjectileEntity::new, MobCategory.MISC)
                     .sized(.1F, .1F).clientTrackingRange(12).updateInterval(1));
 
+    public static final EntityType<com.digicube.entity.FireFeatherEntity> FIRE_FEATHER = register(key("fire_feather"),
+            EntityType.Builder.<com.digicube.entity.FireFeatherEntity>of(com.digicube.entity.FireFeatherEntity::new, MobCategory.MISC)
+                    .sized(.25F, .25F).fireImmune().noSave().clientTrackingRange(10).updateInterval(1));
+
     /** A part of a caster's body fired as a homing missile (Digmon's drills in Gold Rush); drawn with the part itself. */
     public static final EntityType<com.digicube.entity.VolleyMissileEntity> VOLLEY_MISSILE = register(key("volley_missile"),
             EntityType.Builder.<com.digicube.entity.VolleyMissileEntity>of(com.digicube.entity.VolleyMissileEntity::new, MobCategory.MISC)
