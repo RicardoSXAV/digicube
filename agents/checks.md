@@ -11,8 +11,8 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 
 | Scenario | What it stages | Described in |
 |---|---|---|
-| `<caster>_vs_<prey>[@terrain][+duel][+behind]` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
-| `balance:<a>_vs_<b>` | rounds to the death | [Balance runs](testing.md#balance-runs) |
+| `<caster>_vs_<prey>[@terrain][+duel][+behind]`, `combat` | one caster against one prey | [Headless scenarios](testing.md#headless-scenarios-the-ai-tests-gameplay-in-the-real-game) |
+| `balance:<a>_vs_<b>`, `balance` | rounds to the death | [Balance runs](testing.md#balance-runs) |
 | `gait_checks[:<species>]` | paces against strides | [Gait checks](testing.md#gait-checks) |
 | `fledgling_checks` | Spiral Twister, both wing charges, collision, orders and landing | [Biyomon](species/piyomon.md#checks) |
 | `party_glide_checks` | short catch-up flight, descent and release from each party slot | [Biyomon](species/piyomon.md#checks) |
