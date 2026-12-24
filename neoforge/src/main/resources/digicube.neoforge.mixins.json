@@ -7,6 +7,8 @@
     "GameRuleCommandAccessor",
     "MixinGameRule",
     "MixinGameRuleCommandVisitor",
+    "MixinLivingEntityDeath",
+    "MixinServerPlayerDeath",
     "MixinGameRuleUpdate",
     "MixinEntityAttachmentTransfer",
     "MixinPlayerListAttachmentTransfer"
