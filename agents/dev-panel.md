@@ -52,5 +52,6 @@ scenarios other than `clip_viewer_checks` skip them. A species already in the ca
 only the viewer's body. The client plays the clip over the gait (`ClipView`, `DigimonRenderState.viewedClip`) with
 its `attack_effects` clip when present. `/muchomon` has a separate tour with real movement for each gait.
 
-`clip_viewer_checks` exercises switching bodies, the tour and its controls with a stand-in player.
+`clip_viewer_checks` exercises switching bodies, the tour and its controls with a stand-in player. It starts once
+the [arena's chunks](testing.md) tick their entities, so a world with no saved forced chunks gives the same verdict.
 [Birdramon](species/birdramon.md) uses the viewer for a face study.
