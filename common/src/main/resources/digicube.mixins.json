@@ -8,6 +8,7 @@
     "MixinGiveCommand",
     "MixinLivingEntity",
     "MixinLevel",
+    "MixinPlayerList",
     "MixinServerEntity",
     "MixinServerLevel"
   ],

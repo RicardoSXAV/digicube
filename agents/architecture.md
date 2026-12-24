@@ -109,10 +109,14 @@ building snapshots or consuming health changes. Capability checks and sends use 
 snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`, `analyzer_checks`,
 `order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
 
-A lost line fires `ServerPlayConnectionEvents.DISCONNECT` on the network thread. Never call `server.execute` from there: a
-stopped server runs the task on the calling thread, and two at once break the count of running tasks its last save waits
-on, so it never ends. `Digivices.disconnect` is bound to `ServerPlayerEvents.LEAVE` instead, the head of
-`PlayerList.remove` on the server thread. `leave_checks` pins this.
+What a leaving player sets off runs on the server thread, before the player is saved: the Fabric classes bind
+`PartyNetworking.disconnect`, `StarterFlow.disconnect` and `Digivices.disconnect` to `ServerPlayerEvents.LEAVE`, the head
+of `PlayerList.remove`. Bind nothing to `ServerPlayConnectionEvents.DISCONNECT`: a lost line fires it on the network
+thread, where a partner discarded breaks the walk over the tracked entities (`ChunkMap.tick`) and crashes the server.
+`server.execute` is no way out: a stopped server runs the task on the calling thread, and two at once break the count of
+running tasks its last save waits on, so it never ends. A stopping server removes nobody whose line is still open, so
+`MixinPlayerList` takes the partners in as it says goodbye, after the players are saved and before the worlds are.
+`leave_checks` pins this.
 
 ### Shared client code
 

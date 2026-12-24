@@ -3,6 +3,7 @@ package com.digicube.fabric.party;
 import com.digicube.party.PartyActionPayload;
 import com.digicube.party.PartyManager;
 import com.digicube.party.PartyNetworking;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -25,7 +26,8 @@ public final class FabricPartyNetworking {
         ServerEntityEvents.ENTITY_LOAD.register(PartyManager::loaded);
         ServerEntityEvents.ENTITY_UNLOAD.register(PartyManager::unloaded);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> PartyNetworking.join(handler.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PartyNetworking.disconnect(handler.player));
+        // Not DISCONNECT: a lost line fires that on the network thread, while the server ticks the partners.
+        ServerPlayerEvents.LEAVE.register(PartyNetworking::disconnect);
         ServerTickEvents.END_SERVER_TICK.register(PartyNetworking::tick);
     }
 }
