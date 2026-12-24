@@ -35,11 +35,12 @@ final class NeoForgeMortalStandIn extends ServerPlayer {
     }
 
     /**
-     * NeoForge's fake-player marker, read while the player is built: false keeps the world's game mode and ordinary
-     * advancements, as on Fabric, which has no marker; true forces survival and inert advancements.
+     * NeoForge's fake-player marker, read only while the player is built: survival whatever the server's game mode, and
+     * advancements that grant and save nothing, as Fabric API does for its {@code FakePlayer}. Damage and death never
+     * read it.
      */
     @Override
-    public boolean isFakePlayer() { return false; }
+    public boolean isFakePlayer() { return true; }
 
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) { return false; }

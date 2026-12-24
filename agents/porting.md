@@ -60,8 +60,9 @@ The layout already anticipates this, so no rewrite is required:
    its client events send the use packet whatever they answer.
    NeoForge's `FakePlayer` refuses every ride, as Fabric's does, so `ridingStandInPlayer` seats a new one by the
    mount's `canAddPassenger`, as on Fabric. Its `die` does nothing, so `mortalStandInPlayer` makes a
-   `NeoForgeMortalStandIn` instead: a `ServerPlayer` with Fabric's fake-player no-ops, nothing sent and the real
-   `die`, which `digivice_checks` needs for its death cases.
+   `NeoForgeMortalStandIn` instead: a `ServerPlayer` that counts as a fake player (`isFakePlayer()`: survival, no
+   advancement), with Fabric's fake-player no-ops, nothing sent and the real `die`, which `digivice_checks` needs for
+   its death cases.
    `combatMarks()` hands out `AttachmentBinding`'s store: `digicube:combat_marks` and `digicube:combat_marks2`,
    synced attachments with no serializer, sent at once to the body itself and its trackers and to a new tracker in
    the pairing bundle after the spawn packet. It is called only from the tracker's ordinary send, and it sets a
