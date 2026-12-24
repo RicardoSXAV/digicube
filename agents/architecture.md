@@ -112,7 +112,7 @@ after spawning. Both `_reload` variants use the item dispatcher, preserving cust
 
 `PartyNetworking` in common owns the Digivice use guards, party actions and snapshot/health synchronization.
 `FabricPartyNetworking` keeps the event subscriptions in order and schedules action handling with
-`server().execute`. The end-of-server-tick handler updates `PartyManager`, then `AnalyzerWitness`, before
+`server().execute`; on NeoForge the `bind/` classes do. The end-of-server-tick handler updates `PartyManager`, then `AnalyzerWitness`, before
 building snapshots or consuming health changes. Capability checks and sends use `Services.PLATFORM`;
 snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`, `analyzer_checks`,
 `order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.

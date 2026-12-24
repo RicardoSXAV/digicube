@@ -130,6 +130,9 @@ in the same order, and the points below say where NeoForge's own event would not
    `ScreenEvent.Render.Post` on the open screen only (NeoForge also posts it for background layers), and a refused
    Enter cancels `ScreenEvent.KeyPressed.Pre`, which skips `keyPressed` and counts the key as handled.
 
+What a player or a check sees differently on NeoForge is listed in
+[build-and-run.md](build-and-run.md#where-neoforge-differs-from-fabric).
+
 `neoforge_version` in `gradle.properties` is the NeoForge the module builds against and the oldest a player may run
 (`neoforge.mods.toml` asks for it or newer, and for `minecraft_version_range`).
 

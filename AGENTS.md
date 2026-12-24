@@ -14,8 +14,7 @@ Digimon.
 | Minecraft | `26.2` | Year-based versioning; `26.x` is **not** `1.21.x`. Tutorials written for 1.20/1.21 are often wrong here. |
 | Java | **25** | Set by `java_version` in `gradle.properties`. Records, sealed types, pattern matching and `switch` expressions are fair game. |
 | Mappings | **Mojang official (mojmap)** | Class names are `Identifier`, `Item`, `Level`, `Player`, `ItemStack`; 26.x **renamed `ResourceLocation` to `Identifier`**, so pre-26 tutorials are wrong here. Yarn's `World` and `PlayerEntity` do not exist. |
-| Loader today | **Fabric** | The `fabric/` module. |
-| Loader later | **NeoForge** | `neoforge/`, not playable yet; [agents/porting.md](agents/porting.md) covers it. |
+| Loaders | **Fabric** and **NeoForge** | `fabric/` and `neoforge/`: the same game. A hook in one goes into the other too ([porting](agents/porting.md)). |
 | Build | Gradle 9.5 + MultiLoader layout | No Architectury — its API has no `26.x` release. |
 
 Authoritative version numbers live in `gradle.properties`. Never hardcode a version in a build script or in Java;
@@ -69,7 +68,7 @@ read it from there.
 |---|---|
 | [agents/architecture.md](agents/architecture.md) | a new class, loader hook, mixin, platform service (`IPlatformHelper`) or resource file; the layout; client vs server; `assets/` vs `data/` |
 | [agents/conventions.md](agents/conventions.md) | a new identifier (`Constants.id`), registry entry (`DC*`), item (checklist), translation key or Creative tab entry; formatting |
-| [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, `runs/` folders, crash logs |
+| [agents/build-and-run.md](agents/build-and-run.md) | running the client or the server, the first build, refreshing dependencies, NeoForge's checks and differences, `runs/`, crash logs |
 | [agents/releasing.md](agents/releasing.md) | releases: versions, tags, changelog, CurseForge, jar; issues (milestones, `in progress`) |
 | [agents/branches.md](agents/branches.md) | work for a later release (`update/` branches, worktrees), merging into `main`, agents sharing a checkout |
 | [agents/testing.md](agents/testing.md), [poses](agents/scene-poses.md) | server scenarios, balance, gait checks; client pose images |
