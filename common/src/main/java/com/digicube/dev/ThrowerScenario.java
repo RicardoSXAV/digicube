@@ -38,7 +38,8 @@ import java.util.Map;
  * <li>{@code give}: {@code /digicube give mojyamon <player>} with no level, for a creative stand-in player: the partner
  * is deployed at the Champion level and is still out 60 ticks later (it used to be stored on its first tick).</li>
  * </ul>
- * Prints {@code [thrower-checks] <case> PASS|FAIL ...} per case and {@code [thrower-checks] RESULT n of n}.
+ * Prints {@code [thrower-checks] <case> PASS|FAIL ...} per case and {@code [thrower-checks] RESULT n of n}; the run ends
+ * with {@code [scenario] PASS|FAIL thrower_checks}.
  */
 final class ThrowerScenario {
     private static final List<String> CASES = List.of("still", "strafing", "group", "lost", "fetch", "frozen", "pace", "far", "leap", "give");
@@ -237,6 +238,7 @@ final class ThrowerScenario {
     private static void finish(ServerLevel level) {
         done = true;
         Constants.LOG.info("[thrower-checks] RESULT {} of {} checks passed", passed, passed + failed);
+        Constants.LOG.info("[scenario] {} thrower_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", passed, failed, passed + failed);
         level.getServer().halt(false);
     }
 }
