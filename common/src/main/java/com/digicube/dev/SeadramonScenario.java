@@ -578,9 +578,15 @@ public final class SeadramonScenario {
         dummy.setDeltaMovement(Vec3.ZERO);
     }
 
+    /**
+     * Open water in the pool, its channel and the basin: without the floes the breath froze, nor the ice a cold biome
+     * freezes in from the shores (a body set afloat inside a block of it is walled in and chokes).
+     */
     private static void thaw() {
-        for (BlockPos pos : BlockPos.betweenClosed(-HALF_X, SURFACE - 3, BACK, HALF_X, SURFACE, ROCK - 1))
-            if (world.getBlockState(pos).is(Blocks.FROSTED_ICE)) world.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+        for (BlockPos pos : BlockPos.betweenClosed(BASIN_X0, SURFACE - 3, BACK, HALF_X, SURFACE, FAR)) {
+            var state = world.getBlockState(pos);
+            if (state.is(Blocks.FROSTED_ICE) || state.is(Blocks.ICE)) world.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+        }
     }
 
     private static void begin(ServerLevel level) {
@@ -595,6 +601,7 @@ public final class SeadramonScenario {
         if (body != null) body.discard();
         if (dummy != null) { dummy.discard(); dummy = null; }
         body = null;
+        thaw();
         steps.get(stepIndex).start().run();
         if (pendingAt != null) {
             body = DigimonEntity.spawnWild(level, DigimonSpeciesRegistry.getOrThrow(Constants.id("seadramon")), 20, pendingAt);

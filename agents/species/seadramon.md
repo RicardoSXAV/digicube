@@ -105,6 +105,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
   turns its head 70 degrees at most, as on land.
 - Out of the water it climbs up any shore it is pushed at: a beach behind a shelf under the surface (the shelf's lip
   just over its floating feet walled it in), a beach at the waterline, a bank, head on or aslant.
+- Ice a cold biome forms round it afloat holds it, choking, till it dives or turns to open water. A wild one whose path is
+  sent again while it climbs out of deep water plans from the bottom and may dive back in.
 - A double tap of Space rolls it round its length (`water_roll` 0.3), the whole body corkscrewing after the head.
 - `swim_wake` (28, 28, 14): a bow wave off the head, a wake off its back along the body at the surface and spray from it
   on a dash, bubbles off its length under water.
@@ -151,7 +153,8 @@ A sea mount (`water_turn_rate` 9, `water_sprint` 1.5, `sprint_build` by default)
     blocks of the face, unhurt;
   - `ridden carve`: the view swung a quarter round, it comes round within its rates, gathering into the turn;
   - `ice blast swimming`: it swims on (20 blocks) while it breathes, its head turned to prey off its line;
-  - `frost on the sea`: the stream on the water ahead freezes floes, none where its body lies.
+  - `frost on the sea`: the stream on the water ahead freezes floes, none where its body lies;
+  - each starts on open water: `thaw` clears the floes and the ice a cold biome freezes in from the shores.
 - `:fabric:nativeSeadramonTest`: every link keeps its length round a bend and diving, the body lies along its path within
   its sway, the sway keeps its place on the ground on land and runs back in the water, a dive draws the tail up after
   the head, the seat holds, and a wrap keeps the clips' own pose; a head turned round, a tight turn and a knock aside
