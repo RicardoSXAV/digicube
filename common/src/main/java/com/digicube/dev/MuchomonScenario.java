@@ -50,6 +50,8 @@ final class MuchomonScenario {
 
     private static final List<Named> CHECKS = new ArrayList<>();
     private static int index = -1, ticks, failed;
+    /** Ticks of sprint each check is given: the longest, a hundred fights of two minutes, may take 240000. */
+    private static final int SPRINT = 300000;
     private static boolean done;
 
     private MuchomonScenario() {}
@@ -60,7 +62,7 @@ final class MuchomonScenario {
             if (index < 0) {
                 for (int x = -2; x <= 1; x++) for (int z = -2; z <= 1; z++) level.setChunkForced(x, z, true);
                 CombatScenario.build(level, "flat");
-                level.getServer().tickRateManager().requestGameToSprint(200000);
+                level.getServer().tickRateManager().requestGameToSprint(SPRINT);
                 list();
                 // DIGICUBE_MUCHOMON_ONLY=<words, comma between>: only the checks whose names hold one of them
                 String only = System.getenv("DIGICUBE_MUCHOMON_ONLY");
@@ -72,6 +74,13 @@ final class MuchomonScenario {
             // the arena's chunks first come to tick their entities
             if (ticks < 0) { if (++ticks == 0) { index = -1; next(level); } return; }
             var named = CHECKS.get(index);
+            // Without its sprint the run would go on at twenty ticks a second, and stand still once the empty server pauses.
+            if (!level.getServer().tickRateManager().isSprinting()) {
+                Constants.LOG.error("[muchomon] FAIL {}: it outlived its {} ticks of sprint, and nothing after it was run", named.name, SPRINT);
+                failed += CHECKS.size() - index;
+                finish(level);
+                return;
+            }
             Boolean verdict = named.check.tick(level, ++ticks);
             if (verdict == null) return;
             if (!verdict) failed++;
@@ -87,15 +96,17 @@ final class MuchomonScenario {
     private static void next(ServerLevel level) {
         level.getEntities((Entity) null, ARENA).forEach(Entity::discard);
         for (BlockPos pos : BlockPos.betweenClosed(-16, CombatScenario.FLOOR_Y, -16, 15, CombatScenario.FLOOR_Y, 15))
-            if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || level.getBlockState(pos).is(Blocks.MOSS_BLOCK)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            if (level.getBlockState(pos).is(net.minecraft.tags.BlockTags.SMALL_FLOWERS) || level.getBlockState(pos).is(Blocks.GLASS)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         ticks = 0;
-        if (++index == CHECKS.size()) {
-            done = true;
-            Constants.LOG.info("[scenario] {} muchomon_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", CHECKS.size() - failed, failed, CHECKS.size());
-            level.getServer().halt(false);
-            return;
-        }
+        if (++index == CHECKS.size()) { finish(level); return; }
+        level.getServer().tickRateManager().requestGameToSprint(SPRINT);
         CHECKS.get(index).check.start(level);
+    }
+
+    private static void finish(ServerLevel level) {
+        done = true;
+        Constants.LOG.info("[scenario] {} muchomon_checks passed={} failed={} total={}", failed == 0 ? "PASS" : "FAIL", CHECKS.size() - failed, failed, CHECKS.size());
+        level.getServer().halt(false);
     }
 
     // --- bodies -------------------------------------------------------------------------------------------------------
@@ -132,17 +143,20 @@ final class MuchomonScenario {
         for (String[] shot : new String[][]{{"agumon", "pepper_breath"}, {"ganimon", "water_shot"}})
             CHECKS.add(new Named("takes " + shot[0] + "'s " + shot[1], new Turned(shot[0], shot[1], false)));
         CHECKS.add(new Named("turns away a zombie", new Vanilla(net.minecraft.world.entity.EntityTypes.ZOMBIE)));
-        CHECKS.add(new Named("turns away a spider", new Vanilla(net.minecraft.world.entity.EntityTypes.SPIDER)));
+        // once in some four hundred a spider only leaps about him until the window has closed
+        CHECKS.add(new Named("turns away a spider", new Rounds(20, 18, () -> new Vanilla(net.minecraft.world.entity.EntityTypes.SPIDER))));
         CHECKS.add(new Named("trips when nobody strikes", new Trips()));
         CHECKS.add(new Named("never dances for a body that cannot strike", new Idle()));
         CHECKS.add(new Named("learns a zombie's beat", new Beat()));
         CHECKS.add(new Named("stays off a ledge", new Ledge()));
         var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE;
-        CHECKS.add(new Named("beats three zombies at once", new Fight(false, 2400, f -> f.down() && f.alive() && f.dances <= f.paid * 2, zombie, zombie, zombie)));
+        // He wins nine such fights in ten; without his Counter Slap, or four levels lower, seven.
+        CHECKS.add(new Named("beats three zombies at once", new Rounds(100, 80, () -> new Fight(false, 2400, f -> f.down() && f.alive() && f.dances <= f.paid * 2, zombie, zombie, zombie))));
         CHECKS.add(new Named("runs a skeleton down and never dances for it", new Fight(false, 2400, f -> f.down() && f.alive() && f.dances == 0, net.minecraft.world.entity.EntityTypes.SKELETON)));
-        CHECKS.add(new Named("fights two Agumon", new Fight(true, 1200, f -> f.dances >= 4 && f.paid * 2 >= f.dances && f.dealt() > 200, "agumon", "agumon")));
-        CHECKS.add(new Named("fights a Golemon", new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon")));
-        CHECKS.add(new Named("fights a Gomamon from the bank of its pool", new Fight(true, 1200, f -> f.wading < 40 && f.dealt() > f.taken() * .5, "gomamon").wet()));
+        // One such fight in two hundred goes wrong by luck, and one in thirty against Gomamon, whose waves reach him from the pool.
+        CHECKS.add(new Named("fights two Agumon", new Rounds(40, 36, () -> new Fight(true, 1200, f -> f.dances >= 4 && f.paid * 2 >= f.dances && f.dealt() > 200, "agumon", "agumon"))));
+        CHECKS.add(new Named("fights a Golemon", new Rounds(40, 36, () -> new Fight(true, 1200, f -> f.dances >= 3 && f.paid * 2 >= f.dances && f.dealt() > 100, "golemon"))));
+        CHECKS.add(new Named("fights a Gomamon from the bank of its pool", new Rounds(100, 85, () -> new Fight(true, 1200, f -> f.wading < 40 && f.dealt() > f.taken() * .5, "gomamon").wet())));
         CHECKS.add(new Named("learns a player's beat and is not fooled when they stop", new Duel()));
         // His beak finds a beast of the game's own: a cow struck dies at once, a sturdy one runs and is pecked again and again.
         var cow = net.minecraft.world.entity.EntityTypes.COW;
@@ -240,6 +254,8 @@ final class MuchomonScenario {
         @Override public Boolean tick(ServerLevel level, int tick) {
             dancer.setTarget(null);
             foe.setTarget(null);
+            // left to itself it may stroll out of its own blow's reach before that is cast
+            if (strikeAt < 0 || tick < strikeAt) foe.getNavigation().stop();
             if (tick < 5) return null;
             if (tick == 5) {
                 // as near as the move is cast from, a little room between the bodies
@@ -276,6 +292,10 @@ final class MuchomonScenario {
         @Override public String report() { return note; }
     }
 
+    /**
+     * A monster's blow turned away. Nothing tells when its first one falls (the window opens five ticks into the stance), or
+     * whether a spider leaps about him first, so the stance is taken as he takes it: on the beat, right after a blow, for the next.
+     */
     private static final class Vanilla implements Check {
         final EntityType<? extends Mob> type; DigimonEntity dancer; Mob foe; float mine, theirs; int cast = -1; double thrown; String note = "";
         Vanilla(EntityType<? extends Mob> type) { this.type = type; }
@@ -291,7 +311,7 @@ final class MuchomonScenario {
         @Override public Boolean tick(ServerLevel level, int tick) {
             foe.setTarget(dancer);
             dancer.setTarget(null);
-            if (cast < 0 && dancer.gapTo(foe) < .6 && tick > 4) { dancer.startAttack(CounterAttacks.of(dancer.speciesAttacks()).attack(), foe); cast = tick; mine = dancer.getHealth(); }
+            if (cast < 0 && dancer.getHealth() < mine) { dancer.startAttack(CounterAttacks.of(dancer.speciesAttacks()).attack(), foe); cast = tick; mine = dancer.getHealth(); }
             if (cast >= 0) thrown = Math.max(thrown, dancer.gapTo(foe));
             if (cast < 0 && tick < 200 || cast >= 0 && tick < cast + 34 && foe.getHealth() >= theirs) return null;
             note = String.format(Locale.ROOT, "cast at %d, hurt %.1f, struck back %.1f", cast, mine - dancer.getHealth(), theirs - foe.getHealth());
@@ -404,6 +424,29 @@ final class MuchomonScenario {
         @Override public String report() { return note; }
     }
 
+    /** The same check {@code rounds} times, each on bodies of its own: chance decides one of them, not whether {@code needed} are won. */
+    private static final class Rounds implements Check {
+        final int rounds, needed; final java.util.function.Supplier<Check> fight;
+        final List<String> lost = new ArrayList<>();
+        Check now; int fought, since;
+        Rounds(int rounds, int needed, java.util.function.Supplier<Check> fight) { this.rounds = rounds; this.needed = needed; this.fight = fight; }
+        @Override public void start(ServerLevel level) {
+            now = fight.get();
+            now.start(level);
+        }
+        @Override public Boolean tick(ServerLevel level, int tick) {
+            Boolean won = now.tick(level, tick - since);
+            if (won == null) return null;
+            if (!won) lost.add(now.report());
+            if (++fought == rounds) return rounds - lost.size() >= needed;
+            level.getEntities((Entity) null, ARENA).forEach(Entity::discard);
+            since = tick;
+            start(level);
+            return null;
+        }
+        @Override public String report() { return "won " + (fought - lost.size()) + " of " + fought + " (needs " + needed + ")" + (lost.isEmpty() ? "" : ", lost: " + String.join("; ", lost)); }
+    }
+
     /** The early part of the thrust has to fit between the bird and the wall behind a small target. */
     private static final class ClosePeck implements Check {
         private final BlockPos wall = new BlockPos(0, CombatScenario.FLOOR_Y, 2);
@@ -417,6 +460,8 @@ final class MuchomonScenario {
             var prey = net.minecraft.world.entity.EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
             prey.setPos(.5, wall.getY(), wall.getZ() - prey.getBbWidth() / 2 - .01);
             prey.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            // nor does it hop at the wall, over the peck
+            prey.getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(0);
             sturdy(prey);
             level.addFreshEntity(prey);
             chicken = prey;
@@ -507,6 +552,8 @@ final class MuchomonScenario {
             sturdy(player);
         }
         @Override public Boolean tick(ServerLevel level, int tick) {
+            // A player in the dark arena draws monsters into it, and he rightly dances for one that comes at him.
+            for (Mob other : level.getEntitiesOfClass(Mob.class, ARENA, other -> other != dancer)) other.discard();
             dancer.setTarget(player);
             player.setHealth(player.getMaxHealth());
             // a stand-in player is never ticked by a connection: its effects wear off here, as a real one's would
@@ -615,7 +662,7 @@ final class MuchomonScenario {
         static final int CUT = 60;
         final String way; final Block kind;
         DigimonEntity him; Watcher tamer, late; com.digicube.party.PartyMember member;
-        BlockPos spot; BlockState real; int began = -1, ended = -1, changed, held; double off; String note = "";
+        BlockPos spot; BlockState real; int began = -1, ended = -1, changed, held, gaveUp; double off; String note = "";
         Flower(String way, Block kind) { this.way = way; this.kind = kind; }
         @Override public void start(ServerLevel level) {
             plant(level, way.equals("one") ? PATCH.subList(0, 1) : PATCH, kind);
@@ -634,6 +681,9 @@ final class MuchomonScenario {
             if (late != null) late.tick(tick);
             // the chance is the habit's own; only the wait between two askings is cut short
             if (!way.equals("waiting") && began < 0 && !him.isRemoved() && him.flowerWait() > 40) him.setFlowerWait(0);
+            // He may stop a step short of a flower and give it up. Out in the world he asks again a minute later, from elsewhere;
+            // asked again at once he would stand there and give up again, so he starts over, for this flower or another.
+            if (spot != null && began < 0 && !him.isRemoved() && him.flowerAt() == null) { spot = null; gaveUp++; him.setPos(ORIGIN); }
             if (spot == null && !him.isRemoved() && him.flowerAt() != null) { spot = him.flowerAt(); real = level.getBlockState(spot); }
             int t = him.isRemoved() ? -1 : him.flowerTick();
             if (t >= 0 && began < 0) { began = tick - t; off = bedOff(level); }
@@ -648,15 +698,15 @@ final class MuchomonScenario {
             PartyManager.disconnect(tamer.player);
             tamer.leave();
             if (late != null) late.leave();
-            if (!over) { note = "never over: began " + began; return false; }
+            if (!over) { note = "never over: began " + began + ", gave up " + gaveUp; return false; }
             if (!borrows) {
                 note = String.format(Locale.ROOT, "began %d, %s untouched", began, name(kind.defaultBlockState()));
                 return began < 0 && PATCH.stream().allMatch(pos -> level.getBlockState(pos).is(kind));
             }
             BlockState now = level.getBlockState(spot);
             int lasted = ended - began;
-            note = String.format(Locale.ROOT, "%s; the server's block %s from start to end (%d ticks it differed), clip %d ticks from %d, %.3f from its place, next in %d; %s%s",
-                    name(real), now.equals(real) ? "stayed " + name(real) : "is now " + name(now), changed, lasted, began, off, him.flowerWait(), tamer.told(spot), late == null ? "" : "; " + late.told(spot));
+            note = String.format(Locale.ROOT, "%s; the server's block %s from start to end (%d ticks it differed), clip %d ticks from %d (gave up %d before), %.3f from its place, next in %d; %s%s",
+                    name(real), now.equals(real) ? "stayed " + name(real) : "is now " + name(now), changed, lasted, began, gaveUp, off, him.flowerWait(), tamer.told(spot), late == null ? "" : "; " + late.told(spot));
             boolean shown = now.equals(tamer.at(spot));
             boolean hid = tamer.story.stream().anyMatch(s -> s.startsWith("air at "));
             return switch (way) {
@@ -677,7 +727,8 @@ final class MuchomonScenario {
                 case "unloaded" -> him.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
                 case "left" -> { tamer.player.setPos(ORIGIN.add(0, 0, -14)); level.getChunkSource().move(tamer.player); }
                 case "broken" -> level.setBlock(spot, Blocks.AIR.defaultBlockState(), 3);
-                case "built" -> level.setBlock(spot, Blocks.MOSS_BLOCK.defaultBlockState(), 3);
+                // glass: a block one cannot breathe in hurts him where it takes in his head, and a blow ends the habit at once
+                case "built" -> level.setBlock(spot, Blocks.GLASS.defaultBlockState(), 3);
                 case "late" -> late = new Watcher(level, "Latecomer", ORIGIN.add(-2, 0, -2));
                 default -> {}
             }

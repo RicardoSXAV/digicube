@@ -1,8 +1,8 @@
 # Birdramon (`birdramon`)
 
 Read this for Birdramon's model, face, gait, feathered flight, seat, speed strokes and two wing casts.
-Birdramon is a Vaccine Champion at scale 0.4. It digivolves from [Biyomon](piyomon.md) at level 20
-and has no wild entry.
+Birdramon is a Vaccine Champion at scale 0.4. It digivolves from [Biyomon](piyomon.md) at level 20.
+Wild Birdramon appear alone on land by day in savannas and badlands at levels 12–22.
 In creative, with a Digivice and a free party slot, use `/digicube give birdramon`, aim at the partner
 within six blocks, open the command wheel with middle mouse and choose Ride.
 

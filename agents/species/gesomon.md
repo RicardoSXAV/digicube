@@ -75,6 +75,7 @@ rider in the saddle, the shrunken ink against its cuboids, the drawn whip agains
 turn between idle and walk for every part; `rider_checks` whips a dummy, lets go on a left dummy and sweeps
 the view onto a right one (both struck), and holds the view (only the left one); `gesomon_checks` has the AI
 whip a cow and a Golemon from eight headings, still and moving (one strike a lash), and the boundaries (ally,
-invulnerable, interrupted with its cooldown kept, walled off, lost prey); `DIGICUBE_WHIP_TRACE=true` logs
+invulnerable, interrupted with its cooldown kept, walled off, lost prey), its body square to the prey when the
+blow starts and its target kept until it ends; `DIGICUBE_WHIP_TRACE=true` logs
 every tick of a rider's lash, and the combat trace (on in a development environment) the AI's wind-ups
 (`[whip-ai]`).

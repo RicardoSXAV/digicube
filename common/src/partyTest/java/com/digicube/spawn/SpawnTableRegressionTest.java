@@ -55,9 +55,8 @@ public final class SpawnTableRegressionTest {
         SpawnTable overworld = tables.getFirst();
         check(overworld.entries().stream().allMatch(entry -> KNOWN_SPECIES.test(entry.species())), "every entry names a known species");
         for (DigimonSpecies species : DigimonSpeciesRegistry.all()) {
-            boolean wild = !species.id().equals(Constants.id("birdramon")) && !species.id().equals(Constants.id("piyomon"));
             long count = overworld.entries().stream().filter(entry -> entry.species().equals(species.id())).count();
-            check(count == (wild ? 1 : 0), species.id() + " has the wrong number of wild entries");
+            check(count == 1, species.id() + " must have exactly one wild entry");
         }
         for (SpawnEntry entry : overworld.entries()) {
             DigimonStage stage = DigimonSpeciesRegistry.getOrThrow(entry.species()).stage();
@@ -73,6 +72,14 @@ public final class SpawnTableRegressionTest {
         check(overworld.entries().getFirst().species().equals(Constants.id("koromon")), "Koromon leads the table as the common early spawn");
         SpawnEntry gesomon = entry(overworld, "gesomon");
         check(gesomon.placement() == SpawnPlacement.WATER && gesomon.time() == SpawnTime.NIGHT, "Gesomon rises from warm seas at night");
+        SpawnEntry biyomon = entry(overworld, "piyomon");
+        SpawnEntry birdramon = entry(overworld, "birdramon");
+        check(biyomon.regions().equals(List.of("meadows", "forests", "savannas"))
+                && birdramon.regions().equals(List.of("savannas", "badlands")), "Biyomon and Birdramon share the savannas");
+        for (SpawnEntry bird : List.of(biyomon, birdramon)) {
+            check(bird.placement() == SpawnPlacement.LAND && bird.time() == SpawnTime.DAY && bird.minPack() == 1,
+                    bird.species() + " appears on land during the day");
+        }
 
         // The bands: calm, wild and dangerous land, each a step up for Baby II and Rookies; Champions stay 12-22.
         check(overworld.levelBonus(SpawnDanger.CALM, DigimonStage.CHILD) == 0 && overworld.levelBonus(SpawnDanger.WILD, DigimonStage.BABY_II) == 2
@@ -95,7 +102,7 @@ public final class SpawnTableRegressionTest {
 
         // Every family has young Digimon in calm land, and Rookies where the land is dangerous.
         for (String[] family : new String[][] {{"koromon", "agumon", "betamon"}, {"tsunomon", "gabumon", "elecmon"},
-                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}, {"pyocomon", "muchomon"}}) {
+                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}, {"pyocomon", "muchomon", "piyomon"}}) {
             check(entry(overworld, family[0]).regions().stream().anyMatch(id -> overworld.region(id).danger() == SpawnDanger.CALM),
                     family[0] + " lives in calm land");
             check(java.util.Arrays.stream(family).skip(1).anyMatch(rookie -> entry(overworld, rookie).regions().stream()
