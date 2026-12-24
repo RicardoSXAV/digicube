@@ -26,7 +26,8 @@
     "MixinLevelRenderer",
     "MixinMinecraftTicks",
     "client.KeyMappingClicksAccessor",
-    "client.MixinMinecraftPreAttack"
+    "client.MixinMinecraftPreAttack",
+    "client.MixinFaceBakery"
   ],
   "server": [],
   "injectors": {
