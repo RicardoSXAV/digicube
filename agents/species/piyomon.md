@@ -3,6 +3,7 @@
 Read this for the short flights, planted walk, attacks, idle gestures and the one-arm catch on a falling tamer.
 
 The command name is `biyomon`. [Yokomon](pyocomon.md) can grow into Biyomon at level 10.
+Wild Biyomon appear on land by day, alone or in pairs, in meadows and forests (levels 3–11) and savannas (7–15).
 At level 20 Biyomon can digivolve into [Birdramon](birdramon.md) and return to Biyomon.
 Both routes use Virus and hot regions in CLASSIC. An empty record or a tie favors Muchomon at level 10.
 The ground model has a scale of 0.375 and separate

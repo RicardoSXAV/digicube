@@ -157,8 +157,8 @@ A table divides its land into `regions` (`SpawnRegion`: named lists of biome ids
 +4, Rookies +4 and +8, Champions none). Entries name regions (or biome ids and tags) and their calm level range (Baby II
 1-6, Rookies 3-11, Champions 12-22; weights 24, 16 and 4); `WildSpawner` adds the band of the spot's region, so
 dangerous land holds Rookies up to level 19 and Baby II up to 10.
-Every wild species has one entry. [Biyomon](species/piyomon.md) and [Birdramon](species/birdramon.md)
-belong to Yokomon's family and have no wild entries. `SpawnHabitat` reads where a set of species lives, region by region with its levels (the
+Every species has one wild entry. [Biyomon](species/piyomon.md) and [Birdramon](species/birdramon.md)
+share the savannas by day. `SpawnHabitat` reads where a set of species lives, region by region with its levels (the
 SCAN page's habitat line). `WildSpawner.spawnAt` runs one attempt at a chosen column; `DIGICUBE_SCENARIO=spawn_checks`
 drives it in real biomes near the world spawn, keeping what it put down until the region is done, so the crowd rule
 plays (`[spawn-checks] RESULT`): species per region, levels in band, and how often big bodies find no room.
