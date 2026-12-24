@@ -8,12 +8,14 @@ import com.digicube.platform.Services;
 import com.digicube.registry.DCEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Headless combat rehearsal on a development server, for iterating on combat AI without a player.
@@ -39,7 +41,8 @@ public final class CombatScenario {
     private static final DigiviceScenario DIGIVICE = new DigiviceScenario();
     private static final RecallScenario RECALL = new RecallScenario();
     public static final int FLOOR_Y = 300;
-    private static final int HALF = 14, TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
+    static final int HALF = 14;
+    private static final int TIMEOUT_TICKS = 20 * 90, SETTLE_TICKS = 40, REQUIRED_HITS = 3;
     private static final boolean BENCHMARK=Boolean.parseBoolean(System.getenv("DIGICUBE_BENCHMARK"));
     private static final String MOVE=System.getenv("DIGICUBE_SCENARIO_ATTACK");
     private static double damage;
@@ -48,6 +51,13 @@ public final class CombatScenario {
     private static String lastPreyMove;
     private static int preyCasts,preyHits;
     private static boolean blockedScenario;
+    /** Chunks each way from the origin that the arenas stand on, and the ticks a scenario waits for them at most. */
+    private static final int ARENA_REACH = 2, ARENA_TIMEOUT = 20 * 30;
+    /** Scenarios that stage nothing on an arena round the origin, so wait for none. */
+    private static final Set<String> NO_ARENA = Set.of("body_light_checks", "clip_viewer_checks", "dump", "mark_tracker_checks",
+            "mode_checks", "spawn_checks");
+    private static boolean arenaReady = NAME == null || NO_ARENA.contains(NAME);
+    private static int arenaWait;
     private static boolean started, done;
     private static int startTick, coldTick = -1, freezeTick = -1, captureTick = -1, releaseTick = -1, firstHitTick = -1, casts, hits;
     /** Pepper Breath balls the caster released, and those that struck the prey (burn ticks are hits, not landings). */
@@ -77,6 +87,7 @@ public final class CombatScenario {
         if (NAME == null || done || level.dimension() != Level.OVERWORLD || !Services.PLATFORM.isDevelopmentEnvironment()) return;
         if (NAME.startsWith("digivice_checks")) return;
         if (NAME.startsWith("recall_checks")) return;
+        if (!arenaReady && !awaitArena(level)) return;
         if (NAME.equals("centalmon_checks")) { KineticScenario.tick(level); return; }
         if (NAME.equals("thrower_checks")) { ThrowerScenario.tick(level); return; }
         if (NAME.equals("gesomon_checks")) { GesomonScenario.tick(level); return; }
@@ -85,10 +96,19 @@ public final class CombatScenario {
         if (NAME.equals("elecmon_checks")) { ElecmonScenario.tick(level); return; }
         if (NAME.equals("tentomon_checks")) { TentomonScenario.tick(level); return; }
         if (NAME.equals("mochimon_checks")) { MochimonScenario.tick(level); return; }
+        if (NAME.equals("pyocomon_checks")) { PyocomonScenario.tick(level); return; }
+        if (NAME.equals("muchomon_checks")) { MuchomonScenario.tick(level); return; }
+        if (NAME.equals("fledgling_checks")) { FledglingScenario.tick(level); return; }
+        if (NAME.equals("party_glide_checks")) { PartyGlideScenario.tick(level); return; }
         if (NAME.equals("agumon_checks")) { AgumonScenario.tick(level); return; }
         if (NAME.equals("meramon_checks")) { MeramonScenario.tick(level); return; }
         if (NAME.equals("leomon_checks")) { LeomonScenario.tick(level); return; }
         if (NAME.equals("battle_checks")) { BattleScenario.tick(level); return; }
+        if (NAME.equals("clip_viewer_checks")) {
+            done = true;
+            ClipViewerScenario.run(level);
+            return;
+        }
         if (NAME.equals("analyzer_checks")) { AnalyzerScenario.tick(level); return; }
         if (NAME.equals("order_checks")) { OrderScenario.tick(level); return; }
         if (NAME.equals("rider_checks")) { RiderScenario.tick(level); return; }
@@ -99,6 +119,16 @@ public final class CombatScenario {
         if (NAME.equals("shellmon_checks")) { ShellmonScenario.tick(level); return; }
         if (NAME.equals("darktyrannomon_checks")) { DarkTyrannomonScenario.tick(level); return; }
         if (NAME.equals("kabuterimon_checks")) { KabuterimonScenario.tick(level); return; }
+        if (NAME.equals("body_light_checks")) {
+            done = true;
+            BodyLightScenario.run(level);
+            return;
+        }
+        if (NAME.equals("birdramon_combat_checks")) { FeatherScenario.tick(level); return; }
+        if (NAME.equals("birdramon_checks")) { BirdramonScenario.tick(level); return; }
+        if (NAME.equals("wind_ai_checks")) { WindAiScenario.tick(level); return; }
+        if (NAME.equals("wind_checks")) { WindScenario.tick(level); return; }
+        if (NAME.equals("airdramon_checks")) { AirdramonScenario.tick(level); return; }
         if (NAME.equals("seadramon_checks")) { SeadramonScenario.tick(level); return; }
         if (NAME.equals("wrap_checks")) { WrapScenario.tick(level); return; }
         if (NAME.startsWith("agility_checks")) { AgilityScenario.tick(level, NAME.startsWith("agility_checks:") ? NAME.substring(15) : ""); return; }
@@ -120,6 +150,24 @@ public final class CombatScenario {
             Constants.LOG.error("[scenario] aborted", e);
             finish(level, "FAIL " + e);
         }
+    }
+
+    /**
+     * Holds a scenario's first tick until the chunks of its arena tick their entities. A fresh world loads forced chunks over
+     * many ticks, and a sprint leaves no time between ticks to load them in: a scenario that sprinted off at once counted whole
+     * cases out on bodies that never moved. A world that ran a scenario before keeps the chunks forced and has them at once.
+     */
+    private static boolean awaitArena(ServerLevel level) {
+        int ready = 0, all = 0;
+        for (int cx = -ARENA_REACH; cx <= ARENA_REACH; cx++) for (int cz = -ARENA_REACH; cz <= ARENA_REACH; cz++) {
+            if (arenaWait == 0) level.setChunkForced(cx, cz, true);
+            if (level.areEntitiesActuallyLoadedAndTicking(new ChunkPos(cx, cz))) ready++;
+            all++;
+        }
+        arenaReady = ready == all;
+        if (arenaReady) Constants.LOG.info("[arena] {} chunks tick their entities after {} ticks", all, arenaWait);
+        else if (++arenaWait >= ARENA_TIMEOUT) finish(level, "FAIL arena: only " + ready + " of " + all + " chunks tick their entities after " + arenaWait + " ticks");
+        return arenaReady;
     }
 
     private static void start(ServerLevel level) {
@@ -212,6 +260,10 @@ public final class CombatScenario {
             } else if (terrain.equals("ledge")) {
                 // The prey's whole half stands one block higher: the caster must climb before anything else.
                 if (z >= 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
+            } else if (terrain.equals("bumps")) {
+                // A field of one-block rises, as grassland is: two-by-two patches on a scattered grid.
+                int px = Math.floorDiv(x, 2), pz = Math.floorDiv(z, 2);
+                if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1 && Math.floorMod(px * 7 + pz * 13 + px * pz * 5, 5) == 0) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);
             } else if (terrain.equals("steps")) {
                 // A ledge one block up beyond the prey, a step down behind the caster, and scattered single blocks.
                 if (z >= 8) level.setBlock(new BlockPos(x, FLOOR_Y, z), stone, 3);

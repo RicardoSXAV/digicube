@@ -2,6 +2,7 @@ package com.digicube.scan;
 
 import com.digicube.Constants;
 import com.digicube.analyzer.AnalyzerWitness;
+import com.digicube.dev.ScenarioPlayer;
 import com.digicube.digimon.DigimonFamilies;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.DigimonStage;
@@ -16,8 +17,6 @@ import com.digicube.party.PartySavedData;
 import com.digicube.registry.DCEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -100,8 +99,8 @@ public final class ScanScenario {
         AnalyzerWitness.observe(tamer);
         check(record.data(KOROMON) == Progression.FIRST_SIGHTING_DATA, "a family is sighted once");
         List<ScanBar> bars = Scan.bars(tamer.level().getServer(), tamer.getUUID());
-        check(bars.size() == 4 && bars.getFirst().family().equals(KOROMON) && bars.getFirst().data() == 30 && bars.getFirst().defeatsLeft() == -1,
-                "four bars, Koromon's first, no pace yet");
+        check(bars.size() == 5 && bars.getFirst().family().equals(KOROMON) && bars.getFirst().data() == 30 && bars.getFirst().defeatsLeft() == -1,
+                "five bars, Koromon's first, no pace yet");
         pass("scan_sighting", "Koromon family sighted at the first look: 30 of 100");
     }
 
@@ -232,25 +231,13 @@ public final class ScanScenario {
     }
 
     private static ServerPlayer player(ServerLevel level, String name, double x) {
-        MinecraftServer server = level.getServer();
-        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), name);
-        ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
-            @Override public boolean isConnected() { return true; }
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player, net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        ServerPlayer player = ScenarioPlayer.create(level, name, packet -> {});
         player.setPos(x, 301, -6);
         // Facing away from the arena: the Analyzer sights only what the checks give it.
         player.setYRot(180);
         player.setYHeadRot(180);
         player.setInvulnerable(true);
-        server.getPlayerList().getPlayers().add(player);
-        server.getPlayerList().getPlayersByUUID().put(player.getUUID(), player);
-        level.addNewPlayer(player);
+        ScenarioPlayer.enter(level, player);
         return player;
     }
 
@@ -313,9 +300,7 @@ public final class ScanScenario {
         done = true;
         for (ServerPlayer player : new ArrayList<>(List.of(tamer, rival))) {
             PartyManager.disconnect(player);
-            level.getServer().getPlayerList().getPlayers().remove(player);
-            level.getServer().getPlayerList().getPlayersByUUID().remove(player.getUUID());
-            player.discard();
+            ScenarioPlayer.leave(level, player);
         }
         DigiCubeModes.stage(level.getServer(), original);
         Constants.LOG.info("[scenario] PASS scan_checks cases={}", cases);

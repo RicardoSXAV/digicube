@@ -40,3 +40,17 @@ tag every five ticks and `BattleReadout` draws it as a HUD bar. A staged fighter
 player on a right click (`mobInteract`) and hands them the reins; this is the only place a right click mounts,
 never outside a developer fight. Check with `DIGICUBE_SCENARIO=battle_checks`
 (`[battle-checks] RESULT n of n checks passed`).
+
+## Looking at a body before it is in the game
+
+`data/digicube/clip_previews.json` maps each species id to a tour of clip names and durations in ticks, in order.
+`SpeciesPreviews` registers missing sheets in development only, outside `species.json`. Scene captures and server
+scenarios other than `clip_viewer_checks` skip them. A species already in the catalog keeps its regular sheet.
+
+`/<species> <clip>` (`ClipViewer`) stands one body in front of the player and repeats the clip without combat.
+`show` cycles through the tour, `stop` returns to idle and `clear` removes the preview. Switching species replaces
+only the viewer's body. The client plays the clip over the gait (`ClipView`, `DigimonRenderState.viewedClip`) with
+its `attack_effects` clip when present. `/muchomon` has a separate tour with real movement for each gait.
+
+`clip_viewer_checks` exercises switching bodies, the tour and its controls with a stand-in player.
+[Birdramon](species/birdramon.md) uses the viewer for a face study.

@@ -1,6 +1,7 @@
 package com.digicube.party;
 
 import com.digicube.Constants;
+import com.digicube.dev.ScenarioPlayer;
 import com.digicube.digimon.DigimonSpeciesRegistry;
 import com.digicube.digimon.Progression;
 import com.digicube.digivice.Digivices;
@@ -10,8 +11,6 @@ import com.digicube.registry.DCEntityTypes;
 import com.digicube.registry.DCItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -478,25 +477,6 @@ public final class TamerScenario {
         return entity.getName().getString();
     }
 
-    private static ServerPlayer player(ServerLevel level, String name, double x) {
-        MinecraftServer server = level.getServer();
-        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), name);
-        ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
-        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {}
-            @Override public void send(net.minecraft.network.protocol.Packet<?> packet, io.netty.channel.ChannelFutureListener listener, boolean flush) {}
-            @Override public boolean isConnected() { return true; }
-            @Override public void flushChannel() {}
-        };
-        new net.minecraft.server.network.ServerGamePacketListenerImpl(server, connection, player, net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
-        player.setPos(x, 301, -6);
-        server.getPlayerList().getPlayers().add(player);
-        server.getPlayerList().getPlayersByUUID().put(player.getUUID(), player);
-        level.addNewPlayer(player);
-        return player;
-    }
-
     private static PartyMember give(ServerLevel level, Identifier species, int slot, double x, double z) {
         DigimonEntity digimon = DCEntityTypes.DIGIMON.create(level, EntitySpawnReason.COMMAND);
         digimon.initializeAs(DigimonSpeciesRegistry.getOrThrow(species), 1);
@@ -521,7 +501,7 @@ public final class TamerScenario {
             level.setBlock(new BlockPos(x, y, z), (y == 300 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
         level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(-18, 298, -18, 18, 315, 18)).forEach(net.minecraft.world.entity.Entity::discard);
         parties = PartySavedData.get(level.getServer());
-        tamer = player(level, "TamerTest", -3);
+        tamer = ScenarioPlayer.join(level, "TamerTest", new Vec3(-3, 301, -6));
         agumon = give(level, Constants.id("agumon"), 0, -1, 0);
         gabumon = give(level, Constants.id("gabumon"), 1, 4, 0);
         koromon = give(level, KOROMON, 2, -6, 2);
@@ -531,9 +511,7 @@ public final class TamerScenario {
     private static void finish(ServerLevel level) {
         done = true;
         PartyManager.disconnect(tamer);
-        level.getServer().getPlayerList().getPlayers().remove(tamer);
-        level.getServer().getPlayerList().getPlayersByUUID().remove(tamer.getUUID());
-        tamer.discard();
+        ScenarioPlayer.leave(level, tamer);
         Constants.LOG.info("[scenario] PASS tamer_checks cases={}", cases);
         level.getServer().halt(false);
     }

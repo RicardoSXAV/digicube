@@ -1,6 +1,8 @@
 package com.digicube.fabric.client.party;
 
 import com.digicube.Constants;
+import com.digicube.entity.DigimonEntity;
+import com.digicube.entity.WindFrame;
 import com.digicube.analyzer.AnalyzerDiscoveryPayload;
 import com.digicube.client.HudPlacements;
 import com.digicube.fabric.client.FabricHud;
@@ -30,6 +32,14 @@ public final class FabricPartyClient {
         FabricHud.after(HudPlacements.Anchor.CROSSHAIR, Constants.id("rider_aim"), (graphics, delta) -> RiderControls.reticle(graphics));
         ClientLifecycleEvents.CLIENT_STARTED.register(party::movePickBlock);
         ClientTickEvents.END_CLIENT_TICK.register(party::handleKeys);
+        ClientPlayNetworking.registerGlobalReceiver(WindFrame.TYPE, (frame, context) ->
+                context.client().execute(() -> {
+                    var level = context.client().level;
+                    if (level != null && level.getEntity(frame.entity()) instanceof DigimonEntity body) {
+                        body.receiveWind(frame);
+                        com.digicube.fabric.client.render.WindCurrent.particles(body,frame);
+                    }
+                }));
         ClientPlayNetworking.registerGlobalReceiver(PartySnapshotPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> party.receiveSnapshot(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(PartyHealthPayload.TYPE, (payload, context) ->

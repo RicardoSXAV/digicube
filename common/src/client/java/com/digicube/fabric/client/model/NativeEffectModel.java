@@ -33,8 +33,12 @@ public final class NativeEffectModel extends EntityModel<NativeEffectState> {
         }
     }
     public boolean has(String clip) { return animation.has(clip); }
+    /** Whether a sprite with a visibility track is on screen at this point of the clip. */
+    public boolean showsSprite(String clip, float tick) { return animation.showsPart(clip, tick); }
     /** Whether the clip loops (a projectile's flight that plays on its age rather than stopping at a hold). */
     public boolean loops(String clip) { return animation.loops(clip); }
+    /** The clip's length in ticks. */
+    public float length(String clip) { return animation.length(clip); }
     @Override public void setupAnim(NativeEffectState state) {
         super.setupAnim(state);cells.values().forEach(p->p.visible=true);
         animation.hideMembranes();animation.apply(state.clip,state.tick,1);
@@ -43,6 +47,10 @@ public final class NativeEffectModel extends EntityModel<NativeEffectState> {
             top.setPos(state.root[0],state.root[1],state.root[2]);
             top.setRotation(state.root[3],state.root[4],state.root[5]);
         }
+        // a flat picture whose front is +x: its own xRot rocks it in its plane, so only the yaw is taken over
+        if(!state.faceCamera.isEmpty())cells.forEach((name,cell)->{
+            for(String start:state.faceCamera)if(name.startsWith(start))cell.yRot=(float)Math.toRadians(state.cameraYaw-state.yaw-90);
+        });
         if(state.aimPitch!=0) {
             double a=Math.toRadians(state.aimPitch), c=Math.cos(a), s=Math.sin(a);
             double y=24-state.aimPivot.y*16/state.scale, z=-state.aimPivot.z*16/state.scale;

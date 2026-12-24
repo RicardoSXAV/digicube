@@ -100,12 +100,12 @@ unusable. Preserve these checks when adding moves, and keep client/server mouth 
 
 ## Tactics, dodging, wraps and ink
 
-How a species fights *between* attacks is data too: the optional `tactics` block on the species sheet
+How a species fights *between* attacks is data too: the sheet's optional `tactics` block
 (`DigimonTactics`: `hold_range`, `dodge_chance`, `reaction_ticks`, `strafe`, `lead_ticks`, `press_impaired`,
-`prefer_close`, `charge_distance`, `charge_speed`, `fight_speed`, and the skirmisher's `gallop`,
-`shoot_moving`, `dash_dodge`, `dash_engage`, `dash_escape`), read by `DigimonAttackGoal` and `BlindGuardGoal`.
-A species without one closes in, never dodges and keeps list order. The skirmisher knobs are Centarumon's:
-`gallop` circles and closes at the fight pace, `shoot_moving`
+`prefer_close`, `close_in` (ticks after a shot that hold the next for a ready blow: Yokomon), `charge_distance`,
+`charge_speed`, `fight_speed`, and the skirmisher's `gallop`, `shoot_moving`, `dash_dodge`, `dash_engage`,
+`dash_escape`), read by `DigimonAttackGoal` and `BlindGuardGoal`. Without one a species closes in, never dodges and
+keeps list order. The skirmisher knobs are Centarumon's: `gallop` circles and closes at the fight pace, `shoot_moving`
 looses a shot that has `move` in its rider data on the run (the goal keeps the legs, `KineticSession.twists`,
 the client twists the upper body to `DATA_ATTACK_YAW`), and the jet of the species' `aim: charge` move is the
 AI's too (`DigimonEntity.startJetBurst`): a charge that bucks an Exposed or impaired target within
@@ -119,10 +119,10 @@ sidestepped late, just before its aim locks) and inbound projectiles server-side
 that fights us is timed (`DigimonEntity.wrapPunished`): a range-holding caster never walks into a brawler for
 it but wraps one that has caught it (within wrap range + 1), and it waits out a heavy move (power >= 1.0) that
 is under way or ready within `LOOMING_TICKS` = 10 (a wider window makes wraps rare and only open when the
-fight is already won: rounds with a catch must stay under 80 % wins); the move itself is under [Wraps](#wraps). An inked mob
-cannot take or keep a target more than three blocks from its body (`DCEffects.blindTo`, body to body: from the
-centres two big Digimon were blind unless touching) and acts on `lastSeenThreat` instead. Ink stops aiming,
-not blows: an attack already under way plays out and lands (`canStrike` on the hit paths), only a move that
+fight is already won: rounds with a catch must stay under 80 % wins); see [Wraps](#wraps). An inked mob
+cannot take or keep a target more than three blocks from its body (`DCEffects.blindTo`, body to body, never from the
+centres) and acts on `lastSeenThreat` instead. Ink stops aiming,
+not blows: an attack under way plays out and lands (`canStrike` on the hit paths), only a move that
 keeps aiming itself at its prey breaks off (a homing jet charge, a drawn kinetic shot: `attackTracksTarget`),
 and a body a whip has just touched feels where it came from for 5 s (`feels`).
 

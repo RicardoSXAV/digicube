@@ -1,0 +1,19 @@
+{
+  "counter_slap": {
+    "range": 4,
+    "cooldown": 140,
+    "duration": 33,
+    "window": [
+      5,
+      33
+    ],
+    "reach": 2.0,
+    "turn": 12,
+    "answer": "counter_slap_hit",
+    "stumble": {
+      "clip": "counter_slap_stumble",
+      "ticks": 26,
+      "exposed": 30
+    }
+  }
+}
