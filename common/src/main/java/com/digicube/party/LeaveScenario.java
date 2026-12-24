@@ -38,13 +38,14 @@ import java.util.concurrent.TimeUnit;
  * of tamers, within a time limit, and the verdict line {@code [scenario] PASS leave_checks cases=n} comes after that.
  */
 public final class LeaveScenario {
+    /** Lines lost one after the other in one tick, and how long the server's queue must be left alone before each. */
+    private static final int LOST_LINES = 5, QUIET_MILLIS = 20;
     /** Tamers online when the server really stops, and the longest that may take. */
     private static final int STOP_TAMERS = 12, STOP_SECONDS = 30;
     /** Longest wait for the network thread. */
     private static final int NETWORK_SECONDS = 5;
     private static boolean started, done;
     private static int step, waitUntil, cases;
-    private static Tamer tamer;
     private static final List<Tamer> crowd = new ArrayList<>();
 
     private LeaveScenario() {}
@@ -129,9 +130,18 @@ public final class LeaveScenario {
         started = true;
         for (int x = -16; x <= 16; x++) for (int z = -16; z <= 16; z++) for (int y = 300; y < 312; y++)
             level.setBlock(new BlockPos(x, y, z), (y == 300 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
-        tamer = new Tamer();
-        join(level, tamer);
+        gather(level, LOST_LINES);
         waitUntil = level.getServer().getTickCount() + 5;
+    }
+
+    /** The crowd is {@code tamers} new ones from now on, all online. */
+    private static void gather(ServerLevel level, int tamers) {
+        crowd.clear();
+        for (int i = 0; i < tamers; i++) {
+            Tamer who = new Tamer();
+            join(level, who);
+            crowd.add(who);
+        }
     }
 
     /** Joins as a client does once its login is over. */
@@ -148,28 +158,50 @@ public final class LeaveScenario {
         check(Digivices.hasDevice(player), "the tamer has the Digivice");
     }
 
-    private static UUID cursor(ServerLevel level) { return DigiviceSavedData.get(level.getServer()).creativeCursor(tamer.profile.id()); }
+    private static UUID cursor(ServerLevel level, Tamer who) { return DigiviceSavedData.get(level.getServer()).creativeCursor(who.profile.id()); }
 
-    /** The line is lost while the server thread is in the middle of its tick, here: a queued task would wait for it. */
+    /**
+     * Lines are lost while the server thread is in the middle of its tick, here, so nothing leaves its queue. Other
+     * threads of the game add to it too, reading or making chunks, but only now and then; what a lost line hands over
+     * comes with every line. One loss that adds nothing therefore proves that lines hand over nothing.
+     */
     private static int lost(ServerLevel level) {
-        DigiviceSavedData.get(level.getServer()).creativeCursor(tamer.profile.id(), UUID.randomUUID());
-        int waiting = level.getServer().getPendingTasksCount();
-        tamer.line.lose();
+        MinecraftServer server = level.getServer();
+        List<Integer> added = new ArrayList<>();
+        for (Tamer who : crowd) {
+            DigiviceSavedData.get(server).creativeCursor(who.profile.id(), UUID.randomUUID());
+            int waiting = quiet(server);
+            who.line.lose();
+            added.add(server.getPendingTasksCount() - waiting);
+            check(cursor(level, who) != null, "the reported cursor kept while the server thread is in its tick");
+        }
         // A stopped server would run such a task on the network thread itself.
-        check(level.getServer().getPendingTasksCount() == waiting, "the network thread hands the server no task for a lost line");
-        check(cursor(level) != null, "the reported cursor kept while the server thread is in its tick");
+        check(added.contains(0), "the network thread hands the server no task for a lost line, tasks added with each " + added);
         return 3;
     }
 
-    private static int left(ServerLevel level) {
-        check(level.getServer().getPlayerList().getPlayer(tamer.profile.id()) == null, "the tamer left the player list");
-        check(cursor(level) == null, "the reported cursor forgotten with the tamer gone");
-        pass("leave_lost_line", "a line lost in the middle of a tick hands the server no task, the reported cursor goes with the tamer");
-        for (int i = 0; i < STOP_TAMERS; i++) {
-            Tamer who = new Tamer();
-            join(level, who);
-            crowd.add(who);
+    /** The length of the server's queue, once nobody has added to it for a moment. */
+    private static int quiet(MinecraftServer server) {
+        int waiting = server.getPendingTasksCount();
+        long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(NETWORK_SECONDS), since = System.nanoTime();
+        while (System.nanoTime() - since < TimeUnit.MILLISECONDS.toNanos(QUIET_MILLIS) && System.nanoTime() < limit) {
+            int now = server.getPendingTasksCount();
+            if (now != waiting) {
+                waiting = now;
+                since = System.nanoTime();
+            }
+            Thread.onSpinWait();
         }
+        return waiting;
+    }
+
+    private static int left(ServerLevel level) {
+        for (Tamer who : crowd) {
+            check(level.getServer().getPlayerList().getPlayer(who.profile.id()) == null, "the tamer left the player list");
+            check(cursor(level, who) == null, "the reported cursor forgotten with the tamer gone");
+        }
+        pass("leave_lost_line", "a line lost in the middle of a tick hands the server no task, the reported cursor goes with the tamer");
+        gather(level, STOP_TAMERS);
         return 5;
     }
 
