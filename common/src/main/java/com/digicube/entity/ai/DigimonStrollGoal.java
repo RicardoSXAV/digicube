@@ -45,6 +45,9 @@ public final class DigimonStrollGoal extends WaterAvoidingRandomStrollGoal {
         Vec3 at = tamer.position();
         if (tamerAt == null || at.distanceToSqr(tamerAt) > TAMER_STANDS * TAMER_STANDS) { tamerAt = at; tamerMovedAt = body.tickCount; }
         if (body.tickCount - tamerMovedAt < TAMER_STILL) return false;
+        // Wait beside the tamer for mounting. Starting a stroll here interrupts the step away from their feet.
+        var mount = body.aerialMount();
+        if (mount != null && mount.feathered() && body.distanceToSqr(tamer) < ROAM_NEAR * ROAM_NEAR) return false;
         setInterval(PARTNER_INTERVAL);
         return super.canUse();
     }
@@ -61,7 +64,18 @@ public final class DigimonStrollGoal extends WaterAvoidingRandomStrollGoal {
     @Override
     protected Vec3 getPosition() {
         LivingEntity tamer = body.getOwner();
-        if (tamer == null) return super.getPosition();
+        if (tamer == null) {
+            Vec3 spot = super.getPosition();
+            var mount = body.aerialMount();
+            // A broad folded wing needs room to pass a bystander. Pick another stroll on the next attempt.
+            if (spot != null && mount != null && mount.feathered()) {
+                for (var player : body.level().players()) {
+                    if (player.isSpectator() || Math.abs(player.getY() - body.getY()) > body.getBbHeight()) continue;
+                    if (!clearOf(player.position(), body.position(), spot, ROAM_NEAR)) return null;
+                }
+            }
+            return spot;
+        }
         double far = Math.min(ROAM_FAR, body.getLocomotion().followStartDistance() - 1);
         var random = body.getRandom();
         for (int attempt = 0; attempt < 8; attempt++) {
@@ -70,19 +84,19 @@ public final class DigimonStrollGoal extends WaterAvoidingRandomStrollGoal {
             Vec3 found = LandRandomPos.getPosTowards(body, 4, 3, spot);
             if (found == null) continue;
             double fromTamer = found.subtract(tamer.position()).horizontalDistance();
-            if (fromTamer >= ROAM_NEAR * .75 && fromTamer <= far + 1 && clearOf(tamer.position(), body.position(), found)) return found;
+            if (fromTamer >= ROAM_NEAR * .75 && fromTamer <= far + 1 && clearOf(tamer.position(), body.position(), found, PASS_BY)) return found;
         }
         return null;
     }
 
     /**
-     * Whether the straight way from {@code from} to {@code to} keeps {@link #PASS_BY} blocks off the tamer at {@code tamer}
+     * Whether the straight way from {@code from} to {@code to} keeps the requested clearance from the player
      * (or, starting nearer, never brings it nearer than it starts).
      */
-    private static boolean clearOf(Vec3 tamer, Vec3 from, Vec3 to) {
-        Vec3 way = to.subtract(from).multiply(1, 0, 1), off = tamer.subtract(from).multiply(1, 0, 1);
+    private static boolean clearOf(Vec3 player, Vec3 from, Vec3 to, double clearance) {
+        Vec3 way = to.subtract(from).multiply(1, 0, 1), off = player.subtract(from).multiply(1, 0, 1);
         double t = way.lengthSqr() < 1.0E-6 ? 0 : Mth.clamp(off.dot(way) / way.lengthSqr(), 0, 1);
-        double keep = Math.min(PASS_BY, off.horizontalDistance() - .05);
+        double keep = Math.min(clearance, off.horizontalDistance() - .05);
         return off.subtract(way.scale(t)).horizontalDistanceSqr() >= keep * keep;
     }
 

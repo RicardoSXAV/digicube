@@ -11,9 +11,9 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
  * its own facing. Standing, it turns only to face what it looks at, and only once that lies beyond the neck's reach
  * ({@code body.head_turn}) for a moment ({@link #PATIENCE}), or far round ({@link #URGENT}) at once: the head looks round,
  * the body stays (vanilla's body came round after every glance, and after a nudge as small as a push). In a fight it
- * squares up to its enemy. A body pushed keeps its facing; one carried on a facing of its move's own (a roll, a leap)
- * comes round to it. The server turns it, and its facing ({@code yRot}, which every client is sent) is that body: a
- * client draws the body at the facing it is sent, where vanilla's clients worked their own out from the head.
+ * squares up to its enemy. A body pushed keeps its facing; one carried on a facing of its move's own (a leap) comes round
+ * to it, and a roll holds its heading. The server turns it, and its facing ({@code yRot}, which every client is sent) is
+ * that body: a client draws the body at the facing it is sent, where vanilla's clients worked their own out from the head.
  */
 public final class SteadyBodyControl extends BodyRotationControl {
     /**
@@ -53,8 +53,10 @@ public final class SteadyBodyControl extends BodyRotationControl {
             // The server's body, sent as its facing (a rider's own client turns it the same way in tickRidden).
             body.yBodyRot = body.getYRot();
         } else if (body.steadyTurnRate() > 0) {
-            // An attack keeps its own facing, and a path the move control turned it onto keeps that one.
-            if (body.isAttacking() || body.takeSteered()) {
+            // An attack keeps its own facing, a path the move control turned it onto keeps that one, and a roll holds its
+            // heading (Agility.face sets both facings, so the turn below would square up to an enemy behind it, at the
+            // speed of the roll's own snap round)
+            if (body.isAttacking() || body.takeSteered() || body.isRolling()) {
                 body.yBodyRot = body.getYRot();
                 turning = false;
                 pending = 0;

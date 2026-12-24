@@ -133,6 +133,7 @@ public final class DigiviceRegressionTest {
         try {
             marks();
             tree();
+            scanRow();
         } finally {
             Util.shutdownExecutors();
         }
@@ -149,16 +150,17 @@ public final class DigiviceRegressionTest {
         MarkGuide.Entry freeze = guide.get(CombatMark.FREEZE), burn = guide.get(CombatMark.BURN), crack = guide.get(CombatMark.CRACK);
         check(freeze.appliers().size() == 1 && freeze.appliers().getFirst().species().id().equals(Constants.id("garurumon")) && freeze.appliers().getFirst().attacks().size() == 2,
                 "Freeze is Garurumon's, with two moves");
-        check(burn.appliers().size() == 4 && burn.appliers().get(0).species().id().equals(Constants.id("agumon")) && burn.appliers().get(1).species().id().equals(Constants.id("greymon"))
-                        && burn.appliers().get(2).species().id().equals(Constants.id("meramon")) && burn.appliers().get(2).attacks().size() == 2
-                        && burn.appliers().get(3).species().id().equals(Constants.id("monochromon")) && burn.appliers().get(3).attacks().size() == 1,
-                "Burn is Agumon's, Greymon's, Meramon's (both its moves) and Monochromon's (Volcano Strike), Rookie first");
-        check(burn.shortest() == 60 && burn.longest() == 120 && freeze.shortest() == FreezeMark.FROZEN_TICKS && crack.longest() == CrackMark.CRACKED_TICKS, "a mark lasts what its moves say");
+        check(burn.appliers().size() == 5 && burn.appliers().get(0).species().id().equals(Constants.id("agumon")) && burn.appliers().get(1).species().id().equals(Constants.id("piyomon"))
+                        && burn.appliers().get(1).attacks().size() == 1 && burn.appliers().get(2).species().id().equals(Constants.id("greymon"))
+                        && burn.appliers().get(3).species().id().equals(Constants.id("meramon")) && burn.appliers().get(3).attacks().size() == 2
+                        && burn.appliers().get(4).species().id().equals(Constants.id("monochromon")) && burn.appliers().get(4).attacks().size() == 1,
+                "Burn is Agumon's, Biyomon's, Greymon's, Meramon's (both its moves) and Monochromon's (Volcano Strike), Rookie first");
+        check(burn.shortest() == 42 && burn.longest() == 120 && freeze.shortest() == FreezeMark.FROZEN_TICKS && crack.longest() == CrackMark.CRACKED_TICKS, "a mark lasts what its moves say");
         java.util.function.BinaryOperator<String> span = (a, b) -> a + " to " + b;
-        check(Arrays.equals(MarkGuide.numbers(burn, span), new Object[]{"3 to 6"}) && Arrays.equals(MarkGuide.numbers(freeze, span), new Object[]{"2.5", "4"}),
+        check(Arrays.equals(MarkGuide.numbers(burn, span), new Object[]{"2.1 to 6"}) && Arrays.equals(MarkGuide.numbers(freeze, span), new Object[]{"2.5", "4"}),
                 "the sentence quotes seconds, as a span when moves differ");
         check(Arrays.equals(MarkGuide.numbers(guide.get(CombatMark.COLD), span), new Object[]{"40", "6"}) && Arrays.equals(MarkGuide.numbers(crack, span), new Object[]{"3", "25", "6"})
-                && Arrays.equals(MarkGuide.numbers(guide.get(CombatMark.EXPOSED), span), new Object[]{"4", "30"}) && Arrays.equals(MarkGuide.numbers(guide.get(CombatMark.INKED), span), new Object[]{"3", "2"})
+                && Arrays.equals(MarkGuide.numbers(guide.get(CombatMark.EXPOSED), span), new Object[]{"3 to 4", "30"}) && Arrays.equals(MarkGuide.numbers(guide.get(CombatMark.INKED), span), new Object[]{"3", "2"})
                 && MarkGuide.numbers(guide.get(CombatMark.HELD), span).length == 0, "percentages and blocks come from the mechanics' own constants");
 
         for (MarkGuide.Entry entry : guide.entries()) {
@@ -179,6 +181,16 @@ public final class DigiviceRegressionTest {
         check(MarkLife.at(crack, MarkLife.REST).caption().equals("hit") && (int) MarkLife.at(crack, MarkLife.REST).args()[0] == 1, "Crack counts its charges");
     }
 
+    /** The SCAN page's row: five bays inside the content, every family reachable by clicking along it. */
+    private static void scanRow() {
+        check((ScanPage.BAYS - 1) * ScanPage.BAY_STEP + ScanPage.BAY_WIDTH <= DigiviceScreen.CONTENT_WIDTH, "the bays fit the content");
+        for (int size = 1; size <= 9; size++) for (int selected = 0; selected < size; selected++) {
+            int first = ScanPage.first(selected, size), last = first + Math.min(ScanPage.BAYS, size) - 1;
+            check(first >= 0 && last < size && first <= selected && selected <= last, "family " + selected + " of " + size + " is in view when selected");
+            check((selected == 0 || first < selected) && (selected == size - 1 || selected < last), "its neighbours too");
+        }
+    }
+
     /** The digivolution tree: the beta families, room on the sheet, and the choice, the binding and the news as a partner sees them. */
     private static void tree() {
         var koromon = Constants.id("koromon"); var agumon = Constants.id("agumon"); var greymon = Constants.id("greymon");
@@ -187,10 +199,27 @@ public final class DigiviceRegressionTest {
             var all = EvolutionTree.layout(Constants.id(root), 0, 0, null).all();
             check(all.size() == 7 && all.stream().allMatch(n -> EvolutionTree.family(n.id()).equals(Constants.id(root))), root + " family has every form of the beta tree");
         }
+        // Two Rookies with one Champion each. Opening either branch hides the other Champion.
+        var yokomon = Constants.id("pyocomon"); var muchomon = Constants.id("muchomon"); var airdramon = Constants.id("airdramon");
+        var biyomon = Constants.id("piyomon"); var birdramon = Constants.id("birdramon");
+        var birds = EvolutionTree.layout(yokomon, 0, 0, null);
+        check(birds.all().size() == 5 && birds.all().stream().allMatch(n -> EvolutionTree.family(n.id()).equals(yokomon))
+                && EvolutionTree.offers(partner(yokomon, 10, 0, "", 0, "RESTING", ""))
+                && EvolutionTree.offers(partner(biyomon, 20, 0, "", 0, "RESTING", ""))
+                && !EvolutionTree.offers(partner(birdramon, 20, 0, "", 0, "RESTING", ""))
+                && EvolutionTree.offers(partner(muchomon, 20, 0, "", 0, "RESTING", ""))
+                && !EvolutionTree.offers(partner(airdramon, 20, 0, "", 0, "RESTING", "")), "Yokomon's two branches end at the Champions");
+        for (var rookie : List.of(muchomon, biyomon)) {
+            var open = EvolutionTree.openBranch(null, rookie, yokomon, null);
+            var line = EvolutionTree.layout(yokomon, 0, 0, open);
+            var target = rookie.equals(muchomon) ? airdramon : birdramon;
+            check(rookie.equals(open) && line.all().size() == 4 && line.all().stream().anyMatch(n -> n.id().equals(target))
+                    && EvolutionTree.parent(target).id().equals(rookie), "open the current bird's branch " + rookie);
+        }
         check(EvolutionTree.parent(meramon).id().equals(agumon) && EvolutionTree.parent(meramon).level() == 20 && EvolutionTree.parent(agumon).level() == 10
                 && EvolutionTree.family(greymon).equals(koromon) && EvolutionTree.ancestor(koromon, meramon) && !EvolutionTree.ancestor(meramon, agumon), "the family's steps and their levels");
         boolean roomy = true, contained = true, spread = true;
-        for (String root : List.of("koromon", "tsunomon", "pukamon", "mochimon")) for (var open : EvolutionTree.kids(Constants.id(root))) {
+        for (String root : List.of("koromon", "tsunomon", "pukamon", "mochimon", "pyocomon")) for (var open : EvolutionTree.kids(Constants.id(root))) {
             var layout = EvolutionTree.layout(Constants.id(root), 0, 0, open.id());
             // a form takes its box, its name under it and, folded, the note under that
             for (var a : layout.all()) for (var b : layout.all()) if (a != b && a.column() == b.column() && a.y() <= b.y() && b.y() - a.y() < EvolutionTree.extent(a) + 2) roomy = false;

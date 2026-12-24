@@ -8,6 +8,7 @@ import com.digicube.digimon.EvolutionTimeline;
 import com.digicube.digimon.Progression;
 import com.digicube.digimon.RaisingPlace;
 import com.digicube.entity.DigimonEntity;
+import com.digicube.entity.EvolutionController;
 import com.digicube.mode.DigiCubeMode;
 import com.digicube.mode.DigiCubeModes;
 import com.digicube.registry.DCEntityTypes;
@@ -95,7 +96,7 @@ public final class ClassicScenario {
                 }
                 case 4 -> {
                     check(partner.getSpeciesId().equals(DINOHYUMON) && DINOHYUMON.equals(partner.evolution().line), "CLASSIC: Dinohyumon committed and bound");
-                    check(com.digicube.entity.EvolutionController.revert(partner).isEmpty(), "sent back");
+                    check(EvolutionController.revert(partner).isEmpty(), "sent back");
                     waitUntil = now + 16 + Progression.EVOLUTION_COOLDOWN + 2;
                 }
                 case 5 -> {
@@ -130,6 +131,32 @@ public final class ClassicScenario {
                     defeat(level, Constants.id("betamon"));
                     check(partner.evolution().raising.wins() == 2, "TAMER records nothing");
                     pass("classic_record", "a Virus foe by day, a Data foe by night; nothing in TAMER");
+                    PartyManager.select(owner, member.id(), -1);
+                    DigiCubeModes.stage(level.getServer(), DigiCubeMode.CLASSIC);
+                    partner = give(level, Constants.id("pyocomon"), 10);
+                    partner.evolution().raising.win(DigimonAttribute.VIRUS, EnumSet.of(RaisingPlace.HOT));
+                    waitUntil = now + partner.calmIn() + 20 + EvolutionTimeline.LONG.duration();
+                }
+                case 9 -> {
+                    check(partner.getSpeciesId().equals(Constants.id("piyomon")) && partner.evolution().raising.isEmpty(),
+                            "CLASSIC: Yokomon grows into Biyomon with a fresh record");
+                    check(PartyGlide.canGlide(member, partner), "glide after growth");
+                    check(PartyEvolution.action(owner, member.id(), "level", 20, null).isEmpty(), "Biyomon at 20");
+                    check(PartyEvolution.action(owner, member.id(), "evolve", 0, null).isEmpty(), "CLASSIC: Birdramon ready");
+                    waitUntil = now + EvolutionTimeline.LONG.duration();
+                }
+                case 10 -> {
+                    check(partner.getSpeciesId().equals(Constants.id("birdramon"))
+                            && partner.getSpeciesId().equals(partner.evolution().line), "CLASSIC: bound to Birdramon");
+                    check(!PartyGlide.canGlide(member, partner), "no glide in Champion form");
+                    check(EvolutionController.revert(partner).isEmpty(), "CLASSIC: return accepted");
+                    waitUntil = now + 16;
+                }
+                case 11 -> {
+                    check(partner.getSpeciesId().equals(Constants.id("piyomon")) && member.id().equals(partner.getUUID()),
+                            "CLASSIC: same Biyomon returned");
+                    check(PartyGlide.canGlide(member, partner), "glide restored on return");
+                    pass("classic_biyomon", "Yokomon raised against Virus in heat -> Biyomon -> Birdramon -> Biyomon");
                     PartyManager.select(owner, member.id(), -1);
                     finish(level);
                 }

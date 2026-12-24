@@ -231,10 +231,13 @@ public final class CommandWheelScreen extends Screen {
         return attack.fuel() != null ? Math.round(partner.riderRefillTicks(attack)) : partner.seenCooldown(attack);
     }
 
-    /** The share of {@code attack}'s gauge filled, as this client sees the partner; -1 for a move without one or out of sight. */
+    /**
+     * The share of {@code attack}'s gauge filled, as this client sees the partner; -1 for a move no gauge holds back (none, or
+     * an open one) or out of sight.
+     */
     private float charging(DigimonAttack attack) {
         var compound = com.digicube.digimon.CompoundAttacks.get(attack);
-        return partner == null || compound == null || compound.gauge() == null ? -1 : partner.gaugeShare(attack);
+        return partner == null || compound == null || !compound.gated() ? -1 : partner.gaugeShare(attack);
     }
 
     // --- what is where ---------------------------------------------------------------------

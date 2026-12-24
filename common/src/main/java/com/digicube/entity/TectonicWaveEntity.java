@@ -63,17 +63,20 @@ public final class TectonicWaveEntity extends Entity {
                 if(!TectonicWave.clearVolume(server,this,box)){for(int j=i;j<6;j++)entityData.set(HEIGHTS.get(j),TectonicWave.INVALID);break;}
                 Vec3 from=AttackGeometry.world(position(),TectonicWave.base(i).add(0,h+.1,0),getYRot());
                 final int spike=i;final double time=tick+step*.25;
-                damageInside(server,box,from,victim->TectonicWave.intersects(spike,time,position(),getYRot(),h,victim.getBoundingBox()));
+                damageInside(server,box,from,part->TectonicWave.intersects(spike,time,position(),getYRot(),h,part));
             }
         }
     }
     private void damageInside(ServerLevel server,AABB box,Vec3 from) {
         damageInside(server,box,from,victim->true);
     }
-    private void damageInside(ServerLevel server,AABB box,Vec3 from,java.util.function.Predicate<LivingEntity> contact) {
-        for(LivingEntity victim:server.getEntitiesOfClass(LivingEntity.class,box,
-                e->e.isAlive() && e!=owner && !hit.contains(e.getUUID()) && owner.canStrike(e) && !owner.isAllyOf(e) && contact.test(e))) {
-            if(server.clip(new ClipContext(from,victim.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS)continue;
+    private void damageInside(ServerLevel server,AABB box,Vec3 from,java.util.function.Predicate<AABB> contact) {
+        for (var entity : server.getEntitiesOfClass(Entity.class,box,e -> e instanceof LivingEntity
+                || e instanceof DigimonPart part && part.parent.windFrame()!=null)) {
+            LivingEntity victim = DigimonPart.livingOf(entity);
+            if (victim==null || !victim.isAlive() || victim==owner || hit.contains(victim.getUUID())
+                    || !owner.canStrike(victim) || owner.isAllyOf(victim) || !contact.test(entity.getBoundingBox())) continue;
+            if(server.clip(new ClipContext(from,entity.getBoundingBox().getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS)continue;
             if(owner.hitWithAttack(server,attack,victim))hit.add(victim.getUUID());
         }
     }

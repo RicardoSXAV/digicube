@@ -38,7 +38,7 @@ public abstract class MixinLevel implements PartedLevel {
 
     @Override
     public Collection<DigimonEntity> digicube$parted() {
-        digicube$parted.removeIf(Entity::isRemoved);
+        digicube$parted.removeIf(body -> body.isRemoved() || body.parts().length==0);
         return digicube$parted;
     }
 

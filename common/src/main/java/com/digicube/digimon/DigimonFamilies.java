@@ -11,8 +11,8 @@ import java.util.Map;
 /**
  * The families of the species sheets: a family is a first form (a Baby II) and every form its routes lead to, the
  * evolution tree the Digivice draws. The scan fills one Digitama per family, and a Digitama hatches into the family's
- * first form. Families are listed in the order their earliest member appears in the species catalog, which puts
- * Koromon's, Tsunomon's, Bukamon's and Motimon's in that order.
+ * first form. Families are listed in the order their earliest member appears in the species catalog. A Baby II whose
+ * Rookies are not in the catalog yet is a family of one.
  *
  * <p>Derived from the registry on first use and kept while the registry keeps its size; species are loaded once at
  * startup and never change afterwards.
@@ -24,7 +24,7 @@ public final class DigimonFamilies {
 
     private DigimonFamilies() {}
 
-    /** Every family's first form, in catalog order of its earliest member. Only first forms with routes count. */
+    /** Every family's first form, in catalog order of its earliest member. */
     public static synchronized List<Identifier> all() {
         build();
         return families;
@@ -68,7 +68,7 @@ public final class DigimonFamilies {
             Identifier root = species.id();
             for (int i = 0; i < 6 && parents.containsKey(root); i++) root = parents.get(root);
             DigimonSpecies first = DigimonSpeciesRegistry.getOrThrow(root);
-            if (first.stage() != DigimonStage.BABY_II || first.evolutions().isEmpty()) continue;
+            if (first.stage() != DigimonStage.BABY_II) continue;
             found.put(species.id(), root);
             earliest.merge(root, order.get(species.id()), Math::min);
         }

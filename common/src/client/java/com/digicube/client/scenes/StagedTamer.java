@@ -87,6 +87,7 @@ public final class StagedTamer {
         scan.put(Constants.id("tsunomon"), 64);
         scan.put(Constants.id("mochimon"), 30);
         scan.put(Constants.id("pukamon"), 45);
+        scan.put(Constants.id("pyocomon"), 80);
         return scan;
     }
 

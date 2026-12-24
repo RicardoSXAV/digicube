@@ -117,7 +117,8 @@ import java.util.Set;
 public class DigimonEntity extends PathfinderMob implements OwnableEntity, PlayerRideable {
     private static final EntityDataAccessor<String> DATA_EVOLUTION = SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.STRING);
     private com.digicube.digimon.EvolutionState evolution = new com.digicube.digimon.EvolutionState();
-    private int evolutionAttackUntil;
+    /** Server: no attack starts before this tick: it has just evolved, or a counter has it reeling. */
+    private int attacksHeldUntil;
     public com.digicube.digimon.EvolutionState evolution() { return evolution; }
     public com.digicube.digimon.EvolutionEvent evolutionEvent() { return com.digicube.digimon.EvolutionEvent.decode(entityData.get(DATA_EVOLUTION)); }
     public boolean evolutionLocked() { return !level().isClientSide() && (evolution.transitioning() || evolution.phase==com.digicube.digimon.EvolutionState.Phase.EVOLVED && evolution.charge<=0); }
@@ -142,7 +143,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         double fraction=getMaxHealth()>0?(double)getHealth()/getMaxHealth():0;
         stopForEvolution();setNoGravity(false);setFlightPhase(FlightPhase.GROUNDED);
         setSpecies(form);configureSpeciesMovement();applyLevelAttributes();refreshDimensions();
-        setFractionHealth(fraction);evolutionAttackUntil=tickCount+Progression.EVOLUTION_ATTACK_DELAY;
+        setFractionHealth(fraction);attacksHeldUntil=tickCount+Progression.EVOLUTION_ATTACK_DELAY;
         // the new form's gauge (kept by its move's id) is the one its tamer sees
         DigimonAttack shown = gaugeMove();
         entityData.set(DATA_GAUGE, shown == null ? 0 : gaugeShare(shown));
@@ -166,8 +167,13 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     @Override
     public void push(double x, double y, double z) {
         if (y == 0 && !level().isClientSide() && getOwner() instanceof LivingEntity tamer && tamer.getBoundingBox().intersects(getBoundingBox())) {
-            x *= TAMER_NUDGE;
-            z *= TAMER_NUDGE;
+            // A perched flier braces its talons when brushed by its tamer. Keep a little give to ease apart.
+            var mount = aerialMount();
+            boolean planted = mount != null && mount.feathered() && onGround() && getFlightPhase() == FlightPhase.GROUNDED
+                    && getNavigation().isDone() && !isVehicle();
+            double share = planted ? TAMER_NUDGE * .4 : TAMER_NUDGE;
+            x *= share;
+            z *= share;
         }
         super.push(x, y, z);
     }
@@ -207,6 +213,10 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_SUSTAINED_ATTACK =
             SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> DATA_FLEDGLING =
+            SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Byte> DATA_WING_STROKE =
+            SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> DATA_SUSTAINED_TICK =
             SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> DATA_KINETIC_ORIGIN =
@@ -359,6 +369,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public float getAerialBank(float partial) { return Mth.lerp(partial,previousAerialBank,aerialBank); }
     public float getAerialPitch(float partial) { return Mth.lerp(partial,previousAerialPitch,aerialPitch); }
     private float flightWalkAmount;
+    private int stillTicks;
+    public int stillTicks() { return stillTicks; }
 
     // --- server-side combat state ---------------------------------------------------
     private DigimonAttack activeAttack;
@@ -557,7 +569,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public int readyIn(DigimonAttack attack) {
         if (evolutionLocked()) return Integer.MAX_VALUE / 2;
         if (com.digicube.digimon.CompoundAttacks.handles(attack)) return compoundReadyIn(attack);
-        int wait = Math.max(0, evolutionAttackUntil - tickCount);
+        int wait = Math.max(0, attacksHeldUntil - tickCount);
         var returning = com.digicube.digimon.ThrownAttacks.returning(attack);
         if (returning != null && thrower().active() && !thrower().carried()) {
             var bone = thrower().bone();
@@ -626,7 +638,10 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     private boolean partsBuilt;
 
     /** This body's extra hit volumes; empty until species data arrives, and for compact species. */
-    public DigimonPart[] parts() { return parts == null ? NO_PARTS : parts; }
+    public DigimonPart[] parts() {
+        if (windFrame != null && windParts != null) return windParts;
+        return parts == null ? NO_PARTS : parts;
+    }
 
     /** Parts have negative ids derived from the parent's, identical on both sides. */
     @Override
@@ -676,6 +691,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * ({@link com.digicube.digimon.ConstrictionCoil#ring}), the neck's behind the head.
      */
     private void placeParts() {
+        if (windFrame != null) { placeWindParts(); return; }
         if (!partsBuilt && getSpecies().isPresent()) {
             partsBuilt = true;
             var authored = getBody().hitParts();
@@ -771,6 +787,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         this.goalSelector.addGoal(2, new com.digicube.entity.ai.BlindGuardGoal(this, 1.25));
         this.goalSelector.addGoal(3, new com.digicube.entity.ai.GiveRoomGoal(this));
         this.goalSelector.addGoal(3, new FollowOwnerGoal(this));
+        this.goalSelector.addGoal(4, new com.digicube.entity.ai.FlowerGoal(this));
         this.goalSelector.addGoal(5, new RandomSwimmingGoal(this, 1.0, 60) {
             @Override public boolean canUse() { return canSwim() && isInWater() && super.canUse(); }
             @Override public boolean canContinueToUse() { return canSwim() && isInWater() && super.canContinueToUse(); }
@@ -805,6 +822,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_RUNNING_TO_OWNER, false);
         builder.define(DATA_SUSTAINED_ATTACK, "");
+        builder.define(DATA_FLEDGLING, "");
+        builder.define(DATA_WING_STROKE, (byte) 0);
         builder.define(DATA_SUSTAINED_TICK, 0);
         builder.define(DATA_KINETIC_ORIGIN, BlockPos.ZERO);
         builder.define(DATA_KINETIC_FRACTION, new org.joml.Vector3f());
@@ -840,6 +859,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         builder.define(DATA_SPIN_CHARGE, -1F);
         builder.define(DATA_STANCE, 0);
         builder.define(DATA_GAUGE, 0F);
+        builder.define(DATA_FLOWER, Optional.empty());
+        builder.define(DATA_FLOWER_SINCE, 0L);
         builder.define(DATA_ROLL, 0);
     }
 
@@ -854,7 +875,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     void syncThrowCharge(float charge) { this.entityData.set(DATA_THROW_CHARGE, charge); }
     void syncCarried(boolean carried) { this.entityData.set(DATA_BONE_CARRIED, carried); }
     boolean isAttackReadyForThrower(DigimonAttack attack) {
-        return !evolutionLocked() && tickCount >= evolutionAttackUntil && tickCount >= windedUntil
+        return !evolutionLocked() && tickCount >= attacksHeldUntil && tickCount >= windedUntil
                 && !hasEffect(DCEffects.FROZEN) && !hasEffect(DCEffects.CONSTRICTED) && tickCount >= cooldownUntil.getOrDefault(attack.id(), 0);
     }
     void putThrownCooldown(DigimonAttack attack) { putThrownCooldown(attack, attack.cooldownTicks()); }
@@ -885,6 +906,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     public void setSpecies(Identifier speciesId) {
+        wind = null;
+        windFrame = previousWind = shownWind = lastShownWind = null;
+        arrivals = null;
         this.entityData.set(DATA_SPECIES, speciesId.toString());
     }
 
@@ -904,6 +928,27 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public boolean canSwim() { return getLocomotion().canSwim(); }
 
     public boolean canFly() { return getLocomotion().canFly(); }
+    /** A body that never lands (its sheet's {@code locomotion.flight.aloft}): in flight from its first tick to its last. */
+    public boolean neverLands() { var flight = getLocomotion().flight(); return flight != null && flight.aloft() != null; }
+    private com.digicube.digimon.AerialMount aloftDefault;
+    private DigimonFlight aloftDefaultFor;
+    /**
+     * The handling a body that never lands flies its own paths with: its mount's when that soars (so it is ridden at the
+     * pace it flies alone), else a plain soaring one at its flight's speed.
+     */
+    public com.digicube.digimon.AerialMount aloftHandling() {
+        var mount = aerialMount();
+        if (mount != null && mount.agility() != null && mount.agility().soar() != null) return mount;
+        var flight = getLocomotion().flight();
+        if (aloftDefault == null || aloftDefaultFor != flight) {
+            double speed = flight.speed();
+            aloftDefault = new com.digicube.digimon.AerialMount(speed, .04, .08, .3, .3, 8, 14, 4, 13, 4, null,
+                    new com.digicube.digimon.AerialMount.Agility(1.3F, .5F, .05, .05, speed * 1.7, .4F, 45, .6F, 12, .7,
+                            com.digicube.digimon.AerialMount.Soar.DEFAULT));
+            aloftDefaultFor = flight;
+        }
+        return aloftDefault;
+    }
     public FlightPhase getFlightPhase() { return FlightPhase.byId(entityData.get(DATA_FLIGHT_PHASE)); }
     public float getFlightPhaseTime(float partialTick) {
         return Math.max(0, level().getGameTime() - entityData.get(DATA_FLIGHT_START) + partialTick);
@@ -1015,7 +1060,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
 
     /** An agile flyer on the wing may cast this: a pounce (its wing form) or a shot, flying on. */
     private boolean wingCast(DigimonAttack attack) {
-        return aloft() && (PounceAttacks.handles(attack) || attack.kind() == DigimonAttack.Kind.KINETIC_SHOT);
+        return aloft() && (attack.windCast() || attack.featherCast() || PounceAttacks.handles(attack) || attack.kind() == DigimonAttack.Kind.KINETIC_SHOT);
     }
 
     public FlightReserve flightReserve() {
@@ -1035,9 +1080,22 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         this.moveControl = control;
     }
 
+    public boolean guidingGlide() {
+        if (level().isClientSide() || !getLocomotion().partyGlide() || !(getOwner() instanceof ServerPlayer player))
+            return false;
+        var grip = com.digicube.platform.Services.PLATFORM.glide(player);
+        return grip != null && grip.entity() == getId();
+    }
+
     @Override public void travel(Vec3 input) {
+        if (guidingGlide()) {
+            setDeltaMovement(Vec3.ZERO);
+            resetFallDistance();
+            return;
+        }
+        if (fledgling != null && fledgling.moved()) return;
         if(evolutionLocked()){setDeltaMovement(Vec3.ZERO);return;}
-        if (isFlyingMovement() && !isInWater() && !isInLava()) {
+        if (isFlyingMovement() && (neverLands() || !isInWater() && !isInLava())) {
             // A pounce from the wing flies the body itself (tickLocalPounce sets its speed along the line).
             if (aerialMount()!=null && getControllingPassenger() instanceof Player rider && localPounceTick < 0) {
                 setDeltaMovement(aerialRiding().velocity(rider));
@@ -1579,6 +1637,31 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     private void configureSpeciesMovement() {
         speciesMovementSet = true;
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(getSpecies().map(DigimonSpecies::baseSpeed).orElse(.3F));
+        // A body that never lands keeps the flying paths and the control that flies them for good.
+        if (neverLands()) {
+            if (!(this.navigation instanceof com.digicube.entity.ai.AloftNavigation)) {
+                getNavigation().stop();
+                this.navigation = new com.digicube.entity.ai.AloftNavigation(this, level());
+            }
+            if (!(this.moveControl instanceof com.digicube.entity.ai.AloftMoveControl)) {
+                this.moveControl = new com.digicube.entity.ai.AloftMoveControl(this);
+                this.lookControl = new LookControl(this);
+            }
+            if (!level().isClientSide() && isAlive()) {
+                setNoGravity(true);
+                setFlightPhase(FlightPhase.FLYING);
+            }
+            return;
+        }
+        if (this.navigation instanceof com.digicube.entity.ai.AloftNavigation) {
+            getNavigation().stop();
+            this.navigation = createNavigation(level());
+            this.moveControl = new MoveControl<>(this);
+            if (!level().isClientSide()) {
+                setNoGravity(false);
+                setFlightPhase(FlightPhase.GROUNDED);
+            }
+        }
         // A body that steps round on its paws needs the move control that turns it onto its path at its own pace.
         boolean authoredControls = canSwim() || attacks().stream().anyMatch(com.digicube.digimon.KineticAttacks::handles)
                 || attacks().stream().anyMatch(com.digicube.digimon.ThrownAttacks::handles) || stepsRound();
@@ -1744,6 +1827,18 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
         super.onSyncedDataUpdated(accessor);
+        if (accessor == DATA_FLEDGLING && level().isClientSide()) {
+            FledglingFrame next = FledglingFrame.decode(entityData.get(DATA_FLEDGLING));
+            if (next == null || fledglingFrame != null && fledglingFrame.start() != next.start()) lastFledgling = fledglingFrame;
+            if (next != null && (fledglingFrame==null || next.start()!=fledglingFrame.start())) {
+                // A second stroke inherits the same time base even if its packets are grouped differently.
+                long gap = lastFledgling == null ? 100 : next.start()-lastFledgling.start();
+                if (gap>0 && gap<=19 && Math.abs(tickCount-fledglingEpoch-gap)<=4) fledglingEpoch+=(int)gap;
+                else fledglingEpoch=tickCount-fledglingEvent<=4 ? fledglingEvent
+                        : tickCount-Math.clamp(level().getGameTime()-next.start(),0,48);
+            }
+            fledglingFrame = next;
+        }
         if (DATA_FLIGHT_PHASE.equals(accessor)) refreshDimensions();
         if (level().isClientSide() && (DATA_SUSTAINED_ATTACK.equals(accessor) || DATA_SUSTAINED_TICK.equals(accessor))) {
             syncSustainedAnimation();
@@ -1752,6 +1847,11 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if (level().isClientSide() && DATA_RUSH.equals(accessor)) seenRush();
         if (level().isClientSide() && DATA_SPIN.equals(accessor)) seenSpin();
         if (level().isClientSide() && DATA_STANCE.equals(accessor)) seenStance();
+        if (level().isClientSide() && DATA_GAUGE.equals(accessor)) {
+            previousGauge = lastGauge;
+            lastGauge = shownGauge();
+            gaugeChangedAt = tickCount;
+        }
         if (level().isClientSide() && DATA_ARC.equals(accessor)) seenArc();
         if (DATA_SPECIES.equals(accessor)) {
             refreshDimensions();
@@ -1879,9 +1979,145 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 && (isOwnedBy(player) || player == scenarioRider || battleSide() != 0) ? player : null;
     }
 
+    private FledglingCombat fledgling;
+    private FledglingFrame fledglingFrame, lastFledgling;
+    private int fledglingEvent = -100, fledglingEpoch;
+
+    /** Anchor the short history to the local start event. The level clock can be several ticks ahead of a remote mob. */
+    public double fledglingTime(float partial) {
+        return fledglingFrame == null ? 0 : fledglingFrame.start() + (double)(tickCount-fledglingEpoch) + partial - 2.65;
+    }
+    public FledglingFrame fledglingFrame() { return fledglingFrame; }
+    public FledglingFrame lastFledgling() { return lastFledgling; }
+    void fledglingFrame(FledglingFrame frame) {
+        fledglingFrame = frame;
+        entityData.set(DATA_FLEDGLING, frame == null ? "" : frame.encode());
+    }
+
+    void fledglingFacing(float yaw) {
+        setYRot(yaw);
+        yHeadRot = yBodyRot = yaw;
+        entityData.set(DATA_ATTACK_YAW, yaw);
+    }
+
+    public boolean fledgling() {
+        List<DigimonAttack> moves = attacks();
+        return !moves.isEmpty() && moves.getFirst().fledglingCast();
+    }
+
+    private WindCombat wind;
+    private WindFrame windFrame, previousWind, shownWind, lastShownWind;
+    private java.util.ArrayDeque<WindFrame> arrivals;
+    public WindFrame shownWind() { return shownWind; }
+    public WindFrame lastShownWind() { return lastShownWind; }
+
+    /** Commit the next network sample once per client tick. Never reset a partial blend midway through a frame. */
+    private void advanceWind() {
+        lastShownWind = shownWind;
+        if (arrivals!=null && !arrivals.isEmpty()) {
+            shownWind = WindFrame.display(lastShownWind,arrivals.removeFirst());
+        } else if (tickCount-windAt > 5 || windFrame==null) {
+            shownWind = WindFrame.display(lastShownWind,null);
+            windFrame = previousWind = null;
+        }
+    }
+    private int windAt, windGraceUntil;
+    private DigimonPart[] windParts;
+
+    public boolean windCaster() {
+        return neverLands() && !attacks().isEmpty() && attacks().getFirst().windCast();
+    }
+
+    public WindCombat windCombat() {
+        if (wind == null) wind = new WindCombat(this);
+        return wind;
+    }
+
+    public WindFrame windFrame() { return windFrame; }
+    public WindFrame previousWind() { return previousWind; }
+    public boolean windGrace() { return tickCount < windGraceUntil; }
+    void windGrace(int ticks) { windGraceUntil = tickCount + ticks; }
+    public boolean windRecovering() {
+        return windFrame!=null && (windFrame.recovery()>0
+                || windFrame.pose().needle()>=0 && windFrame.pose().needle()<=8);
+    }
+
+    /** A lateral barrel roll under AI control uses the same impulse, recharge and cost as a rider. */
+    public boolean evadeOnWing(int side) {
+        if (!windCaster() || isVehicle() || !aloft() || windRecovering() || windCombat().active()
+                || tickCount-rollStartTick < rollTicks()+ROLL_AGAIN-ROLL_TICKS
+                || flightReserve().charge()<flightReserve().costs().roll()) return false;
+        Vec3 ahead = Vec3.directionFromRotation(0,getYRot());
+        Vec3 impulse = new Vec3(ahead.z*side,0,-ahead.x*side).add(ahead.scale(ROLL_AHEAD)).scale(rollSpeed());
+        if (!level().noCollision(this,getBoundingBox().expandTowards(impulse.scale(3)))) return false;
+        setDeltaMovement(getDeltaMovement().add(impulse));
+        startRoll(side);
+        entityData.set(DATA_SWIM_ROLL,rollCode((entityData.get(DATA_SWIM_ROLL) >>> 1)+1,side));
+        flightReserve().spend(flightReserve().costs().roll());
+        countDodge();
+        countSkill("wing_evade");
+        return true;
+    }
+
+    void windFrame(WindFrame frame) {
+        previousWind = windFrame;
+        windFrame = frame.spine().isEmpty() ? null : frame;
+        windAt = tickCount;
+    }
+
+    public void receiveWind(WindFrame frame) {
+        if (!level().isClientSide() || !windCaster()) return;
+        windFrame(frame);
+        if (arrivals==null) arrivals = new java.util.ArrayDeque<>(3);
+        // Allow one tick of jitter. Keep the authoritative movement and buttons on the latest packet.
+        while (arrivals.size()>=2) arrivals.removeFirst();
+        arrivals.addLast(frame);
+        for (var move : attacks()) {
+            if (!move.windCast()) continue;
+            int age = (int)(move.kind() == DigimonAttack.Kind.WIND_NEEDLES ? frame.pose().needle() : frame.pose().draw());
+            if (move.kind()==DigimonAttack.Kind.WIND_TRAIL && frame.pose().quick() && frame.pose().release()==0
+                    && (previousWind==null || previousWind.pose().draw()<0)) age = 1;
+            if (age >= 0 && age <= 2) seenCooldownUntil.put(move.id(),tickCount+move.cooldownTicks()-age);
+        }
+    }
+
+    void spendWind(DigimonAttack move, double cost) {
+        orderCarriedOut(move);
+        lastCombatTick = tickCount;
+        flightReserve().spend(cost);
+        cooldownUntil.put(move.id(),tickCount + move.cooldownTicks());
+    }
+
+    /** Attacking belly, taper and plume. Parts share one owner and never enter the entity list independently. */
+    private void placeWindParts() {
+        var line = windFrame.spine();
+        if (windParts == null) {
+            windParts = new DigimonPart[14];
+            for (int i=0; i<windParts.length; i++) {
+                windParts[i] = new DigimonPart(this,i,.6F,.6F);
+                windParts[i].setId(DigimonPart.idFor(getId(),i));
+            }
+        }
+        for (int i=0; i<windParts.length; i++) {
+            Vec3 a = line.get(Math.min(i,11)), b = line.get(Math.min(i+1,12));
+            Vec3 mid = a.lerp(b,i<11 ? .5 : (i-10.5)/3);
+            double r = i<4 ? .48 : i<6 ? .4 : i<8 ? .3 : .23;
+            windParts[i].place(new AABB(mid,mid).inflate(r,r+.08,r));
+        }
+        ((PartedLevel)level()).digicube$track(this);
+    }
+
+    private FeatherStrike featherStrike;
+
+    public WingStroke wingStroke() { return WingStroke.values()[entityData.get(DATA_WING_STROKE)]; }
+
+    public boolean usingWingWave() {
+        return entityData.get(DATA_SUSTAINED_ATTACK).equals(com.digicube.digimon.DigimonSpeciesBootstrap.FIRE_FLAP.id().getPath());
+    }
+
     private boolean serverOwnsBody() {
         return this.entityData.get(DATA_RIDER_CHARGE) != 0 || this.entityData.get(DATA_SUSTAINED_ATTACK).equals(com.digicube.digimon.DigimonSpeciesBootstrap.CONSTRICTION.id().getPath())
-                || this.entityData.get(DATA_RUSH) != 0 || this.entityData.get(DATA_SPIN) != 0;
+                || this.entityData.get(DATA_RUSH) != 0 || this.entityData.get(DATA_SPIN) != 0 || usingWingWave();
     }
 
     /** Development scenarios only: a rider who controls this mount without owning it (a party member cannot be staged headless). */
@@ -2253,7 +2489,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         attackAnimationEndTick = attackAnimationStartTick + attack.durationTicks();
         seenCooldownUntil.put(attack.id(), com.digicube.digimon.AttackCharges.spend(seenChargeRefills, attack, tickCount));
         hitStopTicks = 0;
-        swingConnected = attackConnected = false;
+        swingConnected = attackConnected = false; connectedBeats = 0;
         attackAnimationState.start(attackAnimationStartTick);
         return true;
     }
@@ -2768,6 +3004,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if (!tap) return;
         boolean second = tickCount - lastJumpTap <= ROLL_TAP;
         lastJumpTap = second ? -1000 : tickCount;
+        if (windRecovering() || aloft && neverLands() && getFlightFuel()*getLocomotion().flight().capacityTicks() < flightReserve().costs().roll()) return;
         if (speed <= 0 || !(swimming || aloft) || !second || tickCount - rollStartTick < rollTicks() + ROLL_AGAIN - ROLL_TICKS
                 || riderAttackLocked() || !isLocalInstanceAuthoritative()) return;
         int side = steer != 0 ? steer : lastSteerSide;
@@ -2777,7 +3014,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         Vec3 v = getDeltaMovement();
         // on the wing the climb the first tap began is undone: the roll goes along and aside, not up
         if (aloft) v = new Vec3(v.x, Math.min(v.y, 0), v.z);
-        setDeltaMovement(v.add(ahead.scale(speed * ROLL_AHEAD)).add(left.scale((aloft ? side : steer) * speed)));
+        if (aloft && (neverLands() || aerialMount().feathered())) aerialRiding().beginRoll(v);
+        else setDeltaMovement(v.add(ahead.scale(speed * ROLL_AHEAD)).add(left.scale((aloft ? side : steer) * speed)));
         startRoll(side);
         if (!level().isClientSide()) {
             this.entityData.set(DATA_SWIM_ROLL, rollCode((this.entityData.get(DATA_SWIM_ROLL) >>> 1) + 1, side));
@@ -2828,7 +3066,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     /** Server: the controlling rider's client reports a barrel roll its mount started ({@code side} 1 left, 0 right). */
     public void noteRiderSwimRoll(Player rider, int side) {
         if (level().isClientSide() || getControllingPassenger() != rider || rollSpeed() <= 0 || tickCount - lastRollReport < ROLL_AGAIN / 2) return;
+        if (windRecovering() || aloft() && neverLands() && flightReserve().charge() < flightReserve().costs().roll()) return;
         lastRollReport = tickCount;
+        if (windCaster()) startRoll(side>0 ? 1 : -1);
         this.entityData.set(DATA_SWIM_ROLL, rollCode((this.entityData.get(DATA_SWIM_ROLL) >>> 1) + 1, side > 0 ? 1 : -1));
         if (aloft()) flightReserve().spend(flightReserve().costs().roll());
     }
@@ -3174,7 +3414,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * of the way. The AI's whip lands on its own plan: the rest of the wind-up and the lash's lead.
      */
     public int attackLandsIn() {
-        if (activeAttack == null) return -1;
+        // a counter's stance strikes nobody by itself
+        if (activeAttack == null || activeAttack.kind() == DigimonAttack.Kind.COUNTER) return -1;
         if (whipByAi && activeAttack == whipAttack && whip != null)
             return whip.stage() == WhipArm.Stage.WIND ? Math.max(0, whipPlan - whip.heldTicks()) + whip.spec().ai().lashLead() : -1;
         // A wrap's strike lands when it reaches its prey.
@@ -3384,7 +3625,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public boolean feels(Entity attacker) { return attacker.getId() == feltFrom && tickCount < feltUntil; }
 
     /** Server: the AI's own fight: the prey it whips at, or a mob after it or its owner. */
-    private boolean fightsWith(LivingEntity victim) {
+    public boolean fightsWith(LivingEntity victim) {
         if (victim == attackTarget || victim == getTarget()) return true;
         return victim instanceof Mob mob && (mob.getTarget() == this || getOwner() != null && mob.getTarget() == getOwner());
     }
@@ -3534,6 +3775,15 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     /** Client only: an authored volume of the running attack landed, so its contact-only effect cells may show. */
     private boolean attackConnected;
     public boolean attackConnected() { return attackConnected; }
+    /** Client only: the hit windows of the running attack that landed, a bit each. */
+    private int connectedBeats;
+    /** Client: the effect cells of {@code authored} that stay hidden: what a blow shows as it lands, for the blows that have not. */
+    public List<String> missedParts(com.digicube.digimon.AuthoredAttacks.Definition authored) {
+        if (authored.contactBeats().isEmpty()) return attackConnected ? List.of() : authored.contactParts();
+        List<String> out = new java.util.ArrayList<>();
+        for (int beat = 0; beat < authored.contactBeats().size(); beat++) if ((connectedBeats & 1 << beat) == 0) out.addAll(authored.contactBeats().get(beat));
+        return out;
+    }
 
     // --- a rider's pounce, flown by the rider's own client (it owns the ridden body) --------------------
     /** Client: the clip tick of the pounce this client flies (-1 for none), and the tick it was pressed. */
@@ -3581,6 +3831,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public int ticksSinceShot() { return tickCount - seenShotTick; }
     /** Client only: when each attack this client saw start is ready again, in this entity's ticks. */
     private final Map<Identifier, Integer> seenCooldownUntil = new HashMap<>();
+    /** Client: how long the compound moves' last rests seen run, from the cast to ready (a form's clip and the rest). */
+    private final Map<Identifier, Integer> seenRestSpan = new HashMap<>();
     /** Client only: refill clocks of the stacked uses this client saw spent. */
     private final Map<Identifier, List<Integer>> seenChargeRefills = new HashMap<>();
 
@@ -3609,7 +3861,10 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         // A compound shows its gauge's fill, its weapon lit while it is out, and its cooldown after the sheathe.
         var compound = com.digicube.digimon.CompoundAttacks.get(attack);
         if (compound != null) {
-            if (compound.gauge() != null && gaugeShare(attack) < 1) return gaugeShare(attack);
+            if (!gaugeAllows(attack)) return gaugeShare(attack);
+            // a move that rests after each form counts down from the cast to ready
+            if (compound.rest() > 0 && seenCooldown(attack) > 0)
+                return 1 - Mth.clamp((seenCooldown(attack) - partial) / seenRestSpan.getOrDefault(attack.id(), compound.rest()), 0, 1);
             if (compound.stance() == null || stanceMove() == attack || compound.stance().cooldown() <= 0) return 1;
             return 1 - Mth.clamp((seenCooldown(attack) - partial) / compound.stance().cooldown(), 0, 1);
         }
@@ -4078,7 +4333,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     void syncRush(int code) { this.entityData.set(DATA_RUSH, code); }
-    boolean standingOnGround() { return standing(); }
+    /** Also checks support just under a stationary body before its first movement update. */
+    public boolean standingOnGround() { return standing(); }
     /** The heading a rider steers a rush to: the view, turned toward where the movement keys point. */
     float riderSteer(Player rider) { return rider.getYRot() + riderKeysTurn(rider); }
     void rushFacing(float yaw) {
@@ -4350,6 +4606,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if (isInWater() && !wadingAttack(attack)) return false;
         var spec = riderSpec(attack);
         if (spec == null) return false;
+        if (attack.windCast()) return windCombat().begin(attack,null);
         if (riderAttack && kinetic != null && kinetic.riderShot() && attack != activeAttack) {
             // A drawn shot gives way to the other button (unfired, so nothing cools down), and a loosed one's follow-through to anything.
             if (attackTick < activeAttack.hitTick()) { cooldownUntil.remove(activeAttack.id()); cancelAttack(); }
@@ -4426,14 +4683,25 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         return TectonicWave.yaw(position(), position().add(Vec3.directionFromRotation(0, rider.getYRot()).scale(attack.range())), attack.motion());
     }
 
+    private Vec3 featherAim(DigimonAttack attack) {
+        if (riderAttack && rider() != null) return riderAim(rider(), attack);
+        if (attackTarget == null) return position().add(getLookAngle().scale(5));
+        if (attack.kind() == DigimonAttack.Kind.DIVING_WAVE) return targetMotion().predict(attackTarget, attack.hitTick());
+        return targetMotion().intercept(attackTarget, FireFeatherEntity.muzzle(position()), FireFeatherEntity.SPEED,
+                Math.max(0, attack.hitTick() - attackTick));
+    }
+
     /** Server only. The rider let go of a held attack: a stream stops breathing and plays its exhale. */
-    public void stopRiderAttack(Player rider) {
+    public void stopRiderAttack(Player rider) { stopRiderAttack(rider,false); }
+
+    public void stopRiderAttack(Player rider, boolean tapped) {
         // A rush has the reins (the server moves the body), but letting go is still the rider's: it strikes.
         if (!level().isClientSide() && rush != null && rush.rider() == rider) { rush.release(); return; }
         // So does a spin: it sets off as soon as it is in its shell, as hard as it has spun up.
         if (!level().isClientSide() && spin != null && spin.rider() == rider) { spin.release(); return; }
         if (level().isClientSide() || getControllingPassenger() != rider) return;
         bufferedRiderSlot = -1;
+        if (wind != null) wind.release(tapped);
         if (riderAttack && activeAttack != null) riderReleased = true;
         // A held whip lets go and lashes at the crosshair.
         if (whip != null) whip.release();
@@ -4558,7 +4826,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * Where a rider's shot or stream goes: the first thing under the crosshair. The third-person camera sits on the
      * line through the rider's eye, so the eye's ray is the crosshair's ray in either view.
      */
-    private Vec3 riderAim(Player rider, DigimonAttack attack) {
+    Vec3 riderAim(Player rider, DigimonAttack attack) {
         Vec3 eye = rider.getEyePosition(), end = eye.add(rider.getLookAngle().scale(attack.range() + 6));
         var block = level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
@@ -4566,7 +4834,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         double nearest = eye.distanceToSqr(end);
         for (LivingEntity candidate : level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(1),
                 e -> e.isAlive() && e != this && e != rider && !e.isSpectator() && canAttack(e) && !isAllyOf(e))) {
-            var hit = candidate.getBoundingBox().inflate(.3).clip(eye, end);
+            boolean assist = attack.windCast() && !(candidate instanceof Player);
+            var hit = candidate.getBoundingBox().inflate(assist ? .6 : .3).clip(eye, end);
+            if (assist && hit.isPresent() && !WindTargets.clear(this,eye,AttackGeometry.chest(candidate.getBoundingBox()))) continue;
             if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) {
                 nearest = eye.distanceToSqr(hit.get());
                 aimed = candidate;
@@ -5067,6 +5337,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if(evolutionLocked()&&!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return false;
         PartyManager.markEvolutionCombat(this);
         if(source.getEntity() instanceof DigimonEntity attacker)PartyManager.markEvolutionCombat(attacker);
+        if (slipsBlow(level, source)) return false;
         DigimonEntity partner = !isOwned() && source.getEntity() instanceof DigimonEntity attacker && attacker.isOwned()
                 ? attacker : null;
         // A partner's hit counts as its tamer's, like a tamed wolf's, so vanilla orbs drop for the tamer.
@@ -5080,6 +5351,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
         if (!super.hurtServer(level, source, amount)) return false;
         lastHurtTick = tickCount;
+        if (wind != null && source.getEntity() != null) wind.struck(healthBefore-getHealth());
         // A blow knocks a thrower's heavy charge out of its hands.
         if (thrower != null && source.getEntity() != null) thrower.struck(level, healthBefore - Math.max(0.0F, getHealth()));
         if (partner != null) {
@@ -5092,6 +5364,105 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
         if (!isOwned() && isDeadOrDying()) awardExperienceOnDefeat(level);
         return true;
+    }
+
+    // --- counters: a stance that answers a close blow (CounterAttacks) -------------------------------------------------
+
+    /** Server: the attack whose blow this body is landing right now ({@link #hitWithAttack}); null outside one. */
+    private DigimonAttack strikingWith;
+    /** Server: the foe whose blow the stance under way has answered, and the foe whose blows slip by until a tick. */
+    private LivingEntity counterFoe, slipFoe;
+    private int slipUntil;
+    /** Ticks a countered body starts no attack for once the answer has struck: its flight and a step. */
+    private static final int REEL_TICKS = 14;
+    /** Server: a counter broke this body's attack off; it stops at the body's own next tick, never inside its blow. */
+    private boolean staggered;
+
+    /** Server: this body is in a counter's stance, waiting for a blow (not its answer, not its stumble). */
+    public boolean countering() { return activeAttack != null && com.digicube.digimon.CounterAttacks.handles(activeAttack); }
+    /** Server: this body trips after a counter nobody struck at. */
+    public boolean stumbling() {
+        return activeAttack != null && activeAttack.kind() == DigimonAttack.Kind.COUNTER && !com.digicube.digimon.CounterAttacks.handles(activeAttack);
+    }
+
+    /** Server: {@code foe} is winding up a blow a counter answers, from within that blow's own reach of this body (a pounce from afar). */
+    public boolean comesAtMe(LivingEntity foe) {
+        if (!(foe instanceof DigimonEntity other) || other.attackLandsIn() < 0 || !com.digicube.digimon.CounterAttacks.answers(other.activeAttack)) return false;
+        double reach = other.activeAttack.range() + (getBbWidth() + other.getBbWidth()) * .5;
+        return distanceToSqr(other) <= reach * reach;
+    }
+
+    /** Blocks between this body and {@code other}, box to box. */
+    public double gapTo(LivingEntity other) { return Math.sqrt(getBoundingBox().distanceToSqr(other.getBoundingBox())); }
+
+    /** Close blows of vanilla's own that a counter answers: a mob's or a player's weapon or fist, struck by its wielder itself. */
+    private static boolean vanillaBlow(DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK) || source.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK_NO_AGGRO)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK) || source.is(net.minecraft.world.damagesource.DamageTypes.STING)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.SPEAR) || source.is(net.minecraft.world.damagesource.DamageTypes.MACE_SMASH);
+    }
+
+    /** Whether {@code source} is a blow a counter answers: {@code attacker}'s own body in it ({@link com.digicube.digimon.CounterAttacks#answers}). */
+    private static boolean closeBlow(DamageSource source, LivingEntity attacker) {
+        if (source.getDirectEntity() != attacker) return false;
+        if (!(attacker instanceof DigimonEntity digimon)) return vanillaBlow(source);
+        return com.digicube.digimon.CounterAttacks.answers(digimon.strikingWith != null ? digimon.strikingWith : digimon.activeAttack);
+    }
+
+    /**
+     * Server: whether a counter's stance turns this blow away. The first close blow from within its reach while the window
+     * is open is the one it answers (from its next tick); the same foe's blows slip by until the answer has struck.
+     */
+    private boolean slipsBlow(ServerLevel level, DamageSource source) {
+        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == this) return false;
+        if (attacker == slipFoe && tickCount <= slipUntil && closeBlow(source, attacker)) return true;
+        var counter = com.digicube.digimon.CounterAttacks.get(activeAttack);
+        if (counter == null || counterFoe != null || !counter.open(attackTick) || !attacker.isAlive() || isAllyOf(attacker) || !canStrike(attacker)
+                || gapTo(attacker) > counter.reach() || !closeBlow(source, attacker)) return false;
+        counterFoe = slipFoe = attacker;
+        slipUntil = tickCount + counter.answer().hitTick() + 3;
+        // its blow is broken off, and it reels until the answer has thrown it and a little longer
+        if (attacker instanceof DigimonEntity digimon) {
+            digimon.staggered = true;
+            digimon.attacksHeldUntil = Math.max(digimon.attacksHeldUntil, digimon.tickCount + counter.answer().hitTick() + REEL_TICKS);
+        }
+        countSkill("counter");
+        level.playSound(null, getX(), getY() + getBbHeight() * .5, getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.NEUTRAL, 1, 1.5F);
+        return true;
+    }
+
+    /** Server, one tick of a counter's stance or of its stumble: nothing strikes, the body only turns after its foe. */
+    private void tickCounter() {
+        getNavigation().stop();
+        setDeltaMovement(0, isInWater() ? 0 : getDeltaMovement().y, 0);
+        var counter = com.digicube.digimon.CounterAttacks.get(activeAttack);
+        LivingEntity foe = counterFoe != null ? counterFoe : attackTarget;
+        if (counter != null && counterFoe != null) {
+            counterFoe = null;
+            castFollowUp(counter.answer(), foe);
+            return;
+        }
+        if (counter != null && foe != null && foe.isAlive()) {
+            float yaw = Mth.approachDegrees(this.entityData.get(DATA_ATTACK_YAW), AttackGeometry.yaw(position(), foe.position()), counter.turn());
+            this.entityData.set(DATA_ATTACK_YAW, yaw);
+        }
+        setYRot(this.entityData.get(DATA_ATTACK_YAW));
+        yHeadRot = yBodyRot = getYRot();
+        attackTick++;
+        if (attackTick < activeAttack.durationTicks()) return;
+        // The window closed on nothing: it trips on its own step, open to anyone. A foe that fell meanwhile leaves nobody to trip for.
+        if (counter != null && foe != null && foe.isAlive()) {
+            countSkill("counter_missed");
+            castFollowUp(counter.stumble(), foe);
+            com.digicube.digimon.ExposedMark.expose(this, counter.exposed());
+        } else endAttack();
+    }
+
+    /** Server: the stance under way ends in {@code next}, one of its own follow-ups (castables), aimed at {@code foe}. */
+    private void castFollowUp(DigimonAttack next, LivingEntity foe) {
+        endAttack();
+        int index = castables().indexOf(next);
+        if (index >= 0 && index < DigimonAnimationEvents.MAX_ATTACKS) beginAttack(next, index, foe, null);
     }
 
     /**
@@ -5223,7 +5594,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     }
 
     public boolean isAttackReady(DigimonAttack attack) {
-        if(evolutionLocked()||tickCount<evolutionAttackUntil)return false;
+        if(evolutionLocked()||tickCount<attacksHeldUntil)return false;
         if (attack.kind() == DigimonAttack.Kind.CONSTRICTION && tickCount < constrictionRetryTick) return false;
         if (com.digicube.digimon.CompoundAttacks.handles(attack)) return compoundReady(attack);
         return attack.fuel() != null ? fuelFor(attack).isReady()
@@ -5283,7 +5654,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * the uses a scenario rider's pounce spent where it is predicted (as a rider's client spends them) as well.
      */
     public void readyAttacks() {
-        cooldownUntil.clear(); chargeRefills.clear(); seenCooldownUntil.clear(); seenChargeRefills.clear();
+        cooldownUntil.clear(); chargeRefills.clear(); seenCooldownUntil.clear(); seenChargeRefills.clear(); seenRestSpan.clear();
         if (activeAttack == null) attackFuel.clear();
     }
 
@@ -5307,7 +5678,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         DigimonAttack ordered = standingOrder();
         // an order for a move cast only on the wing is carried out by a sortie (DigimonFlightGoal), never from the ground
         if (ordered != null) return !com.digicube.digimon.WingCasts.only(ordered) && orderStrikes(ordered, target) ? ordered : null;
-        List<DigimonAttack> moves = aiAttacks();
+        List<DigimonAttack> moves = closingIn(aiAttacks());
+        if (!moves.isEmpty() && moves.getFirst().fledglingCast()) return chooseFledgling(target,moves);
+        if (!moves.isEmpty() && moves.getFirst().featherCast()) return chooseFeathers(target, moves);
         DigimonAttack wrap = wrapWanted(target);
         if (wrap != null) return wrapStrikes(wrap, target) ? wrap : null;
         DigimonAttack pounceMove = moves.stream().filter(PounceAttacks::handles).findFirst().orElse(null);
@@ -5318,7 +5691,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         DigimonAttack chosen = null;
         for (DigimonAttack attack : moves) {
             // a move cast only on the wing waits for a sortie (DigimonFlightGoal)
-            if (attack.kind() == DigimonAttack.Kind.CONSTRICTION || com.digicube.digimon.WingCasts.only(attack) || !usefulShot(attack, target)) continue;
+            // a counter is its own planner's to time (DancerBrain), or the tamer's to order
+            if (attack.kind() == DigimonAttack.Kind.CONSTRICTION || attack.kind() == DigimonAttack.Kind.COUNTER || com.digicube.digimon.WingCasts.only(attack)
+                    || !usefulShot(attack, target)) continue;
             // A brawler lands its melee when it can; its opener is for the walk in. Others keep the sheet's order.
             if (chosen == null || tactics().preferClose() && attack.range() < chosen.range()) chosen = attack;
             if (!tactics().preferClose()) break;
@@ -5326,7 +5701,38 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         return chosen;
     }
 
+    /** The last tick of holding the next shot to go in for a blow ({@link DigimonTactics#closeIn}). */
+    private int closeInUntil;
+
+    /** {@code moves} without its shots while the body goes in for a blow it has ready; all of them otherwise. */
+    private List<DigimonAttack> closingIn(List<DigimonAttack> moves) {
+        if (tickCount >= closeInUntil || moves.stream().noneMatch(move -> !move.isRanged() && isAttackReady(move))) return moves;
+        return moves.stream().filter(move -> !move.isRanged()).toList();
+    }
+
     /** Whether an ordered move would go from here now: ready and within its reach (a wrap's strike measures its own). */
+    /** Read reach and recovery again on each choice, including the first tick after a wing slap. */
+    private DigimonAttack chooseFledgling(LivingEntity target, List<DigimonAttack> moves) {
+        DigimonAttack wing = null, breath = null;
+        for (var move : moves) {
+            if (!isAttackReady(move) || !inRange(move,target)) continue;
+            if (move.isRanged()) breath = move;
+            else wing = move;
+        }
+        if (wing == null) return breath;
+        double gap = distanceTo(target);
+        double closing = closingSpeed(target);
+        boolean exposed = target instanceof DigimonEntity foe && foe.isAttacking() && foe.attackLandsIn() <= 0;
+        boolean danger = target instanceof DigimonEntity foe && foe.isAttacking()
+                && foe.attackLandsIn() > 0 && foe.attackLandsIn() <= 6 && gap < foe.getActiveAttack().range()+.8;
+        if (readyUses(wing) == 1) {
+            if (danger || closing < -.16 && gap > 1.75) return null;
+            if (exposed || target.hurtTime > 0 && gap < 2.35) return wing;
+        }
+        if (closing > .08 || gap < 1.65 || exposed) return wing;
+        return breath != null ? breath : wing;
+    }
+
     private boolean orderStrikes(DigimonAttack attack, LivingEntity target) {
         if (attack.kind() == DigimonAttack.Kind.CONSTRICTION) return wrapStrikes(attack, target);
         return isAttackReady(attack) && inRange(attack, target);
@@ -5566,7 +5972,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         // An order takes up a stance for its own move, a retreating kick's included.
         DigimonAttack ordered = standingOrder();
         if (ordered != null) return List.of(ordered);
-        var moves = aiAttacks();
+        var moves = closingIn(aiAttacks());
         DigimonAttack wrap = wrapWanted(target);
         if (wrap != null) return List.of(wrap);
         boolean frozen = target.hasEffect(DCEffects.FROZEN);
@@ -5574,7 +5980,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         // but only when the wrap will be ready while the opening still lasts; otherwise waiting beside it is a free hit.
         if ((frozen || target.hasEffect(DCEffects.COLD)) && wrapMove() != null && wrapOpening(target)) return List.of(wrapMove());
         // a move cast only on the wing takes no stance on the ground: its sortie flies to its own place (DigimonFlightGoal)
-        moves = moves.stream().filter(a -> a.kind() != DigimonAttack.Kind.CONSTRICTION && a.kind() != DigimonAttack.Kind.RETREAT_KICK
+        moves = moves.stream().filter(a -> a.kind() != DigimonAttack.Kind.CONSTRICTION && a.kind() != DigimonAttack.Kind.RETREAT_KICK && a.kind() != DigimonAttack.Kind.COUNTER
                 && !com.digicube.digimon.WingCasts.only(a)).toList();
         // Frozen prey is for a blow, never more frost: a pouncer goes in for the shatter.
         return frozen ? moves.stream().filter(a -> a.kind() != DigimonAttack.Kind.FROST_STREAM).toList() : moves;
@@ -5659,6 +6065,33 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         return isAttackReady(move) && ConstrictionSession.whyNotFrom(this, target, move, position(), move.range()) == null;
     }
 
+    /** A ready follow-up lets the bird spend the volley recovery moving into the field. */
+    public boolean canFollowVolley() {
+        return activeAttack != null && activeAttack.kind() == DigimonAttack.Kind.FEATHER_VOLLEY
+                && attackTick > activeAttack.hitTick() && aiAttacks().stream().anyMatch(move ->
+                move.kind() == DigimonAttack.Kind.DIVING_WAVE && cooldownUntil.getOrDefault(move.id(), 0) <= tickCount + 12);
+    }
+
+    /** A sortie closes the last few blocks if there is a field to ignite under its prey. */
+    public boolean approachingFeathers(LivingEntity target) {
+        return aerialMount() != null && aerialMount().feathered() && aiAttacks().stream().anyMatch(move ->
+                move.kind() == DigimonAttack.Kind.DIVING_WAVE && cooldownUntil.getOrDefault(move.id(), 0) - tickCount <= 16)
+                && FeatherStrike.hasPayoff(this, target, targetMotion().predict(target, 14), false);
+    }
+
+    private DigimonAttack chooseFeathers(LivingEntity target, List<DigimonAttack> moves) {
+        DigimonAttack shot = null, flap = null;
+        for (var move : moves) {
+            if (move.kind() == DigimonAttack.Kind.FEATHER_VOLLEY) shot = move;
+            if (move.kind() == DigimonAttack.Kind.DIVING_WAVE && usefulShot(move, target)) flap = move;
+        }
+        if (flap != null && (shot == null || FeatherStrike.hasPayoff(this, target, targetMotion().predict(target, 14), true))) return flap;
+        // Close for a denser spread. With a low ceiling the bird can still shoot on foot.
+        if (shot != null && (!isFlyingMovement() || distanceToSqr(target) <= 110) && usefulShot(shot, target)) return shot;
+        if (flap != null && distanceToSqr(target) < 6.25 && cooldownUntil.getOrDefault(shot.id(), 0) - tickCount > 28) return flap;
+        return null;
+    }
+
     private boolean inRange(DigimonAttack attack, LivingEntity target) {
         if (attack.kind() == DigimonAttack.Kind.GROUND_WAVE && (!onGround() || isInWater() || isInLava())) return false;
         var authored=com.digicube.digimon.AuthoredAttacks.get(attack);
@@ -5676,8 +6109,11 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 || tickCount < windedUntil || target == null || !target.isAlive() || !canAttack(target)) return null;
         DigimonAttack ordered = standingOrder();
         if (ordered != null) return com.digicube.digimon.WingCasts.allowed(ordered) && orderStrikes(ordered, target) ? ordered : null;
+        var moves = aiAttacks();
+        if (!moves.isEmpty() && moves.getFirst().fledglingCast()) return chooseFledgling(target,moves);
+        if (!moves.isEmpty() && moves.getFirst().featherCast()) return chooseFeathers(target, moves);
         DigimonAttack also = null;
-        for (DigimonAttack attack : aiAttacks()) {
+        for (DigimonAttack attack : moves) {
             if (!com.digicube.digimon.WingCasts.allowed(attack) || !usefulShot(attack, target)) continue;
             if (com.digicube.digimon.WingCasts.only(attack)) return attack;
             if (also == null) also = attack;
@@ -5692,7 +6128,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     public boolean wingOnlyReadyWithin(int ticks) {
         for (DigimonAttack attack : aiAttacks())
             if (com.digicube.digimon.WingCasts.only(attack) && cooldownUntil.getOrDefault(com.digicube.digimon.AuthoredAttacks.move(attack).id(), 0) - tickCount <= ticks
-                    && !(evolutionLocked() || tickCount < evolutionAttackUntil)) return true;
+                    && !(evolutionLocked() || tickCount < attacksHeldUntil)) return true;
         return false;
     }
 
@@ -5707,7 +6143,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         for (DigimonAttack attack : ordered != null ? List.of(ordered) : aiAttacks()) {
             if (!com.digicube.digimon.WingCasts.allowed(attack) || com.digicube.digimon.WingCasts.only(attack) != only) continue;
             int cooldown = cooldownUntil.getOrDefault(com.digicube.digimon.AuthoredAttacks.move(attack).id(), 0);
-            best = Math.min(best, Math.max(0, Math.max(cooldown, evolutionAttackUntil) - tickCount));
+            best = Math.min(best, Math.max(0, Math.max(cooldown, attacksHeldUntil) - tickCount));
         }
         return best;
     }
@@ -5755,6 +6191,10 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             return feet.equals(position()) && closingSpeed(target) > WHIP_CLOSING && targetMotion().follows(target)
                     && whipReachesFrom(attack, target, feet, targetMotion().predict(target, spec.ai().winds()[1] + spec.ai().lashLead()));
         }
+        // A counter's stance is taken with its foe near enough to come at it.
+        if (attack.kind() == DigimonAttack.Kind.COUNTER)
+            return (gapTo(feet, target) <= attack.range() || comesAtMe(target)) && Math.abs(feet.y - target.getY()) <= attack.range()
+                    && clearAttackLine(feet.add(0, getEyeHeight(), 0), AttackGeometry.chest(target.getBoundingBox()));
         double distance = feet.distanceToSqr(target.position());
         if (attack.kind() == DigimonAttack.Kind.MELEE) {
             // Prospective claw positions use a conservative margin inside vanilla mob reach.
@@ -5774,6 +6214,19 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         var rushing = com.digicube.digimon.RushAttacks.get(attack);
         if (rushing != null && distance > attack.range() * attack.range()) return rushReaches(rushing, target, feet);
         if (distance > attack.range() * attack.range()) return false;
+        if (attack.fledglingCast()) {
+            if (attack.kind() == DigimonAttack.Kind.WING_SLAP
+                    && target.getBoundingBox().distanceToSqr(new Vec3(target.getX(),feet.y+.58,target.getZ())) > .35) return false;
+            return clearAttackLine(feet.add(0,.72,0), AttackGeometry.chest(target.getBoundingBox()));
+        }
+        if (attack.featherCast()) {
+            if (isInWater() || isInLava()) return false;
+            boolean wave = attack.kind() == DigimonAttack.Kind.DIVING_WAVE;
+            if (wave && target.getBoundingBox().distanceToSqr(feet.add(0, 1.1, 0)) > 49
+                    && (!isFlyingMovement() || getDeltaMovement().y > -.3)) return false;
+            Vec3 origin = wave ? feet.add(0, 1.1, 0) : FireFeatherEntity.muzzle(feet);
+            return clearAttackLine(origin, AttackGeometry.chest(target.getBoundingBox()));
+        }
         if (com.digicube.digimon.KineticAttacks.handles(attack)) {
             return distance >= attack.motion().minimumRange() * attack.motion().minimumRange()
                     && KineticSession.canStart(this, target, attack, feet);
@@ -5913,6 +6366,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             return;
         }
         if (hasEffect(DCEffects.CONSTRICTED)) return;
+        if (attack.fledglingCast() && (guidingGlide() || isInWater() || isInLava())) return;
+        if (attack.windCast()) { windCombat().begin(attack,target); return; }
         if (attack.kind() == DigimonAttack.Kind.CONSTRICTION) {
             constriction = ConstrictionSession.strike(this, target, attack, attack.range());
             if (constriction == null) { constrictionRetryTick = tickCount + com.digicube.digimon.ConstrictionCoil.RETRY_TICKS; return; }
@@ -5944,6 +6399,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      */
     private void beginAttack(DigimonAttack attack, int index, LivingEntity target, Player rider) {
         if (rider == null) orderCarriedOut(attack);
+        closeInUntil = attack.isRanged() && tactics().closeIn() > 0 ? tickCount + attack.durationTicks() + tactics().closeIn() : 0;
         lastCombatTick = tickCount;
         // Fighting from the sky is dear: each cast on the wing takes its share of the whole flight reserve.
         if (canFly() && isFlyingMovement() && flightReserve() != null) flightReserve().spendAttack();
@@ -6007,7 +6463,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             if (!battleCry() && spec.shake()) level().playSound(null, getX(), getY(), getZ(), SoundEvents.WOLF_SHAKE, SoundSource.NEUTRAL, .8F, .6F);
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_JUMP, SoundSource.NEUTRAL, .7F, 1.35F);
         }
-        if (BreathAttacks.handles(attack)) { this.entityData.set(DATA_ATTACK_YAW, getYRot()); breathAim = null; }
+        if (BreathAttacks.handles(attack) || attack.kind() == DigimonAttack.Kind.COUNTER) { this.entityData.set(DATA_ATTACK_YAW, getYRot()); breathAim = null; }
+        counterFoe = null;
         if (pounce != null) {
             // the pounce plays its own clip on the start event (below)
         } else if (kinetic != null) {
@@ -6038,7 +6495,17 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                             SoundSource.NEUTRAL, 0.65F, attack.fuel() != null ? 1.4F : 0.72F);
             }
         }
-        if (kinetic != null || attack.fuel() != null || attack.kind() == DigimonAttack.Kind.CONSTRICTION) {
+        if (attack.fledglingCast()) {
+            if (fledgling == null) fledgling = new FledglingCombat(this);
+            fledgling.begin(attack, attackMirrored);
+            fledglingFacing(yBodyRot);
+        }
+        if (attack.featherCast()) {
+            featherStrike = new FeatherStrike(this, featherAim(attack), attack.kind() == DigimonAttack.Kind.DIVING_WAVE);
+            entityData.set(DATA_WING_STROKE, (byte) featherStrike.stroke().ordinal());
+            if (attack.kind() == DigimonAttack.Kind.DIVING_WAVE) entityData.set(DATA_ATTACK_AIM_PITCH, featherStrike.pitch());
+        }
+        if (featherStrike != null || kinetic != null || attack.fuel() != null || attack.kind() == DigimonAttack.Kind.CONSTRICTION) {
             // A wrap strikes first: no coil yet.
             if (attack.kind() == DigimonAttack.Kind.CONSTRICTION) this.entityData.set(DATA_WRAP_CAPTURE, com.digicube.digimon.ConstrictionCoil.NOT_TAKEN);
             this.entityData.set(DATA_SUSTAINED_TICK, 0);
@@ -6059,6 +6526,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         if(evolutionLocked())return;
         LivingEntity tracked = attackTarget != null ? attackTarget : getTarget();
         if (tracked != null && tracked.isAlive()) targetMotion().sample(tracked, tickCount);
+        if (neverLands() && isAlive() && !isPassenger()) {
+            // it is in flight for good, and flying easy is its rest (a rider's hard flying is counted by AerialRiding)
+            setFlightPhase(FlightPhase.FLYING);
+            setNoGravity(true);
+            if (!(getControllingPassenger() instanceof Player)) flightReserve().rest(flightRecharge());
+        }
         if (canFly()) {
             if (getFlightPhase() == FlightPhase.GROUNDED && onGround() && !isInWater() && !isInLava()
                     && !(aerialMount()!=null && isVehicle())) flightReserve().rest(flightRecharge());
@@ -6077,6 +6550,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      */
     private void tickAttackTimeline(ServerLevel level) {
         if (activeAttack == null) {
+            return;
+        }
+        // A counter waits, answers or trips on its own clock.
+        if (activeAttack.kind() == DigimonAttack.Kind.COUNTER) {
+            if (!isAlive() || isVehicle()) cancelAttack();
+            else tickCounter();
             return;
         }
         // The AI's whip runs on the arm's own clock (tickWhip, every tick); this only counts.
@@ -6117,6 +6596,25 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
         if (kinetic == null && this.entityData.get(DATA_RIDER_CHARGE) > 0) {
             tickJetCharge(level);
+            return;
+        }
+        if (activeAttack.fledglingCast()) {
+            if (guidingGlide() || hasEffect(DCEffects.FROZEN) || hasEffect(DCEffects.CONSTRICTED) || isInWater() || isInLava()) {
+                cancelAttack();
+                return;
+            }
+            fledgling.advance(level,activeAttack,attackTarget,targetMotion(),attackTick);
+            if (activeAttack != null && ++attackTick >= activeAttack.durationTicks()) endAttack();
+            return;
+        }
+        if (featherStrike != null) {
+            if (hasEffect(DCEffects.FROZEN) || hasEffect(DCEffects.CONSTRICTED) || riderAttack && rider() == null || isInWater() || isInLava()) {
+                cancelAttack();
+                return;
+            }
+            if (featherStrike.tick(level, activeAttack, attackTick, featherAim(activeAttack))) attackTick++;
+            this.entityData.set(DATA_SUSTAINED_TICK, attackTick);
+            if (attackTick >= activeAttack.durationTicks()) endAttack();
             return;
         }
         // A spin runs on its own clock (ShellSpin) from the withdrawal until the body has come back out.
@@ -6209,7 +6707,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
 
     /** Server: the move under way has run its course (its clip's length, or a wrap's own). */
     private void endAttack() {
-        if (activeAttack.fuel() != null || constriction != null) this.entityData.set(DATA_SUSTAINED_ATTACK, "");
+        if (activeAttack.fuel() != null || constriction != null || featherStrike != null) this.entityData.set(DATA_SUSTAINED_ATTACK, "");
+        featherStrike = null;
         if (constriction != null) {
             constriction.release();
             constriction = null;
@@ -6250,6 +6749,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             return;
         }
         if (kinetic != null) { kinetic = null; this.entityData.set(DATA_SUSTAINED_ATTACK, ""); }
+        if (activeAttack.fledglingCast()) fledgling.cancel();
+        if (featherStrike != null) { featherStrike = null; this.entityData.set(DATA_SUSTAINED_ATTACK, ""); }
         this.entityData.set(DATA_RIDER_CHARGE, 0);
         this.entityData.set(DATA_RIDER_DRAW, -1F);
         chargePrey = null;
@@ -7071,7 +7572,10 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         Vec3 before = position();
         // Under a rider the position belongs to the rider's client: the strike lands from where the mount stands. A rush's
         // blow is the server's to drive, ridden or not.
-        double travel = riderAttack && !serverOwnsBody() ? 0 : motion.sample(attackTick + 1).travel() - motion.sample(attackTick).travel();
+        boolean driven = !riderAttack || serverOwnsBody();
+        double travel = driven ? motion.sample(attackTick + 1).travel() - motion.sample(attackTick).travel() : 0;
+        // A step round the target (side): to the body's left, or to its right on the mirrored side.
+        double aside = driven ? (motion.sample(attackTick + 1).side() - motion.sample(attackTick).side()) * (attackMirrored ? -1 : 1) : 0;
         var travelling = com.digicube.digimon.AuthoredAttacks.get(activeAttack);
         // A dashing blow (an impact pose) stops at its victim's body, and once it has struck, however hard it knocks.
         boolean dash = travelling != null && travelling.hasImpact();
@@ -7087,8 +7591,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 travel = Math.min(travel, AttackGeometry.thrustClearance(before, attackTarget.getBoundingBox(), getBbWidth()));
             }
         }
-        if (!chargeBlocked && travel > 0.0) {
-            Vec3 step = new Vec3(0, 0, travel).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        if (!chargeBlocked && (travel > 0.0 || aside != 0)) {
+            Vec3 step = new Vec3(aside, 0, Math.max(0, travel)).yRot(-getYRot() * Mth.DEG_TO_RAD);
             Vec3 groundProbe = before.add(step).add(0, 0.15, 0);
             boolean groundAhead = level.clip(new ClipContext(groundProbe, groundProbe.add(0, -1.25, 0),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS;
@@ -7096,7 +7600,8 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             // moves for a rider (a rush's blow) is read standing, not onGround: its own level moves clear that.
             if (dash && isInWater() && canSwim() || (serverOwnsBody() ? standing() : onGround()) && groundAhead) {
                 move(MoverType.SELF, step);
-                chargeBlocked = horizontalCollision;
+                // A wall met head-on stops it; one it only grazes (the body against a wall, going along it) it slides by.
+                chargeBlocked = horizontalCollision && position().subtract(before).horizontalDistance() < step.horizontalDistance() * .5;
             } else {
                 chargeBlocked = true;
             }
@@ -7371,6 +7876,17 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 SoundEvents.POWDER_SNOW_STEP, SoundSource.NEUTRAL, 1.0F, .6F);
     }
 
+    /** Server: what {@code attack} would take from {@code target}, all its hit windows landed, before its armour. */
+    public float expectedDamage(DigimonAttack attack, LivingEntity target) {
+        var authored = com.digicube.digimon.AuthoredAttacks.get(attack);
+        float shares = 1;
+        if (authored != null && authored.maxHits() > 1) {
+            shares = 0;
+            for (int beat = 0; beat < Math.min(authored.maxHits(), authored.hitWindows().size()); beat++) shares += authored.power(beat);
+        }
+        return damageAgainst(attack, target) * shares;
+    }
+
     /** The damage of one hit, critical roll included; the triangle lives in that roll. */
     private float damageAgainst(DigimonAttack attack, LivingEntity target) {
         float damage = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * attack.power());
@@ -7423,12 +7939,18 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         float damage=damageAgainst(attack,victim)*scale*(rushed ? rushPower : 1);
         var authored=com.digicube.digimon.AuthoredAttacks.get(attack);
         // Blows that come several to a cast (a combo's beats, a volley's missiles) each land: they bypass the hurt cooldown.
-        var source=authored!=null && (!authored.hitWindows().isEmpty() || authored.fires())?DCDamageTypes.volleyAttack(this):damageSources().mobAttack(this);
+        var source=attack.fledglingCast() || attack.featherCast() || attack.windCast() || authored!=null && (!authored.hitWindows().isEmpty() || authored.fires())?DCDamageTypes.volleyAttack(this):damageSources().mobAttack(this);
         Vec3 before=victim.getDeltaMovement();
-        if (!victim.hurtServer(level,source,damage)) return false;
+        // A counter reads what struck it: a shot of this body's names the body as its source too.
+        strikingWith=attack;
+        try { if (!victim.hurtServer(level,source,damage)) return false; } finally { strikingWith=null; }
         var launch=com.digicube.digimon.Launch.of(attack);
-        if (launch!=null) launch.apply(victim,victim.position().subtract(from),push,before);
-        else victim.knockback(attack.knockback()*(rushed ? rushKnock : 1)*push,from.x-victim.getX(),from.z-victim.getZ(),source,damage);
+        if (push<=0) victim.setDeltaMovement(before);
+        else if (launch!=null) launch.apply(victim,victim.position().subtract(from),push,before);
+        else {
+            if (attack.fledglingCast()) victim.setDeltaMovement(before);
+            victim.knockback(attack.knockback()*(rushed ? rushKnock : 1)*push,from.x-victim.getX(),from.z-victim.getZ(),source,damage);
+        }
         if (rushed && rushToss > 0) {
             victim.setDeltaMovement(victim.getDeltaMovement().add(0, rushToss, 0));
             victim.hurtMarked = true;
@@ -7436,6 +7958,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         }
         com.digicube.digimon.CrackMark.strike(attack,victim);
         if(authored!=null && authored.burn()>0)scorch(victim,authored.burn());
+        if(authored!=null && authored.expose()>0)com.digicube.digimon.ExposedMark.expose(victim,authored.expose());
         attackLanded(attack,victim);
         setLastHurtMob(victim);return true;
     }
@@ -7584,7 +8107,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         String name = this.entityData.get(DATA_SUSTAINED_ATTACK);
         if (name.isEmpty()) {
             DigimonAttack animating = getAnimatingAttack();
-            if (animating != null && (com.digicube.digimon.KineticAttacks.handles(animating) || animating.fuel() != null || animating.kind() == DigimonAttack.Kind.CONSTRICTION
+            if (animating != null && (animating.featherCast() || com.digicube.digimon.KineticAttacks.handles(animating) || animating.fuel() != null || animating.kind() == DigimonAttack.Kind.CONSTRICTION
                     || com.digicube.digimon.ThrownAttacks.handles(animating))) {
                 if (animating.kind() == DigimonAttack.Kind.KINETIC_SHOT && attackAnimationState.isStarted()
                         && attackAnimationState.getTimeInMillis(tickCount) / 50F < animating.hitTick()) seenCooldownUntil.remove(animating.id());
@@ -7617,7 +8140,12 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 attackAnimationEndTick = tickCount + kineticDefinition.duration(name) - elapsed;
                 return;
             }
-            if ((attack.fuel() != null || attack.kind() == DigimonAttack.Kind.CONSTRICTION) && attack.id().getPath().equals(name)) {
+            if ((attack.featherCast() || attack.fuel() != null || attack.kind() == DigimonAttack.Kind.CONSTRICTION) && attack.id().getPath().equals(name)) {
+                if (attack.featherCast() && !name.equals(attackAnimationName)) {
+                    attackAir = isFlyingMovement();
+                    attackAnimationStartTick = tickCount;
+                    seenCooldownUntil.put(attack.id(), tickCount + attack.cooldownTicks());
+                }
                 int elapsed = this.entityData.get(DATA_SUSTAINED_TICK);
                 attackAnimationName = name;
                 attackAnimationState.start(tickCount - elapsed);
@@ -7665,6 +8193,11 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             // pounce's bite does: the squash and the burst meet the real contact.
             DigimonAttack animating = getAnimatingAttack();
             var dash = animating == null ? null : com.digicube.digimon.AuthoredAttacks.get(animating);
+            if (dash != null && attackAnimationState.isStarted()) {
+                // The blow of the window under way, or of one that opens as the message arrives.
+                float at = attackAnimationState.getTimeInMillis(tickCount) / 50F + 2;
+                for (int beat = dash.hitWindows().size() - 1; beat >= 0; beat--) if (beat == 0 || at >= dash.hitWindows().get(beat)[0]) { connectedBeats |= 1 << beat; break; }
+            }
             if (dash != null && dash.hasImpact() && attackAnimationState.isStarted()) {
                 float clip = attackAnimationState.getTimeInMillis(tickCount) / 50F;
                 if (clip < dash.impactTick()) {
@@ -7703,12 +8236,19 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
                 if (forms != null && form < forms.all().size()) attack = forms.all().get(form);
                 int lead = pounceStart == null ? 0 : pounceStart.startTick(form);
                 attackAnimationName = attack.animationName(mirrored);
+                if (attack.fledglingCast()) fledglingEvent=tickCount;
                 attackAnimationEndTick = tickCount - lead + attack.durationTicks();
                 seenCooldownUntil.put(move.id(), com.digicube.digimon.AttackCharges.spend(seenChargeRefills, move, tickCount));
+                // a compound move's form rests the move itself, as the server does (castCompound): its tile counts it down
+                var owner = com.digicube.digimon.CompoundAttacks.owner(attacks(), move);
+                if (owner != null && owner.rest() > 0) {
+                    seenCooldownUntil.put(owner.attack().id(), tickCount - lead + attack.durationTicks() + owner.rest());
+                    seenRestSpan.put(owner.attack().id(), attack.durationTicks() + owner.rest());
+                }
                 attackAnimationStartTick = tickCount - lead;
                 riderStaleYaw = this.entityData.get(DATA_ATTACK_YAW);
                 hitStopTicks = 0;
-                swingConnected = attackConnected = false;
+                swingConnected = attackConnected = false; connectedBeats = 0;
                 attackAnimationState.start(attackAnimationStartTick);
             }
             return;
@@ -7719,6 +8259,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     @Override
     public void tick() {
         if (!speciesMovementSet && !level().isClientSide()) configureSpeciesMovement();
+        if (staggered) { staggered = false; interruptAttack(); }
+        if (!level().isClientSide()) tickOpenGauge();
+        tickFlower();
         if (level() instanceof ServerLevel serverLevel && !PartyManager.beforeEntityTick(this, serverLevel)) return;
         EvolutionController.tick(this);
         if(isRemoved())return;
@@ -7777,6 +8320,9 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             attackAnimationState.start(++attackAnimationStartTick);
             attackAnimationEndTick++;
         }
+        if (level() instanceof ServerLevel server && fledgling != null) fledgling.tick(server);
+        if (level() instanceof ServerLevel server && (wind!=null || isVehicle() && windCaster())) windCombat().tick(server);
+        if (level().isClientSide() && arrivals!=null) advanceWind();
         placeParts();
         holdNeck();
         if (!level().isClientSide() && !isAlive()) {
@@ -7790,10 +8336,15 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             // The length is read when a packet lands, so this tick sets it for the packets the next one consumes.
             // A jet charge covers most of a block a tick: its packets are chased over the lunge's two steps as well.
             getInterpolation().setInterpolationLength(this.entityData.get(DATA_RIDER_CHARGE) != 0 || this.entityData.get(DATA_RUSH) != 0
-                    || this.entityData.get(DATA_SPIN) != 0
+                    || this.entityData.get(DATA_SPIN) != 0 || usingWingWave()
                     ? AttackTravelSync.LUNGE_STEPS : AttackTravelSync.steps(
                     attackAnimationState.isStarted() ? getAnimatingAttack() : null, tickCount + 1 - attackAnimationStartTick));
             holdDrawnPose();
+            // At altitude the timeline can hold a single frame for longer than the original clip.
+            if (usingWingWave() && wingStroke() == WingStroke.DIVE && entityData.get(DATA_SUSTAINED_TICK) == 5) {
+                attackAnimationState.start(tickCount - 5);
+                attackAnimationEndTick = tickCount + 20;
+            }
             // A body that steps round has its head drawn turning as a head turns, after the head the server sends (ClientHead).
             if (stepsRound() && clientHead.seen()) yHeadRot = clientHead.tick(yHeadRot);
             noticeShot();
@@ -7848,6 +8399,11 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             } else swimAnimationPhase += swimAnimationAmount * Mth.lerp(swimStroke, .45F, 1.0F);
             var gait = getLocomotion().groundGait();
             groundTicks = onGround() ? groundTicks + 1 : 0;
+            // A gesture can start after settling. Let a departing stride fade an ongoing gesture out.
+            if (!onGround() || getFlightPhase() != FlightPhase.GROUNDED || gaitDriver.amount(1) >= .99F)
+                stillTicks = 0;
+            else if (horizontalTravel < .012 || stillTicks > 8) stillTicks++;
+            else stillTicks = 0;
             boolean slipping = tickLegs(dx, dz);
             if (gait != null) {
                 boolean bound = attackAnimationState.isStarted() && getAnimatingAttack() != null
@@ -7987,7 +8543,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
         int slot = attacks().indexOf(move);
         if (level().isClientSide() || compound == null || compound.stance() == null || stance != null || slot < 0 || slot > 15
-                || evolutionLocked() || tickCount < evolutionAttackUntil || hasEffect(DCEffects.FROZEN) || hasEffect(DCEffects.CONSTRICTED)
+                || evolutionLocked() || tickCount < attacksHeldUntil || hasEffect(DCEffects.FROZEN) || hasEffect(DCEffects.CONSTRICTED)
                 || tickCount < cooldownUntil.getOrDefault(move.id(), 0)) return false;
         stance = new AttackStance(move, compound.stance(), slot);
         entityData.set(DATA_STANCE, stance.code());
@@ -8068,6 +8624,47 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
     /** Both sides: the compound {@code move}'s gauge is full (or it has none). */
     public boolean gaugeFull(DigimonAttack move) { return gaugeShare(move) >= 1; }
 
+    /** Both sides: nothing holds {@code move} back for want of filling: no gauge, a full one, or an open one. */
+    public boolean gaugeAllows(DigimonAttack move) {
+        var compound = com.digicube.digimon.CompoundAttacks.get(move);
+        return compound == null || !compound.gated() || gaugeFull(move);
+    }
+
+    /** Server: the tick each gauge was last filled, for the ones that lapse. */
+    private final Map<Identifier, Integer> gaugeFilledAt = new java.util.HashMap<>();
+    private static final Identifier TEMPO = Constants.id("gauge_tempo");
+    /** Ticks after the last blow given or taken that a full gauge still quickens the body. */
+    private static final int TEMPO_TICKS = 60;
+
+    /** Server: ticks until {@code move}'s gauge lapses for want of a landed hit; MAX_VALUE for one that holds nothing or never lapses. */
+    public int gaugeLapsesIn(DigimonAttack move) {
+        var compound = com.digicube.digimon.CompoundAttacks.get(move);
+        if (compound == null || compound.gauge() == null || compound.gauge().lapse() <= 0 || gauge(move) <= 0) return Integer.MAX_VALUE;
+        return Math.max(0, gaugeFilledAt.getOrDefault(move.id(), tickCount) + compound.gauge().lapse() - tickCount);
+    }
+
+    /** Server, every tick: a gauge that lapses empties (never in the middle of a strike that may fill it), a full one sets the body's tempo. */
+    private void tickOpenGauge() {
+        if (speciesAttacks().stream().noneMatch(com.digicube.digimon.CompoundAttacks::handles)) return;
+        float tempo = 1;
+        for (DigimonAttack move : attacks()) {
+            var compound = com.digicube.digimon.CompoundAttacks.get(move);
+            if (compound == null || compound.gauge() == null) continue;
+            if (gauge(move) > 0) gaugeFilledAt.putIfAbsent(move.id(), tickCount);
+            if (activeAttack == null && gaugeLapsesIn(move) == 0) {
+                setGauge(move, 0);
+                countSkill("gauge_lapsed");
+            }
+            if (gaugeFull(move) && foughtWithin(TEMPO_TICKS)) tempo = Math.max(tempo, compound.gauge().tempo());
+        }
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        var now = speed.getModifier(TEMPO);
+        if (now != null && now.amount() != tempo - 1) { speed.removeModifier(TEMPO); now = null; }
+        if (now == null && tempo > 1) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(TEMPO, tempo - 1,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
     /** Both sides: this body's sheet has a gauge move; the first one's share is synced ({@link #shownGauge}). */
     public boolean hasGauge() { return gaugeMove() != null; }
 
@@ -8090,6 +8687,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
         if (level().isClientSide() || compound == null || compound.gauge() == null) return;
         gauges.put(move.id(), Mth.clamp(value, 0, compound.gauge().capacity()));
+        if (value <= 0) gaugeFilledAt.remove(move.id());
         if (move.equals(gaugeMove())) entityData.set(DATA_GAUGE, gaugeShare(move));
     }
 
@@ -8103,7 +8701,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
             var compound = com.digicube.digimon.CompoundAttacks.get(move);
             if (compound == null || compound.gauge() == null) continue;
             float fill = compound.gauge().fill(attack);
-            if (fill > 0) setGauge(move, gauge(move) + fill);
+            if (fill > 0) { setGauge(move, gauge(move) + fill); gaugeFilledAt.put(move.id(), tickCount); }
         }
     }
 
@@ -8119,12 +8717,18 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * the pitch a pounce from a leap may take.
      */
     DigimonAttack compoundForm(DigimonAttack move, LivingEntity target, Vec3 feet, boolean now) {
+        return compoundForm(move, target, feet, now, null);
+    }
+
+    /** As {@link #compoundForm(DigimonAttack, LivingEntity, Vec3, boolean)}, among the forms {@code wanted} takes (all when null). */
+    private DigimonAttack compoundForm(DigimonAttack move, LivingEntity target, Vec3 feet, boolean now,
+                                       java.util.function.Predicate<com.digicube.digimon.CompoundAttacks.Form> wanted) {
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
         if (compound == null || target == null) return null;
         boolean air = now && !onGround() && !isInWater();
         double gap = gapTo(feet, target);
         for (var form : compound.forms()) {
-            if (!form.suits(air, gap)) continue;
+            if (!form.suits(air, gap) || form.minGauge() > gauge(move) || wanted != null && !wanted.test(form)) continue;
             DigimonAttack attack = form.attack();
             if (com.digicube.digimon.AuthoredAttacks.forms(attack) != null) {
                 if (air) continue;
@@ -8145,16 +8749,18 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      */
     private boolean compoundReady(DigimonAttack move) {
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
-        if (compound == null || evolutionLocked() || tickCount < evolutionAttackUntil) return false;
+        if (compound == null || evolutionLocked() || tickCount < attacksHeldUntil) return false;
         if (compound.stance() != null && !stanceHolds(move) && (stance != null || tickCount < cooldownUntil.getOrDefault(move.id(), 0))) return false;
-        return compound.gauge() == null || gaugeFull(move);
+        if (compound.rest() > 0 && tickCount < cooldownUntil.getOrDefault(move.id(), 0)) return false;
+        return gaugeAllows(move);
     }
 
     /** Server: ticks until the compound {@code move} would go: the rest of its draw, its sheathe and cooldown; a gauge not full, never. */
     private int compoundReadyIn(DigimonAttack move) {
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
-        if (compound.gauge() != null && !gaugeFull(move)) return Integer.MAX_VALUE / 2;
-        int wait = Math.max(0, evolutionAttackUntil - tickCount);
+        if (!gaugeAllows(move)) return Integer.MAX_VALUE / 2;
+        int wait = Math.max(0, attacksHeldUntil - tickCount);
+        if (compound.rest() > 0) wait = Math.max(wait, cooldownUntil.getOrDefault(move.id(), 0) - tickCount);
         var spec = compound.stance();
         if (spec != null) {
             if (stance != null && stance.move().equals(move)) wait = Math.max(wait, switch (stance.phase()) {
@@ -8189,18 +8795,22 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
      * pose it is in.
      * @return whether anything was drawn or cast
      */
-    public boolean castCompound(DigimonAttack move, LivingEntity target) {
+    public boolean castCompound(DigimonAttack move, LivingEntity target) { return castCompound(move, target, null); }
+
+    /** As {@link #castCompound(DigimonAttack, LivingEntity)}, casting only a form {@code wanted} takes (any when null). */
+    public boolean castCompound(DigimonAttack move, LivingEntity target, java.util.function.Predicate<com.digicube.digimon.CompoundAttacks.Form> wanted) {
         var compound = com.digicube.digimon.CompoundAttacks.get(move);
         if (level().isClientSide() || compound == null || target == null || !target.isAlive() || !attacks().contains(move)) return false;
         if (compound.stance() != null && stance == null) return activeAttack == null && drawStance(move);
         if (!compoundReady(move) || stanceBusy() || activeAttack != null && !chainOpen()) return false;
-        DigimonAttack cast = compoundForm(move, target, position(), true);
+        DigimonAttack cast = compoundForm(move, target, position(), true, wanted);
         if (cast == null) return false;
         int index = castables().indexOf(com.digicube.digimon.AuthoredAttacks.move(cast));
         if (index < 0 || index >= DigimonAnimationEvents.MAX_ATTACKS) return false;
         if (activeAttack != null) { countSkill("strike_chained"); endAttack(); }
-        if (compound.gauge() != null) setGauge(move, 0);
+        if (compound.gated() || compound.gauge() != null && compound.entries(cast).stream().anyMatch(com.digicube.digimon.CompoundAttacks.Form::spend)) setGauge(move, 0);
         beginAttack(cast, index, target, null);
+        if (compound.rest() > 0) cooldownUntil.put(move.id(), tickCount + cast.durationTicks() + compound.rest());
         return true;
     }
 
@@ -8254,6 +8864,128 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         return null;
     }
 
+    // --- the flower habit (FlowerGoal) -------------------------------------------------
+
+    /** The flower it is busy with, from the moment it bends over it until the clip ends, and the game time it bent. */
+    private static final EntityDataAccessor<Optional<net.minecraft.world.level.block.state.BlockState>> DATA_FLOWER =
+            SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_STATE);
+    private static final EntityDataAccessor<Long> DATA_FLOWER_SINCE = SynchedEntityData.defineId(DigimonEntity.class, EntityDataSerializers.LONG);
+    /** Ticks until it may want a flower again, counted while it is out in the world and saved; -1 before the first. */
+    private int flowerWait = -1;
+    /** Server: told to want the next flower it can have, its wait and its chance left aside (the development command {@code /muchomon flower}). */
+    private boolean flowerWanted;
+    public void wantFlower() { flowerWait = 0; flowerWanted = true; }
+    public boolean flowerWanted() { return flowerWanted; }
+
+    /** Ticks into the clip, both sides, or -1. */
+    private int flowerTick = -1;
+    /** Client: ticks left of easing out of a clip that ended early, from {@link #FLOWER_FADE}. */
+    private int flowerFade;
+    private static final int FLOWER_FADE = 6;
+    /** Server: the flower it walks to or holds, and whether the spot is shown empty ({@link com.digicube.world.BorrowedFlowers}). */
+    private BlockPos flowerAt;
+    private boolean flowerHidden;
+    /** Server: players who came into sight while the spot was shown empty, and still have to be shown it so. */
+    private final java.util.Set<ServerPlayer> owedEmptySpot = new java.util.HashSet<>();
+
+    public int flowerWait() { return flowerWait < 0 ? Integer.MAX_VALUE : flowerWait; }
+    public void setFlowerWait(int ticks) { flowerWait = Math.max(0, ticks); }
+    public int flowerTick() { return flowerTick; }
+    public float getFlowerTick(float partial) { return flowerTick < 0 ? -1 : flowerFade > 0 ? flowerTick : flowerTick + partial; }
+    /** Client: how much of the flower clip shows, 1 but while it eases out of one that ended early. */
+    public float getFlowerWeight(float partial) { return flowerFade > 0 ? Math.max(0, flowerFade - partial) / FLOWER_FADE : 1; }
+    public BlockPos flowerAt() { return flowerAt; }
+    public void setFlowerAt(BlockPos pos) { flowerAt = pos; }
+
+    /** Server: the flower leaves the ground for everybody who sees this body, though the block stays where it is. */
+    public void borrowFlower() {
+        if (flowerAt == null || !(level() instanceof ServerLevel server)) return;
+        flowerHidden = true;
+        owedEmptySpot.clear();
+        server.getChunkSource().sendToTrackingPlayers(this, new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(flowerAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+    }
+
+    /** Server: the flower is back, planted or let go some other way: everybody sees the spot as it really is. */
+    public void returnFlower() {
+        if (flowerHidden && flowerAt != null && level() instanceof ServerLevel server) com.digicube.world.BorrowedFlowers.show(server, flowerAt);
+        flowerHidden = false;
+        owedEmptySpot.clear();
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        if (flowerHidden) owedEmptySpot.add(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        owedEmptySpot.remove(player);
+        if (flowerHidden && flowerAt != null && level() instanceof ServerLevel server) com.digicube.world.BorrowedFlowers.show(player, server, flowerAt);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        // recalled, dead or unloaded with a flower in its hand: the flower is seen in the ground again
+        returnFlower();
+        super.remove(reason);
+    }
+    public Optional<net.minecraft.world.level.block.state.BlockState> heldFlower() { return entityData.get(DATA_FLOWER); }
+
+    /** Client, development scenes only: drawn as if its hand were empty, so a capture can tell the flower's pixels. */
+    private boolean previewEmptyHand;
+    public void previewEmptyHand(boolean empty) { previewEmptyHand = empty; }
+    /** Client: the flower drawn in its hand. */
+    public Optional<net.minecraft.world.level.block.state.BlockState> shownFlower() { return previewEmptyHand ? Optional.empty() : heldFlower(); }
+
+    /** Server: it bends over {@code flower} now; null ends it. */
+    public void holdFlower(net.minecraft.world.level.block.state.BlockState flower) {
+        entityData.set(DATA_FLOWER_SINCE, level().getGameTime());
+        entityData.set(DATA_FLOWER, Optional.ofNullable(flower));
+        flowerTick = flower == null ? -1 : 0;
+        if (flower != null) flowerWanted = false;
+    }
+
+    /** Client: last discrete change of the synced gauge, independent of the eased fighting stance. */
+    private float previousGauge, lastGauge;
+    private int gaugeChangedAt;
+    public float previousGauge() { return previousGauge; }
+    public int ticksSinceGaugeChange() { return tickCount - gaugeChangedAt; }
+
+    /** Client: how much it faces a foe, and its shown gauge, eased for the look ({@code sway} in the model catalog). */
+    private float sway, previousSway, swayGauge, previousSwayGauge;
+    public float getSway(float partial) { return Mth.lerp(partial, previousSway, sway); }
+    public float getSwayGauge(float partial) { return Mth.lerp(partial, previousSwayGauge, swayGauge); }
+
+    private void tickFlower() {
+        if (level().isClientSide()) {
+            previousSway = sway; previousSwayGauge = swayGauge;
+            sway = Mth.approach(sway, isAggressive() && isAlive() ? 1 : 0, .1F);
+            swayGauge = Mth.approach(swayGauge, shownGauge(), .05F);
+        }
+        if (level().isClientSide()) {
+            if (flowerFade > 0 && --flowerFade == 0) flowerTick = -1;
+            if (heldFlower().isEmpty()) {
+                // cut short (a blow, an order): it eases out of the clip rather than snapping back
+                var habit = com.digicube.digimon.FlowerHabits.get(getSpeciesId());
+                if (flowerTick >= 0 && flowerFade == 0) {
+                    if (habit != null && flowerTick < habit.length() - FLOWER_FADE) flowerFade = FLOWER_FADE;
+                    else flowerTick = -1;
+                }
+            } else if (flowerTick < 0 || flowerFade > 0) { flowerFade = 0; flowerTick = (int) Mth.clamp(level().getGameTime() - entityData.get(DATA_FLOWER_SINCE), 0, 10000); }
+            else flowerTick++;
+            return;
+        }
+        if (flowerTick >= 0) flowerTick++;
+        if (flowerHidden && !owedEmptySpot.isEmpty()) owedEmptySpot.removeIf(player -> player.isRemoved() || com.digicube.world.BorrowedFlowers.hide(player, flowerAt));
+        var habit = com.digicube.digimon.FlowerHabits.get(getSpeciesId());
+        if (habit == null || !isOwned()) return;
+        // The first flower comes sooner than the others: anywhere within the shorter wait.
+        if (flowerWait < 0) flowerWait = habit.waits()[0] / 4 + getRandom().nextInt(habit.waits()[0]);
+        else if (flowerWait > 0) flowerWait--;
+    }
+
     // --- persistence -----------------------------------------------------------------
 
     @Override
@@ -8265,6 +8997,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         output.putInt(XP_TAG, xp);
         EntityReference.store(getOwnerReference(), output, OWNER_TAG);
         output.putLong("PartyGeneration", partyGeneration);
+        if (flowerWait >= 0) output.putInt("FlowerWait", flowerWait);
         // The bite clock goes along with a recall, so calling a partner back and out again does not feed it sooner.
         int sinceBite = tickCount - lastFedTick;
         if (sinceBite < Progression.FEED_FIGHT_INTERVAL_TICKS) output.putInt("FedTicksAgo", sinceBite);
@@ -8309,6 +9042,7 @@ public class DigimonEntity extends PathfinderMob implements OwnableEntity, Playe
         EntityReference<LivingEntity> owner = EntityReference.read(input, OWNER_TAG);
         this.entityData.set(DATA_OWNER, Optional.ofNullable(owner));
         partyGeneration = input.getLongOr("PartyGeneration", 0L);
+        flowerWait = input.getIntOr("FlowerWait", -1);
         lastFedTick = tickCount - input.getIntOr("FedTicksAgo", Progression.FEED_FIGHT_INTERVAL_TICKS);
         manualAttacks.clear();
         input.read(ManualAttacks.TAG, ManualAttacks.CODEC).ifPresent(manualAttacks::addAll);

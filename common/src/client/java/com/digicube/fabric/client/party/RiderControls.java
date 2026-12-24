@@ -55,6 +55,15 @@ public final class RiderControls {
     /** Field-of-view widening that follows the mount's speed over the ground, eased so the view never pumps. */
     private static float speedFov;
 
+    /** Development scenarios only: holds the dive key down or lets it go, as a rider's finger would. */
+    public static void scenarioDive(boolean down) { if (diveKey != null) diveKey.setDown(down); }
+
+    /** Drive both physical key states through the normal packet path in development films. */
+    public static void scenarioAttacks(boolean quick,boolean special) {
+        if (quickKey!=null) quickKey.setDown(quick);
+        if (specialKey!=null) specialKey.setDown(special);
+    }
+
     /** Create and register the rider keys, then load the mounted camera preference. */
     public static void initKeys(KeyMapping.Category category, java.util.function.UnaryOperator<KeyMapping> register) {
         quickKey = register.apply(new KeyMapping("key.digicube.rider_quick", InputConstants.KEY_R, category));
@@ -81,20 +90,23 @@ public final class RiderControls {
     /** Poll mounted controls at the end of a client tick. */
     public static void tick(Minecraft minecraft) {
         DigimonEntity mount = RiderAttacks.mount(minecraft);
-        camera(minecraft, mount);
+        // The view, the dive key and what the body reports are the saddle's, whether or not the mount fights under its rider.
+        DigimonEntity ridden = minecraft.player != null && minecraft.player.getVehicle() instanceof DigimonEntity digimon
+                && digimon.rider() == minecraft.player ? digimon : null;
+        camera(minecraft, ridden);
         RiderAim.aimMount = null;
         RiderAim.aimHeights = null;
         grabPrey = mount == null || minecraft.gui.screen() != null ? null : mount.grabPrey();
-        DigimonEntity.localRiderDives = mount != null && minecraft.gui.screen() == null && diveKey.isDown();
+        DigimonEntity.localRiderDives = ridden != null && minecraft.gui.screen() == null && diveKey.isDown();
         DigimonEntity.localRiderDraws = false;
-        speed(mount);
-        seaSight(minecraft, mount);
+        speed(ridden);
+        seaSight(minecraft, ridden);
         // A jet swimmer's pulses run on this client, which moves the mount: the server passes each on to the others.
-        int pulse = mount == null ? -1 : mount.takeJetReport();
+        int pulse = ridden == null ? -1 : ridden.takeJetReport();
         if (pulse >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
             ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.JET_PULSE, PartyActionPayload.NO_MEMBER, pulse));
         // So do a sea mount's barrel rolls.
-        int roll = mount == null ? -1 : mount.takeRollReport();
+        int roll = ridden == null ? -1 : ridden.takeRollReport();
         if (roll >= 0 && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE))
             ClientServices.PLATFORM.sendToServer(new PartyActionPayload(PartyActionPayload.SWIM_ROLL, PartyActionPayload.NO_MEMBER, roll));
         if (mount == null || minecraft.gui.screen() != null) {
@@ -127,6 +139,17 @@ public final class RiderControls {
                 down = false;
             }
             if (spec == null) {
+                wasDown[slot] = down;
+                continue;
+            }
+            if (attack.kind() == DigimonAttack.Kind.WIND_TRAIL) {
+                if (down && !wasDown[slot]) cast(mount, slot);
+                if (!down && wasDown[slot] && ClientServices.PLATFORM.canSendToServer(PartyActionPayload.TYPE)) {
+                    int action = held[slot]<com.digicube.entity.WindCombat.STREAM
+                            ? PartyActionPayload.RIDER_TAP : PartyActionPayload.RIDER_RELEASE;
+                    ClientServices.PLATFORM.sendToServer(new PartyActionPayload(action, PartyActionPayload.NO_MEMBER, slot));
+                }
+                held[slot] = down ? held[slot]+1 : 0;
                 wasDown[slot] = down;
                 continue;
             }
@@ -310,6 +333,8 @@ public final class RiderControls {
 
     /** Third person by default from a fighting mount's saddle; the rider's own choice is kept, and put back on the ground. */
     private static void camera(Minecraft minecraft, DigimonEntity mount) {
+        if (com.digicube.client.ClientScenarioRun.active()
+                && "flight_film".equals(System.getenv("DIGICUBE_CLIENT_SCENARIO"))) return;
         if (mount != lastMount) {
             if (mount != null && lastMount == null) {
                 cameraBefore = minecraft.options.getCameraType();
@@ -395,7 +420,10 @@ public final class RiderControls {
         // Over the ground on land; in the water every way the body goes (a diving jet swimmer's pulses go down).
         double pace = mount == null ? 0 : Math.sqrt(Mth.square(mount.getX() - mount.xo) + Mth.square(mount.getZ() - mount.zo)
                 + (mount.isInWater() ? Mth.square(mount.getY() - mount.yo) : 0));
-        float wanted = (float) Mth.clamp((pace - .2) * .31, 0, .13);
+        // These flyers already interpolate their own lens, including the transition out of a hover.
+        boolean flightLens = mount != null && mount.aerialMount() != null
+                && (mount.aerialMount().feathered() || mount.windCaster());
+        float wanted = flightLens ? 0 : (float) Mth.clamp((pace - .2) * .31, 0, .13);
         speedFov = Mth.lerp(wanted > speedFov ? .3F : .15F, speedFov, wanted);
         if (speedFov < 1.0E-4F) speedFov = 0;
     }

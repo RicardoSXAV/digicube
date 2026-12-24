@@ -1,6 +1,9 @@
 package com.digicube.fabric.client.model;
 
+import com.digicube.entity.TrailingChain;
 import com.digicube.fabric.client.render.DigimonRenderState;
+
+import static com.digicube.entity.TrailingChain.*;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
@@ -26,6 +29,12 @@ import java.util.List;
  * {@code carried} parts ride on the last link as they rest on it. A step up or down a block is felt as the legs carry
  * the body through it, eased over a few ticks ({@link #FOLLOW}): the game sets a body on the step above or below in a
  * single tick, and felt raw every step of a hillside jolted the tail like a leap.
+ * <p>A whole body can trail this way behind the part that carries it (Airdramon's, behind his wings). {@code posed}: the
+ * clips' keys on the links are not overwritten but read, each link keyed in the frame with the place and turn the
+ * clip gives it, and the muscles pull toward that line instead of the rest one, so a clip shapes the body (a hover's
+ * hanging curve, a cruise's wave) and the air does the rest. {@code hangs} (blocks): the body is carried over the ground,
+ * so what its points keep is not the level of its feet but that many blocks over the ground under it
+ * ({@code FlightLook}'s), held up as a body holds itself, not laid on a floor: a body that never lands never trails on it.
  */
 public final class TailChains {
     /**
@@ -34,7 +43,8 @@ public final class TailChains {
      * block of speed, sag in blocks a tick squared, bends in degrees.
      */
     public record Tail(List<String> path, List<String> links, Vector3f tip, List<String> carried, float stiffness,
-                       float tipStiffness, float damping, float drag, float sag, float bend, float rootBend) {}
+                       float tipStiffness, float damping, float drag, float sag, float bend, float rootBend, boolean posed,
+                       float hangs) implements TrailingChain.Muscle {}
 
     /** Per-entity simulation state, kept by the renderer for as long as the entity is drawn. */
     public static final class State {
@@ -47,8 +57,6 @@ public final class TailChains {
         private float lastAge = Float.NaN;
     }
 
-    /** Ticks per integration step, and the share of the bend above that a joint's line turns with. */
-    private static final float STEP = .25F, LOCAL = .85F;
     /** A jump of the body further than this, or a gap longer than MAX_GAP ticks, drops the tail on the clip's line. */
     private static final float SNAP = 3, MAX_GAP = 5;
     /** Blocks above the body's feet no point of the tail goes under. */
@@ -80,8 +88,16 @@ public final class TailChains {
             int n = tail.links().size();
             Vector3f[] rest = restPoints(frame, tail);
             // Where the clips put the joints now.
+            Vector3f[] line = tail.posed() ? posedPoints(frame, tail) : rest;
             Vector3f[] target = new Vector3f[n + 1];
-            for (int k = 0; k <= n; k++) target[k] = toWorld(frameModel.transformPosition(new Vector3f(rest[k]).div(16)), state, yaw);
+            for (int k = 0; k <= n; k++) target[k] = toWorld(frameModel.transformPosition(new Vector3f(line[k]).div(16)), state, yaw);
+            // a line mixed from several clips' keys is a little short of the body's own: each link keeps its rest length
+            float[] length = new float[n];
+            for (int k = 0; k < n; k++) length[k] = tail.posed() ? rest[k].distance(rest[k + 1]) / 16 * state.modelScale : target[k].distance(target[k + 1]);
+            // a hanging body holds itself up: lifted from a little over its height, and never under a share of it
+            boolean hangs = tail.hangs() >= 0;
+            float floor = hangs ? tail.hangs() * HARD - state.flightGround : FLOOR;
+            float held = hangs ? tail.hangs() + HELD - state.flightGround : Float.NEGATIVE_INFINITY;
             Vector3f[] p = s.points[t], v = s.velocities[t], before = s.targets[t];
             if (reset || p == null || p.length != n + 1) {
                 p = s.points[t] = new Vector3f[n + 1];
@@ -92,8 +108,33 @@ public final class TailChains {
                 for (var point : p) point.sub(shift);
                 if (before != null) for (var point : before) point.sub(shift);
             }
-            if (advance && before != null) simulate(tail, p, v, before, target, dt);
+            if (advance && before != null) {
+                simulate(tail, p, v, before, target, dt, length, floor, held);
+                if (hangs && tail.posed()) {
+                    // Repeated changes in shoulder pitch can feed the last links for several beats.
+                    // Damp their excess velocity in the moving frame, independently of frame rate.
+                    for (int k=1; k<=n; k++) {
+                        float u = (float)k/n;
+                        float drag = (float)(1-Math.exp(-.70F*u*u*dt));
+                        var carried = new Vector3f(target[k]).sub(before[k]).div(dt);
+                        v[k].lerp(carried,drag);
+                    }
+                }
+            }
             s.targets[t] = target;
+            // Keep the ordinary solver warm under the cast. Its velocity is never contaminated by a packet.
+            if (state.wind!=null && n==11) {
+                float from = state.lastWind==null ? 0 : state.lastWind.pose().spineWeight();
+                float share = net.minecraft.util.Mth.lerp(state.windPartial,from,state.wind.pose().spineWeight());
+                if (share>0) {
+                    Vector3f[] drawn = new Vector3f[n+1];
+                    for (int k=0; k<=n; k++) {
+                        var point = state.windJoint(k);
+                        drawn[k] = new Vector3f(p[k]).lerp(new Vector3f((float)point.x,(float)point.y,(float)point.z),share);
+                    }
+                    p = drawn;
+                }
+            }
             pose(frame, tail, rest, p, frameModel, state, yaw);
         }
         s.x = state.x; s.y = state.y; s.z = state.z;
@@ -137,73 +178,19 @@ public final class TailChains {
         return rest;
     }
 
-    /**
-     * One frame of the tail, {@code dt} ticks in steps of at most {@link #STEP}: the root rides the clip's line from
-     * {@code from} to {@code to}; every other point is pushed by its muscle, damping, drag and sag, then held at its
-     * length from the point above, within its bend, above the floor.
-     */
-    private static void simulate(Tail tail, Vector3f[] p, Vector3f[] v, Vector3f[] from, Vector3f[] to, float dt) {
-        int n = p.length - 1, steps = Math.max(1, (int) Math.ceil(dt / STEP));
-        float h = dt / steps;
-        float[] length = new float[n];
-        for (int k = 0; k < n; k++) length[k] = to[k].distance(to[k + 1]);
-        // How fast the clip's line carries each point through the world: the swing is damped about it, not about still air.
-        Vector3f[] carried = new Vector3f[n + 1];
-        for (int k = 0; k <= n; k++) carried[k] = new Vector3f(to[k]).sub(from[k]).div(dt);
-        Vector3f[] at = new Vector3f[n + 1], next = new Vector3f[n + 1];
-        for (int step = 1; step <= steps; step++) {
-            float f = (float) step / steps;
-            for (int k = 0; k <= n; k++) at[k] = new Vector3f(from[k]).lerp(to[k], f);
-            Quaternionf bent = new Quaternionf();
-            for (int k = 1; k <= n; k++) {
-                if (k >= 2) {
-                    // the segment above, turned off its clip line: this one's line turns with it (a joint holds its own angle)
-                    Vector3f line = new Vector3f(at[k - 1]).sub(at[k - 2]), now = new Vector3f(p[k - 1]).sub(p[k - 2]);
-                    bent = new Quaternionf().slerp(new Quaternionf().rotationTo(line, now), LOCAL);
-                }
-                Vector3f aim = new Vector3f(at[k]).sub(at[k - 1]).rotate(bent).add(p[k - 1]);
-                float stiffness = tail.stiffness() + (tail.tipStiffness() - tail.stiffness()) * (k - 1) / Math.max(1, n - 1);
-                Vector3f push = new Vector3f(aim).sub(p[k]).mul(stiffness);
-                push.sub(new Vector3f(v[k]).sub(carried[k]).mul(tail.damping()));
-                push.sub(new Vector3f(v[k]).mul(tail.drag() * v[k].length()));
-                push.y -= tail.sag();
-                v[k].add(push.mul(h));
-                next[k] = new Vector3f(v[k]).mul(h).add(p[k]);
-            }
-            next[0] = new Vector3f(at[0]);
-            for (int k = 1; k <= n; k++) {
-                Vector3f line = k == 1 ? new Vector3f(at[1]).sub(at[0]) : new Vector3f(next[k - 1]).sub(next[k - 2]);
-                Vector3f along = new Vector3f(next[k]).sub(next[k - 1]);
-                if (along.lengthSquared() < 1.0E-12F) along.set(line);
-                limit(line.normalize(), along.normalize(), (float) Math.toRadians(k == 1 ? tail.rootBend() : tail.bend()));
-                next[k].set(along).mul(length[k - 1]).add(next[k - 1]);
-                if (next[k].y < FLOOR && next[k - 1].y >= FLOOR) {
-                    // along the ground: the point slides up onto it, keeping its distance from the one above
-                    float drop = next[k - 1].y - FLOOR, flat = (float) Math.sqrt(Math.max(0, length[k - 1] * length[k - 1] - drop * drop));
-                    Vector3f level = new Vector3f(along.x, 0, along.z);
-                    if (level.lengthSquared() < 1.0E-8F) level.set(1, 0, 0);
-                    next[k].set(level.normalize().mul(flat)).add(next[k - 1].x, FLOOR, next[k - 1].z);
-                }
-            }
-            for (int k = 1; k <= n; k++) {
-                v[k].set(next[k]).sub(p[k]).div(h);
-                p[k].set(next[k]);
-            }
-            p[0].set(at[0]);
-            v[0].set(carried[0]);
+    /** The joints where this frame's clips keyed them in the frame (px): each link's place, then the tip on the last link. */
+    private static Vector3f[] posedPoints(ModelPart frame, Tail tail) {
+        int n = tail.links().size();
+        Vector3f[] at = new Vector3f[n + 1];
+        ModelPart last = null;
+        for (int k = 0; k < n; k++) {
+            last = frame.getChild(tail.links().get(k));
+            at[k] = new Vector3f(last.x, last.y, last.z);
         }
-    }
-
-    /** Turns unit vector {@code along} back toward unit vector {@code line} until they are at most {@code most} radians apart. */
-    private static void limit(Vector3f line, Vector3f along, float most) {
-        float cos = Math.clamp(line.dot(along), -1, 1), angle = (float) Math.acos(cos);
-        if (angle <= most) return;
-        Vector3f axis = new Vector3f(line).cross(along);
-        if (axis.lengthSquared() < 1.0E-10F) {
-            // straight back on itself: any side will do
-            axis.set(Math.abs(line.y) < .9F ? new Vector3f(0, 1, 0) : new Vector3f(1, 0, 0)).cross(line);
-        }
-        along.set(line).rotateAxis(most, axis.normalize().x, axis.y, axis.z);
+        PartPose pose = last.getInitialPose();
+        Vector3f tip = matrix(pose).invert().transformPosition(new Vector3f(tail.tip()));
+        at[n] = new Matrix4f().translation(last.x, last.y, last.z).rotate(new Quaternionf().rotationZYX(last.zRot, last.yRot, last.xRot)).transformPosition(tip);
+        return at;
     }
 
     /**
@@ -283,7 +270,7 @@ public final class TailChains {
                     o.has("carried") ? strings(o.getAsJsonArray("carried")) : List.of(),
                     GsonHelper.getAsFloat(o, "stiffness"), GsonHelper.getAsFloat(o, "tip_stiffness"), GsonHelper.getAsFloat(o, "damping"),
                     GsonHelper.getAsFloat(o, "drag", 0), GsonHelper.getAsFloat(o, "sag", 0), GsonHelper.getAsFloat(o, "bend"),
-                    GsonHelper.getAsFloat(o, "root_bend"));
+                    GsonHelper.getAsFloat(o, "root_bend"), GsonHelper.getAsBoolean(o, "posed", false), GsonHelper.getAsFloat(o, "hangs", -1));
             if (tail.links().isEmpty() || !(tail.stiffness() > 0 && tail.stiffness() <= 1) || !(tail.tipStiffness() > 0 && tail.tipStiffness() <= 1)
                     || !(tail.damping() >= 0 && tail.damping() <= 2) || !(tail.drag() >= 0 && tail.drag() <= 4) || !(tail.sag() >= 0 && tail.sag() <= .1F)
                     || !(tail.bend() > 0 && tail.bend() <= 90) || !(tail.rootBend() > 0 && tail.rootBend() <= 90))

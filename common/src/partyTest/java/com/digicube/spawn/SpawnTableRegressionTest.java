@@ -55,9 +55,10 @@ public final class SpawnTableRegressionTest {
         SpawnTable overworld = tables.getFirst();
         check(overworld.entries().stream().allMatch(entry -> KNOWN_SPECIES.test(entry.species())), "every entry names a known species");
         for (DigimonSpecies species : DigimonSpeciesRegistry.all()) {
-            check(overworld.entries().stream().anyMatch(entry -> entry.species().equals(species.id())), species.id() + " lives in the wild");
+            boolean wild = !species.id().equals(Constants.id("birdramon")) && !species.id().equals(Constants.id("piyomon"));
+            long count = overworld.entries().stream().filter(entry -> entry.species().equals(species.id())).count();
+            check(count == (wild ? 1 : 0), species.id() + " has the wrong number of wild entries");
         }
-        check(overworld.entries().size() == DigimonSpeciesRegistry.size(), "one entry per species");
         for (SpawnEntry entry : overworld.entries()) {
             DigimonStage stage = DigimonSpeciesRegistry.getOrThrow(entry.species()).stage();
             int[] calm = switch (stage) {
@@ -94,7 +95,7 @@ public final class SpawnTableRegressionTest {
 
         // Every family has young Digimon in calm land, and Rookies where the land is dangerous.
         for (String[] family : new String[][] {{"koromon", "agumon", "betamon"}, {"tsunomon", "gabumon", "elecmon"},
-                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}}) {
+                {"pukamon", "gomamon", "ganimon"}, {"mochimon", "tentomon", "gotsumon"}, {"pyocomon", "muchomon"}}) {
             check(entry(overworld, family[0]).regions().stream().anyMatch(id -> overworld.region(id).danger() == SpawnDanger.CALM),
                     family[0] + " lives in calm land");
             check(java.util.Arrays.stream(family).skip(1).anyMatch(rookie -> entry(overworld, rookie).regions().stream()

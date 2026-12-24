@@ -66,6 +66,9 @@ final class AgilityScenario {
     // Per-case readings.
     private static int mark = -1, phase, hits, airTicks, rollAt = -1, wrongBox, castAt = -1, damaged;
     private static double maxRise, pace, airSpeed, best, worst;
+    /** Footwork: blocks walked aside and back in the current run, backed off so far, and ticks past a step or two of either. */
+    private static double asideWalk, backWalk, backed;
+    private static int longAside, longBack;
     private static boolean flag, secondRoll, low;
     private static Vec3 from, last;
     private static final List<Double> readings = new ArrayList<>(), readings2 = new ArrayList<>(), readings3 = new ArrayList<>(), readings4 = new ArrayList<>();
@@ -168,6 +171,7 @@ final class AgilityScenario {
         mark = rollAt = castAt = -1;
         phase = hits = airTicks = wrongBox = damaged = 0;
         maxRise = pace = airSpeed = best = worst = 0;
+        asideWalk = backWalk = backed = 0; longAside = longBack = 0;
         flag = secondRoll = low = false;
         from = last = null;
         readings.clear(); readings2.clear(); readings3.clear(); readings4.clear();
@@ -628,8 +632,10 @@ final class AgilityScenario {
     }
 
     /**
-     * The AI's footwork: from too close it backs off facing the enemy (backward steps), then circles it in its band facing it
-     * (side steps), crouched as it stalks; let off the leash (a move it may use), it stands and goes in.
+     * The AI's footwork: from too close it backs off, its first steps facing the enemy, then circles it in its band,
+     * crouched as it stalks; let off the leash (a move it may use), it stands and goes in. Its facing walks keep to their
+     * rule (locomotion.md, facing walks): a step or two aside or back facing the enemy, then it turns to walk its way; no
+     * long walk aside or back, a crab's sidestep held round its enemy.
      */
     private static String aiFootwork() {
         subject.setTarget(other);
@@ -639,13 +645,27 @@ final class AgilityScenario {
         float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(facingTarget - subject.getYRot()));
         Vec3 moved = subject.agility().lastMove();
         double back = toOther.lengthSqr() < 1.0E-6 ? 0 : -moved.dot(toOther.normalize());
+        // the walk against the body's own facing: a run of ticks going more aside than along it, or more back than aside,
+        // past a little over the step or two the rule allows (as locomotion_checks judges it)
+        double yaw = subject.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD, step = moved.horizontalDistance();
+        double along = -Math.sin(yaw) * moved.x + Math.cos(yaw) * moved.z, aside = Math.abs(Math.cos(yaw) * moved.x + Math.sin(yaw) * moved.z);
+        boolean walking = step > .02 && subject.onGround();
+        asideWalk = walking && aside > Math.abs(along) ? asideWalk + step : 0;
+        backWalk = walking && -along > aside ? backWalk + step : 0;
+        double width = subject.getBbWidth();
+        if (asideWalk > .7 + .6 * width) longAside++;
+        if (backWalk > 1.6 + .9 * width) longBack++;
         if (ticks <= 60) {
-            // Backing off: going away from it, its face still to it.
-            if (back > .02) { readings.add((double) off); best = Math.max(best, distance); }
+            // Backing off: going away from it, the first steps with its face still to it.
+            if (back > .02) {
+                if (backed < .75 * (1.2 + .8 * width)) readings.add((double) off);
+                backed += back;
+                best = Math.max(best, distance);
+            }
             return null;
         }
         if (ticks <= 220) {
-            // Circling: the angle round the enemy changes, the face stays on it, and the body is low.
+            // Circling: the angle round the enemy changes and the body is low.
             double angle = Math.atan2(-toOther.z, -toOther.x);
             if (last != null) maxRise += Math.abs(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(angle - last.x)));
             last = new Vec3(angle, 0, 0);
@@ -659,12 +679,12 @@ final class AgilityScenario {
         if (mark < 0 && subject.getPose() == Pose.STANDING) mark = ticks;
         if (ticks < 240) return null;
         double backOff = readings.stream().mapToDouble(Double::doubleValue).max().orElse(999);
-        double circleOff = readings2.stream().mapToDouble(Double::doubleValue).max().orElse(999);
+        double circleOff = readings2.stream().mapToDouble(Double::doubleValue).average().orElse(999);
         int stalks = subject.skillUses().getOrDefault("stalk", 0);
-        boolean pass = !readings.isEmpty() && backOff < 35 && best >= 3.2 && readings2.size() > 30 && circleOff < 40 && maxRise >= 30
-                && phase > 60 && stalks >= 1 && wrongBox < 10 && mark >= 0 && mark - 220 <= 6;
-        return String.format(Locale.ROOT, "%s backed off %d ticks to %.2f blocks facing it within %.1f degrees; circled %.0f degrees round it in %d stepping ticks facing it within %.1f (%d ticks low, %d stalks, %d ticks off the band); stood %d ticks after the leash came off",
-                pass ? "PASS" : "FAIL", readings.size(), best, backOff, maxRise, readings2.size(), circleOff, phase, stalks, wrongBox, mark < 0 ? -1 : mark - 220);
+        boolean pass = !readings.isEmpty() && backOff < 35 && best >= 3.2 && readings2.size() > 30 && maxRise >= 30
+                && longAside == 0 && longBack == 0 && phase > 60 && stalks >= 1 && wrongBox < 10 && mark >= 0 && mark - 220 <= 6;
+        return String.format(Locale.ROOT, "%s backed off to %.2f blocks, its first %d steps facing it within %.1f degrees; circled %.0f degrees round it in %d stepping ticks, %.0f degrees off it on average (%d ticks low, %d stalks, %d ticks off the band); %d ticks walked long aside, %d long back; stood %d ticks after the leash came off",
+                pass ? "PASS" : "FAIL", best, readings.size(), backOff, maxRise, readings2.size(), circleOff, phase, stalks, wrongBox, longAside, longBack, mark < 0 ? -1 : mark - 220);
     }
 
     /**
