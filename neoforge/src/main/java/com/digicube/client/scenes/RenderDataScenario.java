@@ -2,18 +2,22 @@ package com.digicube.client.scenes;
 
 import com.digicube.Constants;
 import com.digicube.digimon.DigimonSpeciesRegistry;
+import com.digicube.digivice.Digivices;
 import com.digicube.entity.DigimonEntity;
 import com.digicube.fabric.client.render.BurnedVisuals;
 import com.digicube.fabric.client.render.CombatMarkBadges;
+import com.digicube.fabric.client.render.DigimonRenderer;
 import com.digicube.fabric.client.render.InkedVisuals;
 import com.digicube.fabric.client.render.RiderVisuals;
 import com.digicube.fabric.client.render.ShockCrackle;
 import com.digicube.fabric.client.render.ShockedBodies;
+import com.digicube.party.PartySavedData;
 import com.digicube.platform.ClientServices;
 import com.digicube.platform.Services;
 import com.digicube.platform.services.RenderDataKey;
 import com.digicube.registry.DCEffects;
 import com.digicube.registry.DCEntityTypes;
+import com.digicube.registry.DCItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -31,8 +35,11 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -40,6 +47,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -55,9 +63,11 @@ import java.util.function.Consumer;
  * <p>In the scenes world ({@link SceneWorld}) it stages a cow Burned, Inked and shocked, an unmarked cow beside it, and
  * the tamer riding a Greymon seen from behind. Each time one of them is drawn ({@link RenderLivingEvent.Post}) its state
  * must carry exactly what its own body shows now, key by key, so nothing is lost on the way and nothing comes from
- * another body or an earlier frame; the marked cow's must be empty again once its marks end. A state given to a second
- * body must keep nothing of the first, and a level state's data must last from its extraction to its submits and be gone
- * at the next extraction. Each case logs {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
+ * another body or an earlier frame, and must still carry it once the frame is drawn (the models are posed after the
+ * submits); the marked cow's must be empty again once its marks end. No other body may be drawn in the level. A state
+ * given to a second body must keep nothing of the first. A level state's data must last from its extraction to its
+ * submits and be gone at the next extraction, and its emblem rows must be those of the marked bodies drawn. Each case
+ * logs {@code [client-render-data] PASS|FAIL <case> ...}; the run ends with
  * {@code [client-scenario] PASS|FAIL render_data cases=<n> failed=<n>} and quits.
  */
 public final class RenderDataScenario {
@@ -83,7 +93,15 @@ public final class RenderDataScenario {
     private final Body marked = new Body("marked_cow"), control = new Body("control_cow"), mount = new Body("mount"), rider = new Body("rider");
     /** The level state's own slot: the number of the frame that filled it. */
     private final RenderDataKey<Integer> frameKey = ClientServices.PLATFORM.renderDataKey();
-    private int frame, levelKept, levelLost, levelStale;
+    private int frame, levelKept, levelLost, levelStale, rowsKept, rowsWrong, strays;
+    /** Between a level state's extraction and its submits: the bodies drawn meanwhile are the level's, not a screen's. */
+    private boolean inLevel;
+    /** This frame's drawn states, and the marks they carried, in the order drawn. */
+    private final List<Drawn> drawn = new ArrayList<>();
+    private final List<Object> drawnMarks = new ArrayList<>();
+
+    /** A state drawn this frame, its body and all it carried then. */
+    private record Drawn(Body body, EntityRenderState state, List<Object> carried) {}
 
     private record Step(String what, int limit, Action action) {}
 
@@ -95,8 +113,9 @@ public final class RenderDataScenario {
     /** One body, and what its drawn states carried. */
     private static final class Body {
         private final String name;
-        private int id = -1;
-        private int frames, wrong, marks, ink, burn, shock, pose, lean, clean;
+        /** Set on the server's thread, before the body is added. */
+        private volatile int id = -1;
+        private int frames, wrong, marks, ink, burn, shock, pose, yaw, lean, clean;
         private final List<String> named = new ArrayList<>();
 
         private Body(String name) {
@@ -111,7 +130,8 @@ public final class RenderDataScenario {
 
         private String counts() {
             return frames + " frames, marks " + marks + ", ink " + ink + ", burn " + burn + ", shock " + shock + ", pose "
-                    + pose + ", lean " + lean + ", clean " + clean + ", wrong " + wrong + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
+                    + pose + ", yaw " + yaw + ", lean " + lean + ", clean " + clean + ", wrong " + wrong
+                    + (named.isEmpty() ? "" : ": " + String.join(" | ", named));
         }
     }
 
@@ -125,6 +145,7 @@ public final class RenderDataScenario {
         NeoForge.EVENT_BUS.addListener(RenderLivingEvent.Post.class, event -> drawn(event.getRenderState()));
         NeoForge.EVENT_BUS.addListener(ExtractLevelRenderStateEvent.class, event -> levelExtracted(event.getRenderState()));
         NeoForge.EVENT_BUS.addListener(SubmitCustomGeometryEvent.class, event -> levelSubmitted(event.getLevelRenderState()));
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, event -> frameDrawn());
     }
 
     private RenderDataScenario() {
@@ -140,8 +161,8 @@ public final class RenderDataScenario {
         add("staging the server", WAIT_LIMIT, onServer(SceneWorld::stage));
         add("closing the first join's screens", WAIT_LIMIT, RenderDataScenario::closeFirstJoin);
         add("placing the cows", WAIT_LIMIT, onServer(server -> {
-            marked.id = cow(server.overworld(), MARKED_X);
-            control.id = cow(server.overworld(), CONTROL_X);
+            cow(server.overworld(), marked, MARKED_X);
+            cow(server.overworld(), control, CONTROL_X);
         }));
         add("letting the cows reach the client", WAIT_LIMIT, wait(ARRIVE_TICKS));
         add("marking a cow", WAIT_LIMIT, onServer(server -> {
@@ -163,22 +184,25 @@ public final class RenderDataScenario {
         add("watching the cow after them", WAIT_LIMIT, wait(CLEAR_TICKS));
         add("the cows' verdicts", WAIT_LIMIT, minecraft -> {
             verdict(marked, marked.marks > 0 && marked.ink > 0 && marked.burn > 0 && marked.shock > 0 && marked.clean > 0
-                    && marked.pose + marked.lean == 0);
+                    && marked.pose + marked.yaw + marked.lean == 0);
             verdict(control, control.clean > 0 && control.clean == control.frames);
             return true;
         });
         add("riding a Greymon", WAIT_LIMIT, onServer(this::ride));
         add("turning the camera on the tamer", WAIT_LIMIT, minecraft -> {
-            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            if (!(minecraft.player.getVehicle() instanceof DigimonEntity)) return false;
             rider.id = minecraft.player.getId();
-            return minecraft.player.getVehicle() instanceof DigimonEntity;
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            return true;
         });
         add("watching the ride", WAIT_LIMIT, wait(RIDE_TICKS));
         add("the ride's verdicts", WAIT_LIMIT, minecraft -> {
             verdict(rider, rider.frames > 0 && rider.pose == rider.frames && rider.lean == rider.frames);
-            verdict(mount, mount.clean > 0 && mount.clean == mount.frames);
-            verdict((levelKept > 0 && levelLost + levelStale == 0 ? "PASS" : "FAIL") + " level: kept to the submits in "
-                    + levelKept + " frames, lost in " + levelLost + ", left from an earlier frame in " + levelStale);
+            verdict(mount, mount.clean >= rider.frames && mount.clean == mount.frames);
+            boolean kept = levelKept > 0 && levelLost + levelStale == 0 && rowsKept > 0 && rowsWrong + strays == 0;
+            verdict((kept ? "PASS" : "FAIL") + " level: kept to the submits in " + levelKept + " frames, lost in " + levelLost
+                    + ", left from an earlier frame in " + levelStale + "; emblem rows those of the bodies drawn in " + rowsKept
+                    + " frames, not in " + rowsWrong + "; other bodies drawn " + strays);
             return true;
         });
     }
@@ -186,23 +210,44 @@ public final class RenderDataScenario {
     private void levelExtracted(LevelRenderState state) {
         if (frameKey.get(state) != null) levelStale++;
         frameKey.set(state, ++frame);
+        drawnMarks.clear();
+        inLevel = true;
     }
 
     private void levelSubmitted(LevelRenderState state) {
         if (Objects.equals(frameKey.get(state), frame)) levelKept++;
         else levelLost++;
+        inLevel = false;
+        if (over) return;
+        if (!rows(state).equals(drawnMarks)) rowsWrong++;
+        else if (!drawnMarks.isEmpty()) rowsKept++;
+    }
+
+    /** The frame is drawn, its models posed from their states since the submits: each must still carry what it did. */
+    private void frameDrawn() {
+        for (Drawn one : drawn) one.body().expect("at the frame's end", slots(one.state()), one.carried());
+        drawn.clear();
     }
 
     /** A body has just been drawn from {@code state}: it must carry what that body shows now, and nothing else. */
     private void drawn(EntityRenderState state) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (over || minecraft.level == null) return;
+        if (over || !inLevel || minecraft.level == null) return;
+        if (CombatMarkBadges.MARKS.get(state) != null) drawnMarks.add(CombatMarkBadges.MARKS.get(state));
         for (Body body : List.of(marked, control, mount, rider)) {
             if (minecraft.level.getEntity(body.id) instanceof LivingEntity living && is(state, living)) {
                 compare(body, living, state);
+                drawn.add(new Drawn(body, state, slots(state)));
                 return;
             }
         }
+        strays++;
+    }
+
+    /** Every slot DigiCube has on an entity's state. */
+    private static List<Object> slots(EntityRenderState state) {
+        return Arrays.asList(CombatMarkBadges.MARKS.get(state), InkedVisuals.INK.get(state), BurnedVisuals.BURNING.get(state),
+                ShockedBodies.SHOCKED.get(state), RiderVisuals.POSE.get(state), RiderVisuals.YAW.get(state), RiderVisuals.LEAN.get(state));
     }
 
     /** The state names no entity: its type and place do, the bodies standing apart. */
@@ -225,16 +270,19 @@ public final class RenderDataScenario {
         body.expect("burn", burning == null ? 0F : burning.burn(), burn);
         body.expect("burning body", burning == null ? null : burning.seed(), burn <= 0 ? null : living.getId());
         body.expect("shock", shocked, ShockedBodies.shocked(living, state.partialTick));
-        boolean rides = living.getVehicle() instanceof DigimonEntity;
-        body.expect("rider pose", pose != null, rides);
-        body.expect("rider lean", lean != null, rides);
-        if (!rides) body.expect("rider yaw", yaw, null);
+        var seat = living.getVehicle() instanceof DigimonEntity mount
+                && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mount) instanceof DigimonRenderer renderer
+                ? renderer.riderVisual(mount, state.partialTick) : null;
+        body.expect("rider pose", pose, seat == null ? null : seat.pose());
+        body.expect("rider yaw", yaw, seat == null || Math.abs(seat.yaw()) <= .01F ? null : seat.yaw());
+        body.expect("rider lean", Arrays.toString(lean), Arrays.toString(seat == null ? null : seat.lean()));
         body.frames++;
         if (marks != null) body.marks++;
         if (ink != null && ink > 0) body.ink++;
         if (burning != null) body.burn++;
         if (shocked != null) body.shock++;
         if (pose != null) body.pose++;
+        if (yaw != null) body.yaw++;
         if (lean != null) body.lean++;
         if (marks == null && ink != null && ink == 0 && burning == null && shocked == null && pose == null && yaw == null
                 && lean == null) body.clean++;
@@ -265,27 +313,33 @@ public final class RenderDataScenario {
                 + (BurnedVisuals.BURNING.get(state) != null ? 1 : 0) + (ShockedBodies.SHOCKED.get(state) != null ? 1 : 0);
     }
 
-    private static int cow(ServerLevel level, double x) {
+    private static void cow(ServerLevel level, Body body, double x) {
         Mob cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
         if (cow == null) throw new IllegalStateException("no cow");
         cow.snapTo(x, SceneWorld.Y, COW_Z, 180, 0);
         cow.setNoAi(true);
         cow.setInvulnerable(true);
+        body.id = cow.getId();
         level.addFreshEntity(cow);
-        return cow.getId();
     }
 
-    /** Server thread: a Greymon of the tamer's, whose seat tips its rider, and the tamer on it. */
+    /**
+     * Server thread: a Greymon of the tamer's, whose seat tips its rider, and the tamer on it. The tamer is in creative with
+     * a Digivice, or the party would store a Champion with no form to return to on its first tick and end the ride.
+     */
     private void ride(MinecraftServer server) {
         ServerPlayer tamer = StagedTamer.tamer(server);
+        tamer.setGameMode(GameType.CREATIVE);
+        PartySavedData.get(server).session(tamer.getUUID()).creative = true;
+        Digivices.replace(tamer, new ItemStack(DCItems.DIGIVICE));
         DigimonEntity greymon = DCEntityTypes.DIGIMON.create(server.overworld(), EntitySpawnReason.COMMAND);
         if (greymon == null) throw new IllegalStateException("no Greymon");
         greymon.initializeAs(DigimonSpeciesRegistry.getOrThrow(Constants.id("greymon")), 20);
         greymon.setOwner(tamer);
         greymon.snapTo(SceneWorld.X, SceneWorld.Y, SceneWorld.Z, SceneWorld.YAW, 0);
+        mount.id = greymon.getId();
         server.overworld().addFreshEntity(greymon);
         if (!greymon.giveRide(tamer)) throw new IllegalStateException("the Greymon gave no ride");
-        mount.id = greymon.getId();
     }
 
     /**
@@ -300,6 +354,25 @@ public final class RenderDataScenario {
             ((Map<Integer, Long>) since.get(null)).put(id, minecraft.level.getGameTime());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("ShockedBodies no longer keeps SINCE", failure);
+        }
+    }
+
+    /** The marks of the emblem rows on {@code state}, which {@link CombatMarkBadges} keeps to itself, so this reads them there. */
+    @SuppressWarnings("unchecked")
+    private static List<Object> rows(LevelRenderState state) {
+        try {
+            var field = CombatMarkBadges.class.getDeclaredField("ROWS");
+            field.setAccessible(true);
+            List<?> rows = ((RenderDataKey<List<?>>) field.get(null)).get(state);
+            List<Object> marks = new ArrayList<>();
+            if (rows != null) for (Object row : rows) {
+                var read = row.getClass().getDeclaredMethod("marks");
+                read.setAccessible(true);
+                marks.add(read.invoke(row));
+            }
+            return marks;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("CombatMarkBadges no longer keeps ROWS", failure);
         }
     }
 
