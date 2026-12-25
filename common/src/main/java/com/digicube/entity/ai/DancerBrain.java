@@ -79,9 +79,11 @@ public final class DancerBrain {
     private int aloftSince = -1, aloftAt;
     private Vec3 circleGoal;
     private int circleAt;
+    /** The height it last stood (or swam) at: in a jump, the floor it left. */
+    private double stoodAt;
     private String doing = "";
 
-    public DancerBrain(DigimonEntity mob) { this.mob = mob; this.walk = new FacingWalk(mob); }
+    public DancerBrain(DigimonEntity mob) { this.mob = mob; this.walk = new FacingWalk(mob); this.stoodAt = mob.getY(); }
 
     public static boolean handles(DigimonEntity mob) { return CounterAttacks.of(mob.speciesAttacks()) != null; }
     public String doing() { return doing; }
@@ -107,6 +109,7 @@ public final class DancerBrain {
 
     /** Every tick of a fight, striking or not: who swings, and when. */
     public void watch(LivingEntity target) {
+        if (mob.onGround() || mob.isInWater()) stoodAt = mob.getY();
         if (mob.tickCount >= lookAt) {
             lookAt = mob.tickCount + LOOK_EVERY;
             foes = new ArrayList<>();
@@ -349,7 +352,8 @@ public final class DancerBrain {
     // --- the feet -----------------------------------------------------------------------------------------------------
 
     private boolean step(DigimonAttack strike, LivingEntity target, DigimonTactics tactics) {
-        double rise = Math.abs(target.getY() - mob.getY());
+        // from the floor, not the height of a jump: else this and the goal change places in mid-air, and one stops the jump the other began
+        double rise = Math.abs(target.getY() - stoodAt);
         double distance = mob.position().subtract(target.position()).horizontalDistance();
         double speed = tactics.fightSpeed() > 0 ? tactics.fightSpeed() : mob.getLocomotion().runSpeed();
         float yaw = AttackGeometry.yaw(mob.position(), target.position());
@@ -378,7 +382,8 @@ public final class DancerBrain {
             Vec3 spot = target.position().add(lead).add(from.normalize().yRot((float) Math.toRadians(-round)).scale(reach + .25));
             doing = "go in";
             if (!safe(spot)) spot = target.position().add(from.normalize().scale(reach + .25));
-            if (!safe(spot)) { walk.halt(yaw); return true; }
+            // the straight way in may lead a block down, or the body would stand still before a dip; a flank or a circle is not worth the climb back
+            if (!safe(spot, true)) { walk.halt(yaw); return true; }
             if (!walk.to(spot, speed, yaw)) walk.halt(yaw);
             return true;
         }
@@ -492,10 +497,13 @@ public final class DancerBrain {
         return true;
     }
 
-    /** Dry floor within a step of this body's own under {@code spot}. */
-    private boolean safe(Vec3 spot) {
+    /** Dry floor under {@code spot}, level with this body's own or a block above it. */
+    private boolean safe(Vec3 spot) { return safe(spot, false); }
+
+    /** As {@link #safe(Vec3)}, or, with {@code dip}, a block below. */
+    private boolean safe(Vec3 spot, boolean dip) {
         var level = mob.level();
-        for (double y = mob.getY() + .6; y > mob.getY() - 1.4; y -= .5) {
+        for (double y = mob.getY() + .6; y > mob.getY() - (dip ? 1.5 : 1); y -= .5) {
             var at = net.minecraft.core.BlockPos.containing(spot.x, y, spot.z);
             var state = level.getBlockState(at);
             if (!state.getFluidState().isEmpty()) return false;
