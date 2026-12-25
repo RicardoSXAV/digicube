@@ -66,8 +66,8 @@ goes out while a check of either fails. On the commit to tag:
 | The scenarios that cover what changed since the last release ([checks.md](checks.md#index-of-checks)) | `:fabric:runServer` | `:neoforge:runServer`, the same names |
 | Client `scenes` and `marks`, when rendering, a screen or the HUD changed | `:fabric:runClient` | `:neoforge:runClient`, and `render_data`, which only NeoForge has |
 
-The last release's dumps come from the same runs at its tag, in a worktree of its own; `v0.1.1` and older have no dump
-scenario, so the first release after them has none to compare with.
+The last release's dumps come from the same runs at its tag, in a worktree of its own; `v0.1.2` is the first tag that
+has the dump scenarios.
 
 Fabric is the reference. A difference between its dump and the last release's is a change the release meant to make;
 a difference between the two loaders, in a dump, a verdict or an image, is a fault of the NeoForge module unless
@@ -131,7 +131,8 @@ the NeoForge jar to build. CurseForge reviews each file before players can downl
   and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand, with the settings in the table above,
   from `./gradlew build` on the tag's commit.
 - `v0.1.0` and `v0.1.1` were uploaded by hand: their commits have no release workflow, so their tags never run one.
-  Neither would a hotfix branched from them: its jar is uploaded by hand.
+  Neither would a hotfix branched from them: its jar is uploaded by hand. The workflow at `v0.1.2` uploads the Fabric
+  jar alone, and so would a hotfix branched from it.
 - Modrinth is not wired yet. The plugin publishes there too, from a `modrinth` entry per loader beside the
   `curseforge` ones, with its own project id and token secret.
 - The `-sources` and `-javadoc` jars (built only with `-Pextra_jars=true`) are not for players, and older jars in
