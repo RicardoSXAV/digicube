@@ -781,7 +781,8 @@ numbers, tags and the release steps are in [agents/releasing.md](agents/releasin
 To try it in your real Minecraft: install Fabric Loader for 26.2, drop the Fabric jar plus
 [Fabric API](https://modrinth.com/mod/fabric-api) into your `mods/` folder. Or install
 NeoForge for 26.2, `neoforge_version` in `gradle.properties` or newer, and drop the NeoForge
-jar there; it needs no other mod. A NeoForge server takes only players on NeoForge. The game
+jar there; it needs no other mod. A server with DigiCube takes only players on its own loader:
+one on NeoForge refuses Fabric players, and one on Fabric refuses NeoForge players. The game
 plays the same on both; what little differs is in
 [agents/build-and-run.md](agents/build-and-run.md#where-neoforge-differs-from-fabric).
 

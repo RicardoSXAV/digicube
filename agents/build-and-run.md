@@ -77,9 +77,10 @@ no known result there.
 
 Both loaders play the same game. A difference that is not listed here is a fault of the `neoforge/` module.
 
-- **Who may join.** A NeoForge server refuses, before the world, every client that is not NeoForge's with DigiCube, a
-  Fabric client with DigiCube included (`ClientModCheck`): NeoForge synchronises its registries only with its own
-  clients.
+- **Who may join.** Each server takes only its own loader's clients, and refuses the others before the world, DigiCube
+  or not. A NeoForge server asks for a NeoForge client with DigiCube (`ClientModCheck`), since NeoForge synchronises its
+  registries only with its own clients. A Fabric server refuses a client that cannot receive `fabric:registry/sync`, the
+  channel of Fabric API's registry sync, which NeoForge does not have. Only the words of the refusal differ.
 - **A rider's aim.** NeoForge seats the rider again as each packet of the mount's movement arrives
   (`resyncPlayerWithVehicle`), so `DigimonEntity.riderAim` starts from where the rider is. On Fabric it starts from the
   seat of a tick earlier: at Birdramon's top speed (1.96 blocks a tick), aiming 30 degrees off the flight, about a block
