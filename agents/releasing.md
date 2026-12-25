@@ -26,14 +26,14 @@ It never repeats the Minecraft version: the jar name already carries it.
 ## Cutting a release
 
 1. Commit everything the release ships; the working tree is clean.
-2. Set `version` in `gradle.properties` in its own commit: `chore: set version to 0.1.1`.
+2. Set `version` in `gradle.properties` in its own commit: `chore: set version to <version>`.
 3. Every check of [the release](#what-a-release-checks) passes on that commit, on both loaders.
 4. Write the tag message in a scratch file outside the repository: `v` plus the version, a blank line, then the
    [changelog](#the-changelog). Tag with it as an annotated tag named `v` plus the version, then push the branch
    with its tags:
 
    ```
-   v0.1.2
+   v<version>
 
    **New**
    - Partners can now ...
@@ -43,7 +43,7 @@ It never repeats the Minecraft version: the jar name already carries it.
    ```
 
    ```bash
-   git tag -a v0.1.2 -F <message file>
+   git tag -a v<version> -F <message file>
    git push origin main --follow-tags
    ```
 
@@ -51,7 +51,7 @@ It never repeats the Minecraft version: the jar name already carries it.
    **Release** run in the repository's Actions tab until it is green.
 
 A tag is never moved once pushed. Before that, a release that changes again gets its tag recreated on the new
-commit (`git tag -d v0.1.2`, then tag again).
+commit (`git tag -d v<version>`, then tag again).
 
 ## What a release checks
 
@@ -125,11 +125,15 @@ the NeoForge jar to build. CurseForge reviews each file before players can downl
   step. Locally, `./gradlew publishMods` is a dry run whenever `CURSEFORGE_TOKEN` is unset or blank: set
   `RELEASE_CHANGELOG` to the changelog, and it prints what it would send for each loader and copies both jars under
   `build/publishMods`.
+- **Never run the upload locally.** With a real token in `CURSEFORGE_TOKEN`, `./gradlew publishMods` uploads at once,
+  from any commit, without a tag or any of the workflow's checks, and `publishCurseforgeFabric` or
+  `publishCurseforgeNeoForge` uploads that one loader alone. Uploads come from the tag's workflow; leave the token unset
+  everywhere else.
 - **A failed run.** A run that fails before its upload sent nothing: fix the cause and use Re-run jobs on the run's
   page. A tag that fails its own checks (no changelog, the wrong version) stays as it is, and the release takes the
   next number. Re-running a run that uploaded a file uploads it a second time: when the Fabric upload went through
-  and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand, with the settings in the table above,
-  from `./gradlew build` on the tag's commit.
+  and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand on CurseForge's site, with the settings in
+  the table above, from `./gradlew build` on the tag's commit.
 - `v0.1.0` and `v0.1.1` were uploaded by hand: their commits have no release workflow, so their tags never run one.
   Neither would a hotfix branched from them: its jar is uploaded by hand. The workflow at `v0.1.2` uploads the Fabric
   jar alone, and so would a hotfix branched from it.
