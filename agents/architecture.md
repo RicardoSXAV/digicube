@@ -1,8 +1,8 @@
 # Architecture: layout, modules and sides
 
 Read this before adding a class, a loader hook, a mixin, a service or a resource file: where each kind of code
-and file goes, the `common`/`fabric` boundary and its platform services, data on vanilla entities, and what may run
-on which side.
+and file goes, the boundary between `common` and the loader modules and its platform services, data on vanilla
+entities, and what may run on which side.
 
 ## Repository layout
 
@@ -43,48 +43,53 @@ digicube/
 │           ├── assets/digicube/        <- client-side: textures, models, lang, sounds
 │           └── data/digicube/          <- server-side: recipes, loot, tags, species
 │
-└── fabric/                 <- thin Fabric adapter. Keep it small.
+├── fabric/                 <- thin Fabric adapter. Keep it small.
+│   └── src/main/
+│       ├── java/com/digicube/fabric/
+│       │   ├── DigiCubeFabric.java              <- main entry point
+│       │   ├── client/DigiCubeFabricClient.java <- client-only entry point
+│       │   ├── client/                          <- client code that calls the Fabric API; the rest of
+│       │   │                                       each package is in common/src/client
+│       │   ├── dev/FabricDevNetworking.java     <- developer panel transport
+│       │   ├── platform/FabricPlatformHelper.java
+│       │   └── mixin/                           <- Fabric-only mixins
+│       └── resources/
+│           ├── fabric.mod.json
+│           ├── digicube.fabric.mixins.json
+│           └── META-INF/services/...            <- wires up the platform helpers
+│
+└── neoforge/               <- thin NeoForge adapter, laid out like fabric/ (porting.md)
     └── src/main/
-        ├── java/com/digicube/fabric/
-        │   ├── DigiCubeFabric.java              <- main entry point
-        │   ├── client/DigiCubeFabricClient.java <- client-only entry point
-        │   ├── client/                          <- client code that calls the Fabric API; the rest of
-        │   │                                       each package is in common/src/client
-        │   ├── dev/FabricDevNetworking.java     <- developer panel transport
-        │   ├── platform/FabricPlatformHelper.java
-        │   └── mixin/                           <- Fabric-only mixins
-        └── resources/
-            ├── fabric.mod.json
-            ├── digicube.fabric.mixins.json
-            └── META-INF/services/...            <- wires up the platform helpers
+        ├── java/com/digicube/neoforge/
+        │   ├── DigiCubeNeoForge.java, client/DigiCubeNeoForgeClient.java <- entry points
+        │   ├── bind/, client/bind/              <- one class per Fabric API family in use
+        │   └── platform/, mixin/                <- as in fabric/
+        └── resources/                           <- as in fabric/, with META-INF/neoforge.mods.toml
 ```
 
-**How the modules combine:** `fabric/` does not depend on a compiled `common` jar.
-`buildSrc/src/main/groovy/multiloader-loader.gradle` feeds `common`'s *source files*
-(`commonJava` from `src/main`, `commonClientJava` from `src/client`) into the Fabric
-compile task, so `fabric/build/libs/digicube-fabric-26.2.jar` is a single standalone
-jar. That is why there is no "common jar" to ship.
+**How the modules combine:** a loader module does not depend on a compiled `common` jar.
+`multiloader-loader.gradle` feeds `common`'s *source files* (`commonJava` from `src/main`,
+`commonClientJava` from `src/client`) into each loader module's compile task, so the jar in its
+`build/libs/` (`digicube-<loader>-26.2-<version>.jar`) stands alone.
 
 ## The module boundary — the most important rule
 
 `common/` compiles against **plain, un-modded Minecraft**. It physically cannot see
-Fabric classes; if you import one, compilation fails.
+loader classes; if you import one, compilation fails.
 
 When common code needs something only a loader can do — registering an event, checking
 whether a mod is installed, opening a config screen:
 
-1. Add a method to `common/src/main/java/com/digicube/platform/services/IPlatformHelper.java`.
-2. Implement it in `fabric/src/main/java/com/digicube/fabric/platform/FabricPlatformHelper.java`.
+1. Add a method to `IPlatformHelper` (`common/src/main/java/com/digicube/platform/services/`).
+2. Implement it in both loaders' helpers, `FabricPlatformHelper` and `NeoForgePlatformHelper`.
 3. Call it from common as `Services.PLATFORM.yourMethod()`.
 
-The wiring is plain Java `ServiceLoader`. The file
-`fabric/src/main/resources/META-INF/services/com.digicube.platform.services.IPlatformHelper`
-contains the implementation's fully-qualified class name. **If you add a new service
-interface you must add a matching file there**, or the mod crashes on startup with
-"No implementation found for service".
+The wiring is plain Java `ServiceLoader`: in each loader module,
+`src/main/resources/META-INF/services/com.digicube.platform.services.IPlatformHelper`
+holds the implementation's full class name. **A new service interface needs a matching file
+in both**, or the mod crashes on startup with "No implementation found for service".
 
-Do not create a service for a one-off. Services are for capabilities that genuinely
-differ per loader.
+Create a service only for a capability that genuinely differs per loader.
 
 For development scenarios, `IPlatformHelper.ridingStandInPlayer` and `mortalStandInPlayer` retain the loader's
 specialized passenger and damage behavior for battle and death checks. `beforeItemUse` invokes the loader's actual
@@ -94,20 +99,20 @@ after spawning. Both `_reload` variants use the item dispatcher, preserving cust
 
 ### What goes where
 
-| Put it in `common/` | Put it in `fabric/` |
+| Put it in `common/` | Put it in the loader modules |
 |---|---|
-| Digimon domain model, stats, evolution logic | `ModInitializer` / `ClientModInitializer` |
-| Item / block / entity classes and registration | Fabric API event subscriptions |
+| Digimon domain model, stats, evolution logic | Entry points (`ModInitializer`, `@Mod`) |
+| Item / block / entity classes and registration | Loader event subscriptions |
 | Recipes, loot tables, tags, lang, models, textures | Renderer and model-layer registration |
 | Anything using only `net.minecraft.*` | Networking channel setup |
-| Renderers, models, screens with no loader API (`src/client`) | Client code that needs the Fabric API |
+| Renderers, models, screens with no loader API (`src/client`) | Client code that needs a loader API |
 
 `PartyNetworking` in common owns the Digivice use guards, party actions and snapshot/health synchronization.
 `FabricPartyNetworking` keeps the event subscriptions in order and schedules action handling with
-`server().execute`. The end-of-server-tick handler updates `PartyManager`, then `AnalyzerWitness`, before
-building snapshots or consuming health changes. Capability checks and sends use `Services.PLATFORM`;
-snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`, `analyzer_checks`,
-`order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
+`server().execute`; on NeoForge the `bind/` classes do. The end-of-server-tick handler updates `PartyManager`, then
+`AnalyzerWitness`, before building snapshots or consuming health changes. Capability checks and sends use
+`Services.PLATFORM`; snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`,
+`analyzer_checks`, `order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
 
 What a leaving player sets off runs on the server thread, before the player is saved: the Fabric classes bind
 `PartyNetworking.disconnect`, `StarterFlow.disconnect` and `Digivices.disconnect` to `ServerPlayerEvents.LEAVE`, the head
@@ -142,15 +147,15 @@ State a screen reads sits in a shared abstract session: `PartySession` (`PartyCl
 `RecallVisuals` hands `DroppedDigiviceRenderer.recalledBy` its recall check. A loader question goes through
 `Services.PLATFORM`, as `ShaderPacks` asks `isModLoaded("iris")` and `RiderControls` the `configDirectory()` its
 settings file sits in; a client-only one through `ClientServices.PLATFORM` (`IClientPlatformHelper` in
-`common/src/client`, implemented by `FabricClientPlatformHelper` and listed in its own `META-INF/services/` file). It
+`common/src/client`, implemented by each loader's client helper and listed in its own `META-INF/services/` file). It
 carries a key mapping's `boundKey` (the wheel key `CommandWheelScreen` holds), payloads to the server (`sendToServer`,
 after `canSendToServer` wherever the server may not take one), a screen's `widgets` and `font` (`ModeSection`), and
 per-frame data on render states: `renderDataKey()` makes a `RenderDataKey` whose `get` and `set` read and write it on
 a state (`carriesRenderData` tells whether one holds any), as the extraction mixins fill `RiderVisuals`' keys and the
-draw mixins read them. A handler for a loader event is a
-plain public method the loader's client entry point registers, where the class used to register it, so each event runs
-its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
-`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
+draw mixins read them. A handler for a loader event is a plain public method the loader's client entry point
+registers where the class used to, so each event runs its handlers in the same order: `tick(Minecraft)` at the end
+of a client tick (`HoofBeats`, `SwimWake`), `clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`),
+`WetSurfaces.submit` with the level's submits.
 
 ### Data on vanilla entities
 
@@ -169,8 +174,7 @@ pins this ([checks.md](checks.md#client-marks)). Fabric's `FabricCombatMarkStore
 body itself and to every client tracking it, and, with no persistence codec, never saves it. Fabric also copies a
 body's attachments to the body a dimension change makes (and a player's to the body it gets leaving the End, not after
 a death): clients there see the old marks until the tracker's next send, a tick at most; the server reads its own
-copy, which starts empty. NeoForge's store sits at the same seam and copies the readouts at the same moments
-([porting.md](porting.md#adding-neoforge)).
+copy, which starts empty. NeoForge's store does the same ([porting.md](porting.md#adding-neoforge)).
 
 A changed packed value also stays pending (`CombatMarkTracking`) until the tracker packs dirty data, including a
 value changed back before sending. `MixinServerEntity` includes it only in `sendChanges`' dirty-data movement gate:
@@ -186,14 +190,12 @@ unmarked control and transient pairing case are pinned by `mark_tracker_checks` 
 | `lang/en_us.json` | `tags/` |
 | `sounds/`, `sounds.json` | `species/` (DigiCube's own species files) |
 
-A dedicated server never reads `assets/`. A resource pack never reads `data/`.
-Putting a file in the wrong tree means it is silently ignored — with no error message.
+A dedicated server never reads `assets/`, a resource pack never `data/`: a file in the wrong tree is silently
+ignored.
 
 ## Client / server side safety
 
-Minecraft runs as two logical sides. A dedicated server jar does not contain
-`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`,
-the single most common way to crash a modded server.
+A dedicated server jar has no `net.minecraft.client.*`: touching it there is an instant `NoClassDefFoundError`.
 
 Rules:
 
@@ -204,14 +206,15 @@ Rules:
   config: `MixinMinecraft` runs the dump and the scenes runner (`ClientScenes`) from there.
 - The shared client code in `common/src/client` ships in the jar a dedicated server loads,
   so only client code may reach it: a client entry point, a mixin listed under `"client"`, or
-  another client class. Nothing on the server's path names one of its classes.
-- Client-only registration — renderers, screens, key binds, model layers — goes in
-  `fabric/src/main/java/com/digicube/fabric/client/DigiCubeFabricClient.java`. Which model layers, entity
+  another client class.
+- Client-only registration — renderers, screens, key binds, model layers — goes in the loaders' client entry
+  points, `DigiCubeFabricClient` and `DigiCubeNeoForgeClient` (its `client/bind/` classes). Which model layers, entity
   renderers and particle providers exist is shared code: the ordered lists of `ClientRegistrations` and each
-  particle class's `providers()`, which `FabricClientRegistrations` hands to Fabric's registries in order.
+  particle class's `providers()`, which `FabricClientRegistrations` hands to Fabric's registries in order
+  and `ClientRenderingBinding` and `ClientParticleBinding` to NeoForge's.
 - Game logic — damage, evolution, inventory changes, world edits — runs on the **server**
   side and is synced to clients. Never decide gameplay outcomes on the client.
 - Check `level.isClientSide()` before spawning particles or sounds locally, and before
-  running server-authoritative logic. Get this backwards and things de-sync.
-- Test every feature with **`./gradlew :fabric:runServer`**, not just the client. For
-  anything a Digimon does in a fight, that means the headless scenarios in [testing.md](testing.md).
+  running server-authoritative logic.
+- Test every feature with **`:fabric:runServer`** and `:neoforge:runServer`, not just the client:
+  anything a Digimon does in a fight, with the headless scenarios in [testing.md](testing.md).
