@@ -1,8 +1,8 @@
 # Releasing: version numbers, tags and the release jar
 
 Read this before cutting a release: which number it takes, what each kind of release may hold, the tag that marks
-it with its changelog, and how the jar players install reaches CurseForge. Also before opening, closing or starting
-an issue: its milestone is its release line and its label its status.
+it with its changelog, what is checked on each loader, and how the Fabric and NeoForge jars reach CurseForge. Also
+before opening, closing or starting an issue: its milestone is its release line and its label its status.
 
 ## Version numbers
 
@@ -26,14 +26,14 @@ It never repeats the Minecraft version: the jar name already carries it.
 ## Cutting a release
 
 1. Commit everything the release ships; the working tree is clean.
-2. Set `version` in `gradle.properties` in its own commit: `chore: set version to 0.1.1`.
-3. `./gradlew build` passes on that commit.
+2. Set `version` in `gradle.properties` in its own commit: `chore: set version to <version>`.
+3. Every check of [the release](#what-a-release-checks) passes on that commit, on both loaders.
 4. Write the tag message in a scratch file outside the repository: `v` plus the version, a blank line, then the
    [changelog](#the-changelog). Tag with it as an annotated tag named `v` plus the version, then push the branch
    with its tags:
 
    ```
-   v0.1.2
+   v<version>
 
    **New**
    - Partners can now ...
@@ -43,15 +43,49 @@ It never repeats the Minecraft version: the jar name already carries it.
    ```
 
    ```bash
-   git tag -a v0.1.2 -F <message file>
+   git tag -a v<version> -F <message file>
    git push origin main --follow-tags
    ```
 
-5. The pushed tag publishes the jar to CurseForge by itself ([below](#publishing-to-curseforge)). Follow its
+5. The pushed tag publishes both jars to CurseForge by itself ([below](#publishing-to-curseforge)). Follow its
    **Release** run in the repository's Actions tab until it is green.
 
 A tag is never moved once pushed. Before that, a release that changes again gets its tag recreated on the new
-commit (`git tag -d v0.1.2`, then tag again).
+commit (`git tag -d v<version>`, then tag again).
+
+## What a release checks
+
+Every release ships the Fabric and the NeoForge jar from one commit, under one version and one changelog. Neither
+goes out while a check of either fails. On the commit to tag:
+
+| Check | Fabric | NeoForge |
+|---|---|---|
+| `./gradlew build` | one run builds both jars and runs both loaders' regression tests | the same run |
+| Server dump (`DIGICUBE_SCENARIO=dump`) | `:fabric:runServer`, compared with the last release's | `:neoforge:runServer`, compared with Fabric's of this commit |
+| Client dump (`DIGICUBE_CLIENT_SCENARIO=dump`) | `:fabric:runClient`, compared with the last release's | `:neoforge:runClient`, compared with Fabric's of this commit |
+| The scenarios that cover what changed since the last release ([checks.md](checks.md#index-of-checks)) | `:fabric:runServer` | `:neoforge:runServer`, the same names |
+| Client `scenes` and `marks`, when rendering, a screen or the HUD changed | `:fabric:runClient` | `:neoforge:runClient`, and `render_data`, which only NeoForge has |
+
+The last release's dumps come from the same runs at its tag, in a worktree of its own; `v0.1.2` is the first tag that
+has the dump scenarios.
+
+Fabric is the reference. A difference between its dump and the last release's is a change the release meant to make;
+a difference between the two loaders, in a dump, a verdict or an image, is a fault of the NeoForge module unless
+[build-and-run.md](build-and-run.md) names it.
+
+A scenario runs on NeoForge as on Fabric, with the module's name changed:
+
+```powershell
+$env:DIGICUBE_SCENARIO='dump'; .\gradlew.bat :neoforge:runServer --console=plain
+```
+
+```powershell
+$env:DIGICUBE_CLIENT_SCENARIO='dump'; .\gradlew.bat :neoforge:runClient --console=plain
+```
+
+Set only one of the two variables at a time. The verdict lines are the same, and each module writes to its own run
+folder ([build-and-run.md](build-and-run.md#run-folders)). Compare the two loaders' `digicube_dump.json`, and their
+`digicube_client_dump.json`, as text.
 
 ## The changelog
 
@@ -68,30 +102,43 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`, which:
 
 1. Checks that the tag is `v` plus `version` from `gradle.properties` and is annotated, with a changelog.
 2. Checks that the repository secret `CURSEFORGE_TOKEN` works and that CurseForge knows every version tag the
-   upload names.
-3. Runs `./gradlew build`, then `./gradlew :fabric:publishMods`, which uploads
-   `fabric/build/libs/digicube-fabric-<minecraft_version>-<version>.jar` to the CurseForge project
-   `curseforge_project_id` in `gradle.properties`: a Release file named `DigiCube <version> Alpha`, for
-   Minecraft `minecraft_version`, Fabric, client and server, with Fabric API as a required dependency. Every file
+   uploads name, both loaders included.
+3. Runs `./gradlew build`, which builds and tests both loaders.
+4. Runs `./gradlew publishMods`, which uploads two files to the CurseForge project `curseforge_project_id` in
+   `gradle.properties`, the Fabric one first:
+
+   | Jar | Name on CurseForge | Loader | Requires |
+   |---|---|---|---|
+   | `fabric/build/libs/digicube-fabric-<minecraft_version>-<version>.jar` | `DigiCube <version> Alpha (Fabric)` | Fabric | Fabric API |
+   | `neoforge/build/libs/digicube-neoforge-<minecraft_version>-<version>.jar` | `DigiCube <version> Alpha (NeoForge)` | NeoForge | nothing |
+
+   Both are Release files for Minecraft `minecraft_version`, client and server, with the tag's changelog. Every file
    goes out as a Release, never an Alpha, since CurseForge hides alpha files from players by default.
 
-The upload's settings are the `publishMods` block in `fabric/build.gradle` (the Mod Publish Plugin, its version in
-the root `build.gradle`). CurseForge reviews each file before players can download it.
+The uploads' settings are the `publishMods` block in the root `build.gradle` (the Mod Publish Plugin): what both files
+share, then one `curseforge` entry per loader. Each upload waits for both jars, and the NeoForge one for the Fabric
+one. The tasks are the root project's: there is no `:fabric:publishMods`, and `publishCurseforgeFabric` alone still needs
+the NeoForge jar to build. CurseForge reviews each file before players can download it.
 
 - **Dry run.** Run the Release workflow by hand (Actions, Release, Run workflow) on `main`: the same checks and
   build with a placeholder changelog, and nothing uploaded, since only a tag push hands the token to the upload
-  step. Locally, `./gradlew :fabric:publishMods` is a dry run whenever `CURSEFORGE_TOKEN` is unset or blank: set
-  `RELEASE_CHANGELOG` to the changelog, and it prints what it would send and copies the jar to
-  `fabric/build/publishMods`.
+  step. Locally, `./gradlew publishMods` is a dry run, with a token or without one: set `RELEASE_CHANGELOG` to the
+  changelog, and it prints what it would send for each loader and copies both jars under `build/publishMods`.
+- **Only a pushed tag uploads.** The build script asks for both a `CURSEFORGE_TOKEN` and `GITHUB_REF_TYPE` at `tag`, which
+  GitHub sets in the tag's run; anything else is a dry run. Never set both by hand: `publishMods` would upload at once,
+  without the workflow's checks, and `publishCurseforgeFabric` or `publishCurseforgeNeoForge` one loader alone.
 - **A failed run.** A run that fails before its upload sent nothing: fix the cause and use Re-run jobs on the run's
   page. A tag that fails its own checks (no changelog, the wrong version) stays as it is, and the release takes the
-  next number. Re-running a run that uploaded uploads the file a second time.
+  next number. Re-running a run that uploaded a file uploads it a second time: when the Fabric upload went through
+  and the NeoForge one failed, do not re-run; upload the NeoForge jar by hand on CurseForge's site, with the settings in
+  the table above, from `./gradlew build` on the tag's commit.
 - `v0.1.0` and `v0.1.1` were uploaded by hand: their commits have no release workflow, so their tags never run one.
-  Neither would a hotfix branched from them: its jar is uploaded by hand.
-- Modrinth is not wired yet. The plugin publishes there too, from a `modrinth {}` block beside `curseforge {}` with
-  its own project id and token secret.
+  Neither would a hotfix branched from them: its jar is uploaded by hand. The workflow at `v0.1.2` uploads the Fabric
+  jar alone, and so would a hotfix branched from it.
+- Modrinth is not wired yet. The plugin publishes there too, from a `modrinth` entry per loader beside the
+  `curseforge` ones, with its own project id and token secret.
 - The `-sources` and `-javadoc` jars (built only with `-Pextra_jars=true`) are not for players, and older jars in
-  `fabric/build/libs` are leftovers of earlier versions.
+  either module's `build/libs` are leftovers of earlier versions.
 
 A release is cut from `main`, which holds only what can ship. A hotfix while `main` holds work not ready to ship is
 cut from a branch off the release's tag, in a worktree of its own

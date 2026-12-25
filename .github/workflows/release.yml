@@ -1,7 +1,8 @@
 name: Release
 
-# A pushed v* tag builds the Fabric jar and uploads it to CurseForge, with the tag message's body as its changelog.
-# Run by hand it is a dry run: the same checks and build, and no upload. agents/releasing.md has the steps.
+# A pushed v* tag builds the Fabric and the NeoForge jar and uploads both to CurseForge, with the tag message's body as
+# their changelog. A step that fails before the upload uploads neither. Run by hand it is a dry run: the same checks and
+# build, and no upload. agents/releasing.md has the steps.
 on:
   push:
     tags: [ 'v*' ]
@@ -55,7 +56,7 @@ jobs:
           types = json.load(open('types.json'))
           versions = json.load(open('versions.json'))
           # Minecraft versions sit under every type whose slug starts with "minecraft"; the rest under one slug.
-          for kind, name in [('minecraft', sys.argv[1]), ('modloader', 'fabric'),
+          for kind, name in [('minecraft', sys.argv[1]), ('modloader', 'fabric'), ('modloader', 'neoforge'),
                              ('environment', 'client'), ('environment', 'server')]:
               ids = {t['id'] for t in types
                      if (t['slug'].startswith('minecraft') if kind == 'minecraft' else t['slug'] == kind)}
@@ -75,6 +76,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Both loaders, with every regression test: a failure here ends the run before anything is uploaded.
       - name: Build
         run: ./gradlew build --stacktrace
 
@@ -82,4 +84,4 @@ jobs:
       - name: Upload to CurseForge
         env:
           CURSEFORGE_TOKEN: ${{ github.event_name == 'push' && secrets.CURSEFORGE_TOKEN || '' }}
-        run: ./gradlew :fabric:publishMods --stacktrace
+        run: ./gradlew publishMods --stacktrace

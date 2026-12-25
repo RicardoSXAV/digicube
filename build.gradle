@@ -8,7 +8,49 @@ plugins {
     // New versions: https://projects.neoforged.net/neoforged/moddevgradle
     id 'net.neoforged.moddev' version '2.0.141' apply false
 
-    // Mod Publish Plugin: uploads a release jar to CurseForge (and Modrinth, once it is wired).
+    // Mod Publish Plugin: uploads a release's jars to CurseForge (and Modrinth, once it is wired).
     // New versions: https://plugins.gradle.org/plugin/me.modmuss50.mod-publish-plugin
-    id 'me.modmuss50.mod-publish-plugin' version '2.2.1' apply false
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
 }
+
+// The release upload, run by .github/workflows/release.yml when a v* tag is pushed (agents/releasing.md): both
+// loaders' jars, one version, one changelog. Anywhere else it is a dry run, with a CURSEFORGE_TOKEN or without one:
+// `publishMods` uploads nothing and copies what it would send into build/publishMods. RELEASE_CHANGELOG holds the
+// changelog: the tag message's body in the workflow.
+evaluationDependsOn(':fabric')
+evaluationDependsOn(':neoforge')
+publishMods {
+    changelog = providers.environmentVariable('RELEASE_CHANGELOG')
+    // STABLE is CurseForge's Release type. CurseForge hides alpha files by default, so the name says Alpha instead.
+    type = STABLE
+    // An upload takes both the token and GitHub's own word that a tag started the run.
+    def hasToken = providers.environmentVariable('CURSEFORGE_TOKEN').map { !it.isBlank() }.orElse(false)
+    def onTag = providers.environmentVariable('GITHUB_REF_TYPE').map { it == 'tag' }.orElse(false)
+    dryRun = hasToken.zip(onTag) { token, tag -> !(token && tag) }
+
+    def shared = curseforgeOptions {
+        accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')
+        projectId = curseforge_project_id
+        minecraftVersions.add(minecraft_version)
+        client = true
+        server = true
+    }
+    curseforge('curseforgeFabric') {
+        from shared
+        file = project(':fabric').tasks.named('jar').flatMap { it.archiveFile }
+        displayName = "${mod_name} ${project.version} Alpha (Fabric)"
+        modLoaders.add('fabric')
+        requires('fabric-api')
+    }
+    curseforge('curseforgeNeoForge') {
+        from shared
+        file = project(':neoforge').tasks.named('jar').flatMap { it.archiveFile }
+        displayName = "${mod_name} ${project.version} Alpha (NeoForge)"
+        modLoaders.add('neoforge')
+    }
+}
+// Nothing is uploaded until both jars are built, and a Fabric upload that fails stops the NeoForge one.
+tasks.withType(me.modmuss50.mpp.PublishModTask).configureEach {
+    dependsOn(':fabric:jar', ':neoforge:jar')
+}
+tasks.named('publishCurseforgeNeoForge') { mustRunAfter('publishCurseforgeFabric') }
