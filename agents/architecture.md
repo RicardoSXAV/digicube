@@ -68,10 +68,9 @@ digicube/
 ```
 
 **How the modules combine:** a loader module does not depend on a compiled `common` jar.
-`buildSrc/src/main/groovy/multiloader-loader.gradle` feeds `common`'s *source files*
-(`commonJava` from `src/main`, `commonClientJava` from `src/client`) into each loader
-module's compile task, so the jar in its `build/libs/` (`digicube-<loader>-26.2-<version>.jar`)
-stands alone.
+`multiloader-loader.gradle` feeds `common`'s *source files* (`commonJava` from `src/main`,
+`commonClientJava` from `src/client`) into each loader module's compile task, so the jar in its
+`build/libs/` (`digicube-<loader>-26.2-<version>.jar`) stands alone.
 
 ## The module boundary — the most important rule
 
@@ -81,15 +80,14 @@ loader classes; if you import one, compilation fails.
 When common code needs something only a loader can do — registering an event, checking
 whether a mod is installed, opening a config screen:
 
-1. Add a method to `common/src/main/java/com/digicube/platform/services/IPlatformHelper.java`.
+1. Add a method to `IPlatformHelper` (`common/src/main/java/com/digicube/platform/services/`).
 2. Implement it in both loaders' helpers, `FabricPlatformHelper` and `NeoForgePlatformHelper`.
 3. Call it from common as `Services.PLATFORM.yourMethod()`.
 
-The wiring is plain Java `ServiceLoader`. In each loader module, the file
+The wiring is plain Java `ServiceLoader`: in each loader module,
 `src/main/resources/META-INF/services/com.digicube.platform.services.IPlatformHelper`
-contains the implementation's fully-qualified class name. **If you add a new service
-interface you must add a matching file in both**, or the mod crashes on startup with
-"No implementation found for service".
+holds the implementation's full class name. **A new service interface needs a matching file
+in both**, or the mod crashes on startup with "No implementation found for service".
 
 Create a service only for a capability that genuinely differs per loader.
 
@@ -111,10 +109,10 @@ after spawning. Both `_reload` variants use the item dispatcher, preserving cust
 
 `PartyNetworking` in common owns the Digivice use guards, party actions and snapshot/health synchronization.
 `FabricPartyNetworking` keeps the event subscriptions in order and schedules action handling with
-`server().execute`; on NeoForge the `bind/` classes do. The end-of-server-tick handler updates `PartyManager`, then `AnalyzerWitness`, before
-building snapshots or consuming health changes. Capability checks and sends use `Services.PLATFORM`;
-snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`, `analyzer_checks`,
-`order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
+`server().execute`; on NeoForge the `bind/` classes do. The end-of-server-tick handler updates `PartyManager`, then
+`AnalyzerWitness`, before building snapshots or consuming health changes. Capability checks and sends use
+`Services.PLATFORM`; snapshot deduplication and the twenty-tick refresh stay in common. The `tamer_checks`,
+`analyzer_checks`, `order_checks`, `recall_checks` and `evolution_checks` scenarios cover these paths.
 
 A lost line fires `ServerPlayConnectionEvents.DISCONNECT` on the network thread. Never call `server.execute` from there: a
 stopped server runs the task on the calling thread, and two at once break the count of running tasks its last save waits
@@ -149,10 +147,10 @@ carries a key mapping's `boundKey` (the wheel key `CommandWheelScreen` holds), p
 after `canSendToServer` wherever the server may not take one), a screen's `widgets` and `font` (`ModeSection`), and
 per-frame data on render states: `renderDataKey()` makes a `RenderDataKey` whose `get` and `set` read and write it on
 a state (`carriesRenderData` tells whether one holds any), as the extraction mixins fill `RiderVisuals`' keys and the
-draw mixins read them. A handler for a loader event is a
-plain public method the loader's client entry point registers, where the class used to register it, so each event runs
-its handlers in the same order: `tick(Minecraft)` at the end of a client tick (`HoofBeats`, `SwimWake`),
-`clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`), `WetSurfaces.submit` with the level's submits.
+draw mixins read them. A handler for a loader event is a plain public method the loader's client entry point
+registers where the class used to, so each event runs its handlers in the same order: `tick(Minecraft)` at the end
+of a client tick (`HoofBeats`, `SwimWake`), `clear(Minecraft)` on disconnecting too (`FlightFeel`, `EvolutionAudio`),
+`WetSurfaces.submit` with the level's submits.
 
 ### Data on vanilla entities
 
@@ -187,13 +185,12 @@ unmarked control and transient pairing case are pinned by `mark_tracker_checks` 
 | `lang/en_us.json` | `tags/` |
 | `sounds/`, `sounds.json` | `species/` (DigiCube's own species files) |
 
-A dedicated server never reads `assets/`. A resource pack never reads `data/`.
-A file in the wrong tree is silently ignored.
+A dedicated server never reads `assets/`, a resource pack never `data/`: a file in the wrong tree is silently
+ignored.
 
 ## Client / server side safety
 
-Minecraft runs as two logical sides. A dedicated server jar does not contain
-`net.minecraft.client.*` at all — touching it there is an instant `NoClassDefFoundError`.
+A dedicated server jar has no `net.minecraft.client.*`: touching it there is an instant `NoClassDefFoundError`.
 
 Rules:
 
@@ -214,5 +211,5 @@ Rules:
   side and is synced to clients. Never decide gameplay outcomes on the client.
 - Check `level.isClientSide()` before spawning particles or sounds locally, and before
   running server-authoritative logic.
-- Test every feature with **`:fabric:runServer`** and `:neoforge:runServer`, not just the client. For
-  anything a Digimon does in a fight, that means the headless scenarios in [testing.md](testing.md).
+- Test every feature with **`:fabric:runServer`** and `:neoforge:runServer`, not just the client:
+  anything a Digimon does in a fight, with the headless scenarios in [testing.md](testing.md).
