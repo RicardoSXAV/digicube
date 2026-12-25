@@ -14,16 +14,19 @@ plugins {
 }
 
 // The release upload, run by .github/workflows/release.yml when a v* tag is pushed (agents/releasing.md): both
-// loaders' jars, one version, one changelog. Without a CURSEFORGE_TOKEN it is a dry run: `publishMods` uploads
-// nothing and copies what it would send into build/publishMods. RELEASE_CHANGELOG holds the changelog: the tag
-// message's body in the workflow.
+// loaders' jars, one version, one changelog. Anywhere else it is a dry run, with a CURSEFORGE_TOKEN or without one:
+// `publishMods` uploads nothing and copies what it would send into build/publishMods. RELEASE_CHANGELOG holds the
+// changelog: the tag message's body in the workflow.
 evaluationDependsOn(':fabric')
 evaluationDependsOn(':neoforge')
 publishMods {
     changelog = providers.environmentVariable('RELEASE_CHANGELOG')
     // STABLE is CurseForge's Release type. CurseForge hides alpha files by default, so the name says Alpha instead.
     type = STABLE
-    dryRun = providers.environmentVariable('CURSEFORGE_TOKEN').map { it.isBlank() }.orElse(true)
+    // An upload takes both the token and GitHub's own word that a tag started the run.
+    def hasToken = providers.environmentVariable('CURSEFORGE_TOKEN').map { !it.isBlank() }.orElse(false)
+    def onTag = providers.environmentVariable('GITHUB_REF_TYPE').map { it == 'tag' }.orElse(false)
+    dryRun = hasToken.zip(onTag) { token, tag -> !(token && tag) }
 
     def shared = curseforgeOptions {
         accessToken = providers.environmentVariable('CURSEFORGE_TOKEN')

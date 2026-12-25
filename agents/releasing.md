@@ -122,13 +122,11 @@ the NeoForge jar to build. CurseForge reviews each file before players can downl
 
 - **Dry run.** Run the Release workflow by hand (Actions, Release, Run workflow) on `main`: the same checks and
   build with a placeholder changelog, and nothing uploaded, since only a tag push hands the token to the upload
-  step. Locally, `./gradlew publishMods` is a dry run whenever `CURSEFORGE_TOKEN` is unset or blank: set
-  `RELEASE_CHANGELOG` to the changelog, and it prints what it would send for each loader and copies both jars under
-  `build/publishMods`.
-- **Never run the upload locally.** With a real token in `CURSEFORGE_TOKEN`, `./gradlew publishMods` uploads at once,
-  from any commit, without a tag or any of the workflow's checks, and `publishCurseforgeFabric` or
-  `publishCurseforgeNeoForge` uploads that one loader alone. Uploads come from the tag's workflow; leave the token unset
-  everywhere else.
+  step. Locally, `./gradlew publishMods` is a dry run, with a token or without one: set `RELEASE_CHANGELOG` to the
+  changelog, and it prints what it would send for each loader and copies both jars under `build/publishMods`.
+- **Only a pushed tag uploads.** The build script asks for both a `CURSEFORGE_TOKEN` and `GITHUB_REF_TYPE` at `tag`, which
+  GitHub sets in the tag's run; anything else is a dry run. Never set both by hand: `publishMods` would upload at once,
+  without the workflow's checks, and `publishCurseforgeFabric` or `publishCurseforgeNeoForge` one loader alone.
 - **A failed run.** A run that fails before its upload sent nothing: fix the cause and use Re-run jobs on the run's
   page. A tag that fails its own checks (no changelog, the wrong version) stays as it is, and the release takes the
   next number. Re-running a run that uploaded a file uploads it a second time: when the Fabric upload went through
