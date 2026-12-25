@@ -3,8 +3,7 @@
 A Digimon mod for Minecraft Java Edition. Find, tame, raise, train and digivolve
 partner Digimon.
 
-- **Minecraft** 26.2 · **Fabric** loader · **Java** 25
-- NeoForge support is planned; the project is already structured for it.
+- **Minecraft** 26.2 · **Fabric** or **NeoForge** loader · **Java** 25
 
 > Unofficial fan project. Digimon is a trademark of Bandai. Do not ship assets you
 > did not make.
@@ -58,9 +57,9 @@ Already installed on this machine.
 |---|---|---|
 | **Gradle** | The build system. Driven by `gradlew` / `gradlew.bat`. | One command compiles the mod, downloads Minecraft, and launches a test game. You never install it — the wrapper script fetches the right version. |
 | **Fabric Loom** | A Gradle plugin for Fabric mods. | Sets up a runnable, deobfuscated Minecraft to develop against. |
-| **ModDevGradle** | A Gradle plugin from NeoForge. | Gives the `common/` module a plain Minecraft to compile against, with no loader attached. |
-| **Fabric Loader** | The thing that actually loads mods at runtime. | Players install this. |
-| **Fabric API** | A shared library of hooks Fabric itself does not provide. | Nearly every Fabric mod depends on it, including this one. |
+| **ModDevGradle** | A Gradle plugin from NeoForge. | Gives the `common/` module a plain Minecraft to compile against, with no loader attached, and sets up Minecraft for the `neoforge/` module. |
+| **Fabric Loader**, **NeoForge** | The things that actually load mods at runtime. | Players install one of them. |
+| **Fabric API** | A shared library of hooks Fabric itself does not provide. | Nearly every Fabric mod depends on it, including this one. NeoForge has its own hooks and needs no such library. |
 | **Mixin** | A library for patching vanilla classes at load time. | The escape hatch when no API exists. Use sparingly. |
 | **Blockbench** | A free 3D model editor built for Minecraft. | Where Digimon models and animations will be made. |
 
@@ -99,7 +98,8 @@ edit code  ->  ./gradlew :fabric:runClient  ->  test in game  ->  read the log  
 
 This opens a real Minecraft client. Create a world and test. You do **not** need to install
 anything into your normal Minecraft — this is a separate, throwaway instance living in
-`fabric/runs/client/`.
+`fabric/runs/client/`. The same game on NeoForge is `./gradlew :neoforge:runClient`, in
+`neoforge/runs/client/`.
 
 **Launch a dedicated server** (always test this too — server-side crashes are the most
 common bug in mods):
@@ -108,9 +108,9 @@ common bug in mods):
 ./gradlew :fabric:runServer
 ```
 
-In IntelliJ, the same two runs appear as **DigiCube Client (Fabric)** and
-**DigiCube Server (Fabric)** in the run dropdown at the top right. Use those instead of the
-terminal — you get breakpoints and a debugger.
+In IntelliJ, the same runs appear as **DigiCube Client (Fabric)** and
+**DigiCube Server (Fabric)**, with **(NeoForge)** for the other loader, in the run dropdown
+at the top right. Use those instead of the terminal — you get breakpoints and a debugger.
 
 **Run a staged situation without playing** (the fastest way to check gameplay logic, and
 what an AI agent uses to verify its own changes; fights are staged today, and the same
@@ -157,6 +157,7 @@ suitable vanilla categories to `placements`, both in
 [custom tab builder](https://docs.fabricmc.net/develop/items/custom-creative-tabs)
 and runs the placements through its [category event](https://docs.fabricmc.net/develop/items/first-item#adding-the-item-to-a-creative-tab),
 initialized after the shared item registry on both client and dedicated server.
+On NeoForge, `CreativeTabBinding` does both from its events.
 Tab contents include items in Creative search and are built without a tick handler.
 
 ### When something breaks
@@ -752,12 +753,13 @@ runs as part of `build`.
 ```
 common/   the mod itself: domain model, items, registration, assets. No loader code.
 fabric/   a thin adapter that boots common/ on Fabric.
+neoforge/ a thin adapter that boots common/ on NeoForge.
 buildSrc/ shared build logic.
 ```
 
-Nearly everything you write goes in `common/`. The `fabric/` module only holds the entry
-point and the few things Fabric does differently. That split is what makes adding NeoForge
-later a new folder rather than a rewrite.
+Nearly everything you write goes in `common/`. A loader module only holds the entry points
+and the few things its loader does differently, so supporting another loader is a new folder
+rather than a rewrite.
 
 AI coding agents start at **[AGENTS.md](AGENTS.md)**: the rules every task follows and a map
 of the topic guides in [`agents/`](agents/), which hold the full conventions, naming rules and
@@ -771,12 +773,18 @@ architectural constraints. People can read them the same way.
 ./gradlew build
 ```
 
-The player-facing jar is `fabric/build/libs/digicube-fabric-26.2-<version>.jar`, with
-`version` from `gradle.properties`. Ignore the `-sources` and `-javadoc` jars. Version
+The player-facing jars are `fabric/build/libs/digicube-fabric-26.2-<version>.jar` and
+`neoforge/build/libs/digicube-neoforge-26.2-<version>.jar`, with `version` from
+`gradle.properties`. Ignore the `-sources` and `-javadoc` jars. Version
 numbers, tags and the release steps are in [agents/releasing.md](agents/releasing.md).
 
-To try it in your real Minecraft: install Fabric Loader for 26.2, drop that jar plus
-[Fabric API](https://modrinth.com/mod/fabric-api) into your `mods/` folder.
+To try it in your real Minecraft: install Fabric Loader for 26.2, drop the Fabric jar plus
+[Fabric API](https://modrinth.com/mod/fabric-api) into your `mods/` folder. Or install
+NeoForge for 26.2, `neoforge_version` in `gradle.properties` or newer, and drop the NeoForge
+jar there; it needs no other mod. A server with DigiCube takes only players on its own loader:
+one on NeoForge refuses Fabric players, and one on Fabric refuses NeoForge players. The game
+plays the same on both; what little differs is in
+[agents/build-and-run.md](agents/build-and-run.md#where-neoforge-differs-from-fabric).
 
 ---
 
@@ -784,7 +792,7 @@ To try it in your real Minecraft: install Fabric Loader for 26.2, drop that jar 
 
 Working:
 
-- Build system for Minecraft 26.2 on Fabric, structured for NeoForge later
+- Build system for Minecraft 26.2 on Fabric and NeoForge
 - Platform abstraction via `ServiceLoader`
 - A dedicated DigiCube Creative tab with the Digivice as its icon and first item
 - One item, `digicube:digivice`, with model, texture, translation and Creative access

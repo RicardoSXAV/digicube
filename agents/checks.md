@@ -102,7 +102,7 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 [compound-attacks.md](compound-attacks.md#checks), `nativeGlowPartsTest` in [effects.md](effects.md#bodies-of-fire),
 `nativeFledglingTest` in [species/piyomon.md](species/piyomon.md#checks), `nativeLayeredBreathTest` in [effects.md](effects.md#breaths-and-pounces).
 
-NeoForge's client tests and render data check are in [build-and-run.md](build-and-run.md#the-client-tests-on-neoforge).
+NeoForge's commands, client tests and render data check are in [build-and-run.md](build-and-run.md#checks-on-neoforge).
 
 `:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients `ClientModCheck` refuses for lacking
 DigiCube and that the refusal reads in English without a translation.

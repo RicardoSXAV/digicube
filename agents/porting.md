@@ -1,10 +1,12 @@
 # Porting: NeoForge and new Minecraft versions
 
-Read this only when adding the NeoForge loader or moving to a new Minecraft drop.
+Read this when working on `neoforge/`, when a change to `fabric/` needs its counterpart there, or when moving to a new
+Minecraft drop.
 
 ## Adding NeoForge
 
-The layout already anticipates this, so no rewrite is required:
+Fabric is the reference: each hook runs where Fabric runs it, in the same order, and the points below say where
+NeoForge's own event would not.
 
 1. `neoforge/` mirrors `fabric/`, and `settings.gradle` includes it.
 2. `neoforge/build.gradle` applies `multiloader-loader` plus `net.neoforged.moddev`, with
@@ -149,17 +151,22 @@ The layout already anticipates this, so no rewrite is required:
     keeps ground beside a waterlogged block plain ground, not a water's edge. `DeathDropBinding` takes a dead player's
     own Digivice out of `LivingDropsEvent`, so `Digivices.afterDeath` throws it ahead of them.
 
-`neoforge_version` is already pinned in `gradle.properties`.
+What still differs is listed in [build-and-run.md](build-and-run.md#where-neoforge-differs-from-fabric).
+
+`neoforge_version` in `gradle.properties` is the NeoForge the module builds against and the oldest a player may run
+(`neoforge.mods.toml` asks for it or newer, and for `minecraft_version_range`).
 
 ## Porting to a new Minecraft version
 
 Minecraft now ships a drop every few months (`26.1`, `26.2`, `26.3`, ...). To port:
 
 1. Update `minecraft_version`, `minecraft_version_range`, `neo_form_version`,
-   `fabric_version` and `fabric_loader_version` in `gradle.properties`.
+   `fabric_version`, `fabric_loader_version` and `neoforge_version` in `gradle.properties`.
 2. Update the Loom and ModDevGradle versions in `build.gradle` if needed.
 3. Read the Fabric porting notes at <https://docs.fabricmc.net/develop/porting/> and
    NeoForge's migration primer for that version.
-4. Expect mixins to break first — they bind to exact vanilla method signatures.
+4. Expect mixins to break first — they bind to exact vanilla method signatures. On NeoForge they bind to its patched
+   classes: check each target there too, and start the game on both loaders, since a mixin applies only when its
+   target loads.
 
 Do this on a branch in a worktree of its own, never on `main` ([branches.md](branches.md)).

@@ -18,7 +18,7 @@ loader's fake player, in no list, `Services.PLATFORM.standInPlayer`.
 spawning the first mount or advancing a case. Setup fails separately after 30 seconds; case inputs, measurement
 windows and assertions are unchanged. `DIGICUBE_SEA_TRACE=true` includes entity ticks and pool readiness.
 
-`common/.../dev/CombatScenario` (hooked from `DigiCubeFabric`) reads the
+`common/.../dev/CombatScenario` (hooked in both loader modules) reads the
 `DIGICUBE_SCENARIO` environment variable, builds a platform at y=300, spawns the two
 Digimon eight blocks apart, heals both every tick, sets mutual targets after two
 seconds, logs each phase as `[scenario] ...`, and halts the server with a
