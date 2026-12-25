@@ -13,9 +13,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -388,10 +390,34 @@ public final class PartyManager {
         return true;
     }
 
+    /** Takes a leaving player's party in. A partner that fails is reported and left where it stands. */
     public static void disconnect(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.level().getServer());
-        for (PartyMember member : data.roster().party(player.getUUID())) recall(data, member);
+        boolean riding = player.isPassenger();
+        for (PartyMember member : data.roster().party(player.getUUID())) {
+            try {
+                recall(data, member);
+            } catch (RuntimeException error) {
+                // The other partners, the player and, on a stopping server, the worlds are still to be saved.
+                Constants.LOG.error("{} could not be taken in as {} left", member.species(), player.getGameProfile().name(), error);
+            }
+        }
+        if (riding && !player.isPassenger()) surface(player);
         data.forgetSession(player.getUUID());
+    }
+
+    /**
+     * A recall sets a rider down on the ground below, at sea the sea bed: back in the world there, a player would have to
+     * swim for air at once. One who leaves is saved at the surface straight above instead, where that is open.
+     */
+    private static void surface(ServerPlayer player) {
+        ServerLevel level = player.level();
+        BlockPos water = player.blockPosition();
+        if (!level.getFluidState(water).is(FluidTags.WATER)) return;
+        while (level.getFluidState(water.above()).is(FluidTags.WATER)) water = water.above();
+        Vec3 afloat = new Vec3(player.getX(), water.getY(), player.getZ());
+        if (afloat.y > player.getY() && level.noCollision(player, player.getDimensions(Pose.STANDING).makeBoundingBox(afloat)))
+            player.teleportTo(afloat.x, afloat.y, afloat.z);
     }
 
     static void recall(PartySavedData data, PartyMember member) {
