@@ -73,12 +73,12 @@ The steps are the same for a `feature/` or `port/` branch.
 
 ## A hotfix while main holds unreleased work
 
-Start from the release's tag, in a worktree of its own:
+Start from the release's tag, in a worktree of its own (`<line>` is the release line, the version's first two numbers):
 
 ```bash
-git worktree add -b release/0.1 .claude/worktrees/release-0.1 v0.1.1
+git worktree add -b release/<line> .claude/worktrees/release-<line> v<version>
 ```
 
 Fix there, set the next number, build and tag there ([releasing.md](releasing.md#cutting-a-release)), then merge the
-branch into `main` from the shared checkout (`git merge --no-ff release/0.1 -m "fix: merge release/0.1"`) and drop
+branch into `main` from the shared checkout (`git merge --no-ff release/<line> -m "fix: merge release/<line>"`) and drop
 its worktree and branch as an update's; the tag keeps the release.
