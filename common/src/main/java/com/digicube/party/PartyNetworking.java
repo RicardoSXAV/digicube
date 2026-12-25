@@ -23,7 +23,10 @@ public final class PartyNetworking {
         send(player, false, "");
     }
 
-    /** Applies party and Analyzer disconnect cleanup. */
+    /**
+     * Takes a leaving player's partners in and forgets the party and Analyzer sessions. Partners leave the world here, so
+     * this runs on the server thread, before the player is saved and removed; a second call changes nothing.
+     */
     public static void disconnect(ServerPlayer player) {
         PartyManager.disconnect(player);
         AnalyzerWitness.disconnect(player);
