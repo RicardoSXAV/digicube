@@ -1,7 +1,7 @@
 # Conventions: naming, registration and style
 
 Read this before adding an identifier, a registry entry, an item, a translation key or a new file, and when
-looking something up in Fabric or Minecraft sources.
+looking something up in Fabric, NeoForge or Minecraft sources.
 
 ## Naming
 
@@ -13,6 +13,7 @@ looking something up in Fabric or Minecraft sources.
 | `Identifier` path | `snake_case`, English | `training_dummy` |
 | Java package | `com.digicube.<feature>` | `com.digicube.digimon` |
 | Fabric package | `com.digicube.fabric.<feature>` | `com.digicube.fabric.client` |
+| NeoForge package | `com.digicube.neoforge.<feature>` | `com.digicube.neoforge.bind` |
 | Mixin class | `Mixin` + target class name | `MixinMinecraft` |
 | Mixin injected member | prefixed `digicube$` | `digicube$onClientInit` |
 | Translation key | `<type>.digicube.<path>` | `item.digicube.digivice` |
@@ -51,15 +52,15 @@ sounds and so on. Do **not** reach for Fabric's registry helpers — they would 
 import into `common/`.
 
 A custom payload's `TYPE` and `STREAM_CODEC` go in `DCPayloads.CLIENTBOUND` or `SERVERBOUND`.
-Each loader registers every type listed there (`FabricPayloadTypes` on Fabric) before it binds
-a handler, and the registry dump lists them. A handler's body lives in common beside its payload
-(`DigiviceCursorPayload.handle`, `AerialInputPayload.handle`); the loader only binds it to the channel and
+Each loader registers every type listed there (`FabricPayloadTypes` on Fabric, `NetworkingBinding` on
+NeoForge) before it binds a handler, and the registry dump lists them. A handler's body lives in common beside
+its payload (`DigiviceCursorPayload.handle`, `AerialInputPayload.handle`); the loader only binds it to the channel and
 runs it on the server thread. Common code that sends asks `Services.PLATFORM.canSend` before it builds a
 payload and sends with `sendToPlayer`.
 
 A HUD element goes in through the loader's HUD helper (`FabricHud.after` or `replace` on
-Fabric) against a `HudPlacements.Anchor`, which each helper maps to its loader's own layer id;
-the helper records the placement for the client dump. Never call the loader's HUD registry.
+Fabric, `ClientRenderingBinding`'s on NeoForge) against a `HudPlacements.Anchor`, which each helper maps to its
+loader's own layer id; the helper records the placement for the client dump. Never call the loader's HUD registry.
 
 ### Checklist: adding an item
 
@@ -82,8 +83,8 @@ entries as the collection grows. What each tab holds, in which order and after w
 vanilla item, lives in `common/.../registry/DCCreativeTabEntries.java`, which names a
 vanilla tab by its id: `CreativeModeTabs` keeps its keys private outside a loader. A
 loader only registers the tab and runs the placements, on Fabric in
-`fabric/.../registry/DCCreativeTabs.java`; initialize it after `DCItems` on both sides.
-Fabric tab APIs belong in `fabric/`, not `common/`.
+`fabric/.../registry/DCCreativeTabs.java` and on NeoForge in `CreativeTabBinding`;
+initialize it after `DCItems` on both sides. Loader tab APIs never go in `common/`.
 
 ## Formatting
 

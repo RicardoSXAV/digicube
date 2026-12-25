@@ -12,12 +12,16 @@ Every world plays one DigiCube Mode, TAMER or CLASSIC, chosen once by its creato
 - **The carrier**: the world game rule `digicube:mode` (`unset`, `tamer`, `classic`; built with Fabric's
   `GameRuleBuilder.forEnum` in `FabricModes`, reached from common code through `IPlatformHelper.modeRule`). Create
   World's DigiCube Mode section writes it, and vanilla copies the creation screen's game rules into the new world.
+  NeoForge has no enum rules: `GameRuleBinding` builds the same rule, and the `neoforge` module's mixins give it what
+  Fabric's API gives one: values read by name, a `/gamerule` literal per value, a button cycling the values in the Game
+  Rules screens, and the `fabric:enum` type over the management protocol.
 - **The authority**: `DigiCubeModeData`, saved data `digicube:mode` in the overworld's storage: the mode, when it was
   set, `adopted`, and the tamers already told. `DigiCubeModes.adopt` runs once the server has started: a world without
   it takes the rule's mode, and a rule still `unset` (a world made before modes, a dedicated server's) plays TAMER.
   After that the rule only mirrors the saved mode.
 - **The lock**: any change to the rule (`/gamerule`, the in-world Game Rules screen) reaches
-  `DigiCubeModes.ruleChanged` through `GameRuleEvents.changeCallback`, which sets the rule straight back and tells the
+  `DigiCubeModes.ruleChanged` through `GameRuleEvents.changeCallback` (NeoForge's `GameRuleChangedEvent`, posted at
+  the same point, the end of `MinecraftServer.onGameRuleChanged`), which sets the rule straight back and tells the
   operators online (`chat.digicube.mode.locked`), queued so it follows the line `/gamerule` prints.
 - **Players**: on joining, `DigiCubeModePayload` gives the client the mode (`PartySession.mode()`); the first join in a
   world prints `chat.digicube.mode.joined`. The Digivice's tab strip ends in TAMER MODE (cyan) or CLASSIC MODE (amber).
