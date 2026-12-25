@@ -17,7 +17,6 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -31,8 +30,8 @@ import java.util.Map;
 
 /**
  * Fabric API {@code networking.v1} on NeoForge: payload types, the server's receivers and sends, and players
- * joining and leaving. Sends are {@code NeoForgePlatformHelper}'s; joining and leaving reach {@link #joined} and
- * {@link #disconnected} from {@code MixinPlayerListJoin} and {@code MixinConnectionDisconnect}, at Fabric's points.
+ * joining and leaving. Sends are {@code NeoForgePlatformHelper}'s; joining reaches {@link #joined} from
+ * {@code MixinPlayerListJoin}, leaving {@link #left} from {@code PlayerLoggedOutEvent}, both at Fabric's points.
  */
 public final class NetworkingBinding {
 
@@ -43,9 +42,8 @@ public final class NetworkingBinding {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, NetworkingBinding::registerPayloads);
-        // Not from disconnected: the network thread would run a task for a stopped server itself.
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
-            if (event.getEntity() instanceof ServerPlayer player) Digivices.disconnect(player.level().getServer(), player);
+            if (event.getEntity() instanceof ServerPlayer player) left(player);
         });
     }
 
@@ -132,14 +130,14 @@ public final class NetworkingBinding {
     }
 
     /**
-     * Fabric's DISCONNECT listeners, in their order. {@code MixinConnectionDisconnect} calls this once per game
-     * listener, from whichever comes first, as Fabric does: the channel going inactive (the network thread) or the
-     * connection handling its disconnection (the server thread), both before the player leaves the game
-     * ({@code PlayerLoggedOutEvent}, Fabric's {@code LEAVE}, comes after the "left the game" message).
+     * Fabric's LEAVE listeners, in their order. {@code PlayerLoggedOutEvent} is posted where Fabric fires LEAVE, at the
+     * head of {@code PlayerList.remove}: on the server thread, before the player is saved. Nothing runs from the closing
+     * connection: that is the network thread, where the world may not be touched.
      */
-    public static void disconnected(ServerGamePacketListenerImpl listener) {
-        MinecraftServer server = listener.player.level().getServer();
-        PartyNetworking.disconnect(listener.player);
-        StarterFlow.disconnect(server, listener.player);
+    private static void left(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        Digivices.disconnect(server, player);
+        PartyNetworking.disconnect(player);
+        StarterFlow.disconnect(server, player);
     }
 }

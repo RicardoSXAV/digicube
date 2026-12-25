@@ -7,7 +7,6 @@
     "MixinServerGamePacketListenerImplUse",
     "MixinServerPlayerGameModeUse",
     "GameRuleCommandAccessor",
-    "MixinConnectionDisconnect",
     "MixinPlayerListJoin",
     "MixinGameRule",
     "MixinServerLevelEntityCallbacks",

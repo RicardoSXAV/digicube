@@ -60,10 +60,10 @@ verdict in `fabric/runs/server/logs/latest.log`. The dispatch in `CombatScenario
 | `carnival` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | Muchomon's footwork, attacks, Rhythm and both counters from three cameras | [species/muchomon.md](species/muchomon.md#checks) |
 | `flower` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | Muchomon's borrowed flower drawn tick by tick from six cameras: shown once on every frame, no jump at the hand-offs, as bright in his claws as in the ground | [species/muchomon.md](species/muchomon.md#checks) |
 | `flight_film` (`DIGICUBE_CLIENT_SCENARIO`, `:fabric:runClient`) | a flyer filmed in the game, alone, as a partner and under the client's player (keys held as a player holds them), a frame a tick from several cameras into `digicube_film/<shot>/<camera>` of the run folder: the body drawn on every frame, the rider on it; `DIGICUBE_FILM_SPECIES` (Airdramon without), `DIGICUBE_FILM_SHOTS=<regex>` (whole names), `DIGICUBE_FILM_TRACE` (place and speed in the log) | [species/airdramon.md](species/airdramon.md#checks) |
-| `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | NeoForge only: what DigiCube puts on render states is there when they are drawn | [Render data](build-and-run.md#render-data-on-neoforge) |
+| `render_data` (`DIGICUBE_CLIENT_SCENARIO`, `:neoforge:runClient`) | what DigiCube puts on render states is there when they are drawn | [Render data](build-and-run.md#render-data-on-neoforge) |
 | `mark_tracker_checks` | real tracker packets for a moving, turning cow: unmarked, Inked and Exposed, preserving movement cadence without forcing velocity | [Client marks](#client-marks) |
 | `tamer_checks` | a stand-in tamer's side against wild Digimon: partners fought before the tamer, a fallen partner's share forgotten, its thirty-second rest and return to its slot, mending over time, food and its bite spacing (in a fight, calm again once it ends, kept through a recall), the Digivice's party kept, wild Digimon lingering, the spawner's crowd rule, Digimeat dropped by stage | [domain.md](domain.md#progression-and-healing) |
-| `leave_checks` | tamers leaving over a real connection: a line lost in the middle of a tick hands the server no task (five are lost in turn: the game's own threads queue tasks too, so one that adds none is the proof), and a server stops within 30 s under twelve tamers whose lines close at once, its data written | [architecture.md](architecture.md#what-goes-where) |
+| `leave_checks` | tamers leaving with partners out, over a real connection: a line lost in the middle of a tick (five in turn: the game's own threads queue tasks too, so one that adds none is the proof), a kick, riders on the ground, in the air and at sea, a stopping server, a partner that cannot go in, many at random moments (`DIGICUBE_LEAVE_ROUNDS=<n>`: from there, at full speed), then a real stop under twelve tamers within 30 s | [architecture.md](architecture.md#what-goes-where) |
 | `centalmon_checks`, `ikkakumon_checks`, `mochimon_checks` | not described yet | their classes: `KineticScenario`, `IkkakumonScenario`, `MochimonScenario` |
 
 With client `scenes`, `DIGICUBE_SCENES_CAPTURE_BURST=true` draws three immediate frames before
@@ -104,8 +104,8 @@ guide (`nativeLeomonTest`: [species/leomon.md](species/leomon.md#checks)), `nati
 
 NeoForge's commands, client tests and render data check are in [build-and-run.md](build-and-run.md#checks-on-neoforge).
 
-`:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients a NeoForge server refuses for lacking
-DigiCube (`ClientModCheck`) and that the message reads in English on a client without its translation.
+`:neoforge:clientModCheckTest` (`neoforge/src/nativeTest`) checks which clients `ClientModCheck` refuses for lacking
+DigiCube and that the refusal reads in English without a translation.
 
 ## Client marks
 
